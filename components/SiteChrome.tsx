@@ -103,11 +103,6 @@ export function SiteFooter() {
           <li>
             <span>{copy.footer.rights}</span>
           </li>
-          <li>
-            <Link href="/admin-login" className="hover:text-ink" rel="nofollow">
-              Admin
-            </Link>
-          </li>
         </ul>
       </div>
     </footer>

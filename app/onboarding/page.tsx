@@ -21,7 +21,7 @@ export default async function OnboardingPage() {
         <OnboardingForm
           fields={fields.map((f) => {
             const cfg = fieldConfig(f.slug);
-            return { value: f.slug, label: f.name, description: cfg.heroText, accent: cfg.accent, tint: cfg.tint };
+            return { value: f.slug, label: f.name, description: cfg.who, accent: cfg.accent, tint: cfg.tint };
           })}
           defaults={{ name: viewer.user.name ?? "", contact: viewer.user.email }}
         />

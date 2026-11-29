@@ -171,14 +171,44 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
           <section className="card">
             <h2 className="mb-4 text-xl font-medium text-brown">Onboarding answers</h2>
             <dl className="grid grid-cols-[9rem_1fr] gap-y-2 text-sm">
+              {user.application.role && (
+                <>
+                  <dt className="text-mute">What they do</dt>
+                  <dd>{user.application.role}</dd>
+                </>
+              )}
+              {user.application.handle && (
+                <>
+                  <dt className="text-mute">Handle</dt>
+                  <dd>{user.application.handle}</dd>
+                </>
+              )}
+              {user.application.cityOther && (
+                <>
+                  <dt className="text-mute">City or country</dt>
+                  <dd>{user.application.cityOther}</dd>
+                </>
+              )}
               <dt className="text-mute">Perks</dt>
               <dd>{user.application.perks.join(", ") || "—"}</dd>
+              {user.application.price && (
+                <>
+                  <dt className="text-mute">Would pay</dt>
+                  <dd>{user.application.price}</dd>
+                </>
+              )}
               <dt className="text-mute">Help build</dt>
               <dd>{user.application.helpBuild}</dd>
               {user.application.contribution && (
                 <>
                   <dt className="text-mute">Could contribute</dt>
                   <dd className="whitespace-pre-line">{user.application.contribution}</dd>
+                </>
+              )}
+              {user.application.whyJoin && (
+                <>
+                  <dt className="text-mute">Would join if</dt>
+                  <dd className="whitespace-pre-line">{user.application.whyJoin}</dd>
                 </>
               )}
               {user.application.deposit && (

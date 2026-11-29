@@ -145,12 +145,17 @@ model Application {
   userId       String   @unique @map("user_id")
   fieldId      String   @map("field_id")
   name         String
+  role         String? // "What do you do?" (added Nov 2026)
   city         String
+  cityOther    String?  @map("city_other") // typed city or country when city is "Other"
+  handle       String? // Instagram or TikTok handle
   contact      String
   perks        String[]
+  price        String? // what they'd pay per month (config/site.ts priceOptions)
   deposit      String? // Yes / Maybe / No; no longer asked (Nov 2026), kept for earlier answers
   helpBuild    String   @map("help_build")
   contribution String?
+  whyJoin      String?  @map("why_join")
   status       String   @default("SUBMITTED")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")

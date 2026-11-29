@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parsePercent } from "@/lib/allocate";
-import { cities, conciergeCategories, contributionOptions, helpOptions, inquiryFields, inquirySources, perks } from "@/config/site";
+import { cities, conciergeCategories, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -23,16 +23,22 @@ export const onboardingSchema = z
   .object({
     field: z.string().trim().min(1, "Please choose your field.").max(40),
     name: text(120).min(1, "Please tell us your name."),
+    role: text(160).min(1, "Please tell us what you do."),
     city: z.enum(cities, { message: "Please choose your city." }),
+    cityOther: text(80).optional().default(""),
+    handle: text(120).optional().default(""),
     contact: text(200)
       .min(1, "We need an email or WhatsApp number.")
       .refine((v) => parseContact(v) !== null, "Enter a valid email (name@example.com) or WhatsApp number (98XXXXXXXX)."),
     perks: z.array(z.enum(perks)).max(perks.length).default([]),
+    price: z.enum(priceOptions, { message: "Please choose an answer." }),
     helpBuild: z.enum(helpOptions, { message: "Please choose an answer." }),
     contribution: text(1000).optional().default(""),
+    whyJoin: text(1000).optional().default(""),
   })
   .transform((v) => ({
     ...v,
+    cityOther: v.city === "Other" ? v.cityOther : "",
     contribution: v.helpBuild === helpOptions[2] ? "" : v.contribution,
   }));
 

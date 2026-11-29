@@ -3,15 +3,28 @@
 import { useRef, useState } from "react";
 import { completeOnboarding } from "@/app/actions/member";
 import { Chips, FieldError, FieldPicker, FormMessage, PendingButton, Req, useKeepValuesAction } from "@/components/forms";
-import { cities, helpOptions, perks } from "@/config/site";
+import { cities, helpOptions, perks, priceOptions } from "@/config/site";
 import { copy } from "@/content/copy";
 
 const t = copy.onboarding;
 const opts = (list: readonly string[]) => list.map((v) => ({ value: v, label: v }));
 
 // Which step each answer lives on, so server errors can jump back to it.
-const STEP_OF: Record<string, number> = { field: 0, name: 1, city: 1, contact: 1, perks: 2, helpBuild: 3, contribution: 3 };
-const REQUIRED: string[][] = [["field"], ["name", "city", "contact"], [], ["helpBuild"]];
+const STEP_OF: Record<string, number> = {
+  field: 0,
+  name: 1,
+  role: 1,
+  city: 1,
+  cityOther: 1,
+  handle: 1,
+  contact: 1,
+  perks: 2,
+  price: 2,
+  helpBuild: 3,
+  contribution: 3,
+  whyJoin: 3,
+};
+const REQUIRED: string[][] = [["field"], ["name", "role", "city", "contact"], ["price"], ["helpBuild"]];
 
 export function OnboardingForm({
   fields,
@@ -23,6 +36,7 @@ export function OnboardingForm({
   const [state, onSubmit, pending] = useKeepValuesAction(completeOnboarding);
   const [step, setStep] = useState(0);
   const [helpBuild, setHelpBuild] = useState("");
+  const [city, setCity] = useState("");
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -118,7 +132,66 @@ export function OnboardingForm({
             />
             <FieldError id="e-name" message={errors.name} />
           </div>
-          <Chips name="city" legend={t.city} options={opts(cities)} required error={errors.city} onChange={() => clear("city")} />
+          <div>
+            <label htmlFor="f-role" className="label">
+              {t.role} <Req />
+            </label>
+            <p id="h-role" className="hint">
+              {t.roleHint}
+            </p>
+            <input
+              id="f-role"
+              name="role"
+              maxLength={160}
+              required
+              aria-invalid={!!errors.role || undefined}
+              aria-describedby={`h-role${errors.role ? " e-role" : ""}`}
+              onChange={() => clear("role")}
+              className="input"
+            />
+            <FieldError id="e-role" message={errors.role} />
+          </div>
+          <div>
+            <Chips
+              name="city"
+              legend={t.city}
+              options={opts(cities)}
+              required
+              error={errors.city}
+              onChange={(v) => {
+                setCity(v);
+                clear("city");
+              }}
+            />
+            {city === "Other" && (
+              <div className="mt-4">
+                <label htmlFor="f-cityOther" className="label">
+                  {t.cityOther} <span className="hint inline font-normal">({t.optional})</span>
+                </label>
+                <input id="f-cityOther" name="cityOther" maxLength={80} autoComplete="address-level2" className="input" />
+                <FieldError id="e-cityOther" message={errors.cityOther} />
+              </div>
+            )}
+          </div>
+          <div>
+            <label htmlFor="f-handle" className="label">
+              {t.handle} <span className="hint inline font-normal">({t.optional})</span>
+            </label>
+            <p id="h-handle" className="hint">
+              {t.handleHint}
+            </p>
+            <input
+              id="f-handle"
+              name="handle"
+              maxLength={120}
+              placeholder="@yourhandle"
+              autoCapitalize="none"
+              autoCorrect="off"
+              aria-describedby={`h-handle${errors.handle ? " e-handle" : ""}`}
+              className="input"
+            />
+            <FieldError id="e-handle" message={errors.handle} />
+          </div>
           <div>
             <label htmlFor="f-contact" className="label">
               {t.contact} <Req />
@@ -141,8 +214,17 @@ export function OnboardingForm({
           </div>
         </div>
 
-        <div hidden={step !== 2}>
+        <div hidden={step !== 2} className="space-y-8">
           <Chips name="perks" type="checkbox" legend={t.perks} hint={t.perksHint} options={opts(perks)} error={errors.perks} />
+          <Chips
+            name="price"
+            legend={t.price}
+            options={opts(priceOptions)}
+            required
+            stacked
+            error={errors.price}
+            onChange={() => clear("price")}
+          />
         </div>
 
         <div hidden={step !== 3} className="space-y-8">
@@ -177,6 +259,16 @@ export function OnboardingForm({
               <FieldError id="e-contribution" message={errors.contribution} />
             </div>
           )}
+          <div>
+            <label htmlFor="f-whyJoin" className="label">
+              {t.whyJoin} <span className="hint inline font-normal">({t.optional})</span>
+            </label>
+            <p id="h-whyJoin" className="hint">
+              {t.whyJoinHint}
+            </p>
+            <textarea id="f-whyJoin" name="whyJoin" rows={3} maxLength={1000} aria-describedby="h-whyJoin" className="input" />
+            <FieldError id="e-whyJoin" message={errors.whyJoin} />
+          </div>
         </div>
       </div>
 

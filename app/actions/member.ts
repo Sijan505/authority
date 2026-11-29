@@ -20,11 +20,16 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
       const parsed = onboardingSchema.safeParse({
         field: formData.get("field"),
         name: formData.get("name"),
+        role: formData.get("role"),
         city: formData.get("city"),
+        cityOther: formData.get("cityOther") ?? "",
+        handle: formData.get("handle") ?? "",
         contact: formData.get("contact"),
         perks: formData.getAll("perks"),
+        price: formData.get("price"),
         helpBuild: formData.get("helpBuild"),
         contribution: formData.get("contribution") ?? "",
+        whyJoin: formData.get("whyJoin") ?? "",
       });
       if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted answers." };
       const v = parsed.data;
@@ -36,11 +41,16 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
       const answers = {
         fieldId: field.id,
         name: v.name,
+        role: v.role,
         city: v.city,
+        cityOther: v.cityOther || null,
+        handle: v.handle || null,
         contact,
         perks: v.perks,
+        price: v.price,
         helpBuild: v.helpBuild,
         contribution: v.contribution || null,
+        whyJoin: v.whyJoin || null,
       };
 
       await db.$transaction([

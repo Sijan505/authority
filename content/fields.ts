@@ -10,6 +10,8 @@ export type FieldConfig = {
   tint: string;
   heroTitle: string;
   heroText: string;
+  /** Who belongs in this field, shown under its name in the onboarding picker. */
+  who: string;
   featuredLabel: string;
   offersTitle: string;
   offersIntro: string;
@@ -25,6 +27,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#F0DCC4",
     heroTitle: "Kapas",
     heroText: "Designers, ateliers, weavers and stylists shaping how Nepal dresses.",
+    who: "Designers, stylists, ateliers and weavers.",
     featuredLabel: "From the atelier",
     offersTitle: "Studio and label offers",
     offersIntro: "Fittings, previews and member prices from partner labels.",
@@ -37,6 +40,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#F1E2C0",
     heroTitle: "Gaas",
     heroText: "Producers, cooks and the stories behind what Nepal eats.",
+    who: "Producers, cooks, bakers and food writers.",
     featuredLabel: "On the table",
     offersTitle: "Tables and tastings",
     offersIntro: "Chef's tables, tastings and producer visits for members.",
@@ -49,6 +53,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#F2DBC2",
     heroTitle: "Gaas",
     heroText: "Kitchens, dining rooms and the people who run them.",
+    who: "Chefs, owners and front-of-house teams.",
     featuredLabel: "From the pass",
     offersTitle: "Restaurant offers",
     offersIntro: "Member seats and privileges at partner restaurants.",
@@ -61,6 +66,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#EEE3BE",
     heroTitle: "Baas",
     heroText: "Hotels, lodges and homestays that make Nepal feel like home.",
+    who: "Hotels, lodges, homestays and their teams.",
     featuredLabel: "Check-in",
     offersTitle: "Stays and upgrades",
     offersIntro: "Room upgrades and member rates at partner properties.",
@@ -73,6 +79,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#E9E0C8",
     heroTitle: "Baas",
     heroText: "Routes, journeys and the places worth the road.",
+    who: "Guides, operators, travel writers and creators.",
     featuredLabel: "Dispatch",
     offersTitle: "Journeys and partners",
     offersIntro: "Member privileges with partner operators and stays.",
@@ -85,6 +92,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#EBD6C8",
     heroTitle: "Gaas",
     heroText: "Bartenders, cellars and the rooms where the night happens.",
+    who: "Bartenders, sommeliers, cellars and bar owners.",
     featuredLabel: "Last call",
     offersTitle: "Bar offers",
     offersIntro: "Member pours, launches and seats at partner bars.",
@@ -97,6 +105,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#EADFD3",
     heroTitle: "Business",
     heroText: "The brands, founders and numbers behind Nepal's taste economy.",
+    who: "Founders, brands, marketers and operators.",
     featuredLabel: "The brief",
     offersTitle: "Business offers",
     offersIntro: "Member privileges from partner services and spaces.",
@@ -109,6 +118,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#E6DCC4",
     heroTitle: "Investors",
     heroText: "Where capital meets craft, hospitality and luxury in Nepal.",
+    who: "Investors and advisers backing the sector.",
     featuredLabel: "Deal notes",
     offersTitle: "Investor offers",
     offersIntro: "Introductions and member-only sessions with partners.",
@@ -121,6 +131,7 @@ export const fieldConfigs: FieldConfig[] = [
     tint: "#F3E6C4",
     heroTitle: "Authority",
     heroText: "Creators, students and everyone with taste.",
+    who: "Creators, students and everyone with taste.",
     featuredLabel: "Featured",
     offersTitle: "Member offers",
     offersIntro: "Privileges from Authority's partner venues.",

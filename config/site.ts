@@ -13,7 +13,10 @@ export const site = {
 
 export const cities = ["Kathmandu", "Chitwan", "Pokhara", "Other"] as const;
 
-export const perks = ["Discounts", "Room upgrades", "Events", "Meeting people", "The magazine"] as const;
+export const perks = ["Discounts", "Events", "Meeting people", "Being featured", "Collaborations", "The magazine"] as const;
+
+/** Onboarding price question: what someone would pay per month for membership. */
+export const priceOptions = ["Nothing, only if free", "Under NPR 500", "NPR 500–1,000", "NPR 1,000–2,000", "Over NPR 2,000"] as const;
 
 export const helpOptions = ["Yes, I'd like to help", "Maybe, tell me more", "No, just as a member"] as const;
 
