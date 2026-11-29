@@ -145,7 +145,7 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
         {result && !result.syncing && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.8125rem] text-mute">{result.origin.kind === "you" ? t.location.you : t.location.centre(city)}</p>
-            <LocationSync hasLocation={result.origin.kind === "you"} labels={t.location} />
+            <LocationSync hasLocation={result.origin.kind === "you"} labels={{ use: t.location.use, denied: t.location.denied, unavailable: t.location.unavailable }} />
           </div>
         )}
 
