@@ -23,22 +23,27 @@ const fields = (r: PlaceRecord) => ({
 });
 
 /** Fetches, stores and prunes one section in one city. Returns how many places were stored. */
-export async function syncSection(db: PlaceClient, section: SectionConfig, city: BrowseCity) {
+export async function syncSection(db: PlaceClient, section: SectionConfig, city: BrowseCity, opts: { budgetMs?: number } = {}) {
   const started = new Date();
   const centre = cityCentres[city];
   const seen = new Set<string>();
-  const records = (await overpass(sectionQuery(section, city)))
+  const records = (await overpass(sectionQuery(section, city), { budgetMs: opts.budgetMs }))
     .map((el) => toRecord(section, el))
     .filter((r): r is PlaceRecord => r !== null && r.category !== null && !seen.has(r.osmId) && !!seen.add(r.osmId))
     .sort((a, b) => distanceKm(centre, { lat: a.lat!, lng: a.lng! }) - distanceKm(centre, { lat: b.lat!, lng: b.lng! }))
     .slice(0, SYNC_MAX_PLACES);
 
-  for (const r of records) {
-    await db.place.upsert({
-      where: { osmId_section_city: { osmId: r.osmId, section: section.db, city } },
-      create: { osmId: r.osmId, section: section.db, city, ...fields(r) },
-      update: fields(r),
-    });
+  // In batches of 20 at a time: ~15 round trips for 300 places instead of 300.
+  for (let i = 0; i < records.length; i += 20) {
+    await Promise.all(
+      records.slice(i, i + 20).map((r) =>
+        db.place.upsert({
+          where: { osmId_section_city: { osmId: r.osmId, section: section.db, city } },
+          create: { osmId: r.osmId, section: section.db, city, ...fields(r) },
+          update: fields(r),
+        }),
+      ),
+    );
   }
 
   // Places gone from OpenStreetMap (closed, renamed out of scope) drop out of the list.

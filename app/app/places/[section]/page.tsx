@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { SignInButton } from "@/components/AuthButtons";
 import { LocationSync } from "@/components/LocationSync";
 import { OsmAttribution, PickBadge, PlacesNotice } from "@/components/places";
@@ -9,6 +10,9 @@ import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
 import { type ListItem, formatDistance, parseFilters, resolveCity } from "@/lib/places/logic";
 import { listSection } from "@/lib/places/service";
+
+// A first visit starts a background sync from OpenStreetMap (after()), which needs time to finish.
+export const maxDuration = 300;
 
 export async function generateMetadata({ params }: PageProps<"/app/places/[section]">) {
   const section = sectionByKey((await params).section);
@@ -149,7 +153,10 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
           {!result ? (
             <PlacesNotice heading={t.error.heading} body={t.error.body} action={{ href: self, label: t.error.retry }} />
           ) : result.syncing ? (
-            <PlacesNotice heading={t.syncing.heading} body={t.syncing.body(city)} action={{ href: self, label: t.syncing.refresh }} />
+            <>
+              <AutoRefresh seconds={10} />
+              <PlacesNotice heading={t.syncing.heading} body={t.syncing.body(city)} action={{ href: self, label: t.syncing.refresh }} />
+            </>
           ) : result.items.length === 0 ? (
             <PlacesNotice heading={t.empty.heading} body={filtered ? t.empty.filtered : t.empty.body(city)} />
           ) : (

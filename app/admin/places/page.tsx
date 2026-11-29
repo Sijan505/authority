@@ -7,6 +7,8 @@ import { osmUrl } from "@/lib/places/osm";
 import { AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
 
 export const metadata = { title: "Places" };
+// "Sync now" waits for OpenStreetMap, which can take a minute or more.
+export const maxDuration = 300;
 
 const fmt = (d: Date | null) => (d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" }) : "never");
 

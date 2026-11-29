@@ -7,7 +7,7 @@
 
 import { type BrowseCity, type SectionConfig, SYNC_MAX_PLACES, cityCentres } from "@/config/places";
 
-/** Public Overpass servers, tried in order. */
+/** Public Overpass servers, asked at the same time; the first good answer is used. */
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
@@ -88,38 +88,50 @@ export function elementQuery(osmId: string) {
   return `[out:json][timeout:25];${TYPE[osmId[0] as keyof typeof TYPE]}(${osmId.slice(1)});out center tags;`;
 }
 
-/** Runs an Overpass query, trying each public server, and retrying with backoff while all are busy. */
-export async function overpass(query: string, opts: { backoffMs?: number[] } = {}): Promise<OsmElement[]> {
+async function ask(endpoint: string, query: string, signal: AbortSignal): Promise<OsmElement[]> {
+  const host = new URL(endpoint).host;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT, Accept: "application/json" },
+    body: new URLSearchParams({ data: query }).toString(),
+    cache: "no-store",
+    signal,
+  });
+  if (!res.ok) throw new Error(`${host} ${res.status}`);
+  const data = (await res.json()) as { elements?: OsmElement[]; remark?: string };
+  // Overpass reports its own timeouts as a "remark" on an otherwise empty 200.
+  if (!data.elements?.length && data.remark && /timed out|out of memory|runtime error/i.test(data.remark)) throw new Error(`${host} ${data.remark.slice(0, 80)}`);
+  return data.elements ?? [];
+}
+
+/**
+ * Runs an Overpass query. All public servers are asked at once and the first good answer
+ * wins (the others are cancelled); if all fail, it retries with backoff, but never past
+ * `budgetMs`, so it always finishes inside a serverless function's time limit.
+ */
+export async function overpass(query: string, opts: { backoffMs?: number[]; budgetMs?: number } = {}): Promise<OsmElement[]> {
+  const deadline = Date.now() + (opts.budgetMs ?? 200_000);
   const errors: string[] = [];
   for (const wait of opts.backoffMs ?? BACKOFF_MS) {
-    if (wait) await new Promise((r) => setTimeout(r, wait));
-    for (const endpoint of ENDPOINTS) {
-      const host = new URL(endpoint).host;
-      try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT, Accept: "application/json" },
-          body: new URLSearchParams({ data: query }).toString(),
-          cache: "no-store",
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (!res.ok) {
-          errors.push(`${host} ${res.status}`);
-          continue;
-        }
-        const data = (await res.json()) as { elements?: OsmElement[]; remark?: string };
-        // Overpass reports its own timeouts as a "remark" on an otherwise empty 200.
-        if (!data.elements?.length && data.remark && /timed out|out of memory/i.test(data.remark)) {
-          errors.push(`${host} ${data.remark.slice(0, 80)}`);
-          continue;
-        }
-        return data.elements ?? [];
-      } catch (err) {
-        errors.push(`${host} ${err instanceof Error ? err.name : "error"}`);
-      }
+    if (wait) {
+      if (Date.now() + wait + 15_000 > deadline) break;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+    const remaining = deadline - Date.now();
+    if (remaining < 15_000) break;
+    const round = new AbortController();
+    const timer = setTimeout(() => round.abort(), Math.min(TIMEOUT_MS, remaining));
+    try {
+      return await Promise.any(ENDPOINTS.map((e) => ask(e, query, round.signal)));
+    } catch (err) {
+      const reasons = err instanceof AggregateError ? err.errors : [err];
+      errors.push(...reasons.map((e) => (e instanceof Error ? (e.name === "AbortError" ? "timeout" : e.message) : "error")));
+    } finally {
+      clearTimeout(timer);
+      round.abort(); // cancel the slower servers once one has answered
     }
   }
-  throw new OsmError("unavailable", `OpenStreetMap (Overpass) isn't responding (${errors.slice(-3).join("; ")}).`);
+  throw new OsmError("unavailable", `OpenStreetMap (Overpass) isn't responding (${errors.slice(-3).join("; ") || "out of time"}).`);
 }
 
 const tidy = (v: string | undefined) => v?.trim().replace(/\s+/g, " ") || null;

@@ -28,10 +28,12 @@ export async function hiddenAmong(ids: string[]) {
 }
 
 /** Syncs a section and city from OpenStreetMap now (admin, seed-like) and logs the outcome. */
-export async function runSync(section: SectionConfig, city: BrowseCity) {
+export async function runSync(section: SectionConfig, city: BrowseCity, budgetMs = 200_000) {
   attempts.set(`${section.db}:${city}`, Date.now());
   const t0 = Date.now();
-  const stored = await syncSection(db, section, city);
+  console.log(`[places] sync ${section.name} ${city} started`);
+  // The budget leaves time to write rows before Vercel's 300-second function limit.
+  const stored = await syncSection(db, section, city, { budgetMs });
   console.log(`[places] synced ${section.name} ${city}: ${stored} places in ${Math.round((Date.now() - t0) / 1000)}s`);
   return stored;
 }

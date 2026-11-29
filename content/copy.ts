@@ -691,7 +691,7 @@ export const copy = {
     count: (n: number) => `${n} ${n === 1 ? "place" : "places"}`,
     syncing: {
       heading: "Gathering places",
-      body: (city: string) => `We're collecting places in ${city} from OpenStreetMap. This takes about a minute the first time.`,
+      body: (city: string) => `We're collecting places in ${city} from OpenStreetMap. This takes a minute or two the first time, and this page updates by itself.`,
       refresh: "Refresh",
     },
     empty: {
