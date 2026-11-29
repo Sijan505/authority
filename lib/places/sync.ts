@@ -1,0 +1,62 @@
+// Copies a section's places in a city from OpenStreetMap into the places table. Shared by the
+// app (lib/places/service.ts) and the seed (prisma/seed-places.ts), so it takes the
+// Prisma client as an argument and doesn't import "server-only".
+
+import { type BrowseCity, type SectionConfig, SYNC_MAX_PLACES, cityCentres } from "@/config/places";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { distanceKm } from "@/lib/places/logic";
+import { type PlaceRecord, elementQuery, overpass, sectionQuery, toRecord } from "@/lib/places/osm";
+
+type PlaceClient = Pick<PrismaClient, "place">;
+
+const fields = (r: PlaceRecord) => ({
+  name: r.name,
+  category: r.category,
+  typeLabel: r.typeLabel,
+  address: r.address,
+  phone: r.phone,
+  website: r.website,
+  openingHours: r.openingHours,
+  lat: r.lat,
+  lng: r.lng,
+  cachedAt: new Date(),
+});
+
+/** Fetches, stores and prunes one section in one city. Returns how many places were stored. */
+export async function syncSection(db: PlaceClient, section: SectionConfig, city: BrowseCity) {
+  const started = new Date();
+  const centre = cityCentres[city];
+  const seen = new Set<string>();
+  const records = (await overpass(sectionQuery(section, city)))
+    .map((el) => toRecord(section, el))
+    .filter((r): r is PlaceRecord => r !== null && r.category !== null && !seen.has(r.osmId) && !!seen.add(r.osmId))
+    .sort((a, b) => distanceKm(centre, { lat: a.lat!, lng: a.lng! }) - distanceKm(centre, { lat: b.lat!, lng: b.lng! }))
+    .slice(0, SYNC_MAX_PLACES);
+
+  for (const r of records) {
+    await db.place.upsert({
+      where: { osmId_section_city: { osmId: r.osmId, section: section.db, city } },
+      create: { osmId: r.osmId, section: section.db, city, ...fields(r) },
+      update: fields(r),
+    });
+  }
+
+  // Places gone from OpenStreetMap (closed, renamed out of scope) drop out of the list.
+  // Picks and hidden places are kept so admin choices aren't lost.
+  if (records.length > 0) {
+    await db.place.deleteMany({ where: { section: section.db, city, isFeatured: false, isHidden: false, cachedAt: { lt: started } } });
+  }
+  return records.length;
+}
+
+/** Looks up one OpenStreetMap place (for Admin → Add by link) and stores it in a section and city. */
+export async function syncOne(db: PlaceClient, section: SectionConfig, city: BrowseCity, osmId: string, data: { isFeatured?: boolean; featuredRank?: number | null; isHidden?: boolean; authorityNote?: string | null } = {}) {
+  const [el] = await overpass(elementQuery(osmId));
+  const record = el ? toRecord(section, el) : null;
+  if (!record) return null;
+  return db.place.upsert({
+    where: { osmId_section_city: { osmId, section: section.db, city } },
+    create: { osmId, section: section.db, city, ...fields(record), ...data },
+    update: { ...fields(record), ...data },
+  });
+}

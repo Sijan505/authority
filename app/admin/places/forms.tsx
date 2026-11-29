@@ -51,25 +51,25 @@ export function NoteForm({ note, ...base }: Base & { note: string | null }) {
   );
 }
 
-/** Feature or hide any place by its Google place ID. */
+/** Feature or hide any OpenStreetMap place by its link or ID. */
 export function AddPlaceForm(base: Base) {
   const [state, action] = useActionState(adminPlaceAction, initial);
   return (
     <form action={action} className="space-y-3">
       <Hidden {...base} />
       <label className="block text-sm">
-        Google place ID
-        <input name="placeId" required maxLength={300} placeholder="ChIJ…" className="input mt-1 text-base" />
+        OpenStreetMap link or ID
+        <input name="placeId" required maxLength={300} placeholder="https://www.openstreetmap.org/node/123…" className="input mt-1 text-base" />
       </label>
       <label className="block text-sm">
         Authority note (for picks, optional)
         <input name="note" maxLength={280} className="input mt-1 text-base" />
       </label>
       <div className="flex gap-2">
-        <SubmitButton name="op" value="feature" className="btn btn-sm">
+        <SubmitButton name="op" value="add-feature" className="btn btn-sm" pending="Looking it up…">
           Add as Authority pick
         </SubmitButton>
-        <SubmitButton name="op" value="hide" className="btn-ghost text-sm">
+        <SubmitButton name="op" value="add-hide" className="btn-ghost text-sm">
           Hide this place
         </SubmitButton>
       </div>

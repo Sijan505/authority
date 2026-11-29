@@ -7,26 +7,21 @@ import { assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { PlacesError, isPlaceId } from "@/lib/places/google-api";
-import { getPlaceSummary, refreshPlaces, upsertPlaceRow } from "@/lib/places/service";
+import { OsmError, parseOsmRef } from "@/lib/places/osm";
+import { runSync } from "@/lib/places/service";
+import { syncOne } from "@/lib/places/sync";
 import type { ActionState } from "@/lib/validation";
 
-// Admin → Places: featured picks, hidden places and refreshing Google data.
+// Admin → Places: featured picks, hidden places and syncing from OpenStreetMap.
 // Every action checks the ADMIN role on the server and is written to audit_logs.
 
 const LIMIT = { max: 200, windowSeconds: 600 };
 
 const schema = z.object({
-  op: z.enum(["feature", "unfeature", "up", "down", "note", "hide", "unhide", "refresh"]),
+  op: z.enum(["feature", "unfeature", "up", "down", "note", "hide", "unhide", "sync", "add-feature", "add-hide"]),
   section: z.enum(placeSections.map((s) => s.key) as [string, ...string[]]),
   city: z.enum(browseCities as [string, ...string[]]),
-  placeId: z
-    .string()
-    .trim()
-    .max(300)
-    .optional()
-    .default("")
-    .transform((v) => v.replace(/^place_id:/, "")),
+  placeId: z.string().trim().max(300).optional().default(""),
   note: z.string().trim().max(280, "Keep the note under 280 characters.").optional().default(""),
 });
 
@@ -53,85 +48,100 @@ export async function adminPlaceAction(_prev: ActionState, formData: FormData): 
     const actorId = admin.user.id;
     const where = { section: section.db, city };
 
-    if (v.op === "refresh") {
-      const r = await refreshPlaces({ where, force: true });
-      await audit(db, { actorId, action: "place.refresh", targetType: "place", targetId: `${section.db}:${city}`, details: r });
-      return done(`Refreshed ${r.refreshed} of ${r.checked} places from Google${r.failed ? ` (${r.failed} failed; see the server log)` : ""}.`);
+    if (v.op === "sync") {
+      try {
+        const stored = await runSync(section, city);
+        await audit(db, { actorId, action: "place.sync", targetType: "place", targetId: `${section.db}:${city}`, details: { stored } });
+        return done(`Synced ${stored} places from OpenStreetMap.`);
+      } catch (err) {
+        console.error("[admin-places] sync:", err instanceof Error ? err.message : err);
+        return { message: "OpenStreetMap isn't responding right now. Please try again in a few minutes." };
+      }
     }
 
-    if (!isPlaceId(v.placeId)) return { message: "That doesn't look like a Google place ID." };
-    const placeId = v.placeId;
-    const key = { googlePlaceId_section_city: { googlePlaceId: placeId, ...where } };
-    const row = await db.place.findUnique({ where: key });
-    const target = { targetType: "place", targetId: placeId };
+    const osmId = parseOsmRef(v.placeId);
+    if (!osmId) return { message: "Paste an OpenStreetMap link (openstreetmap.org/node/…) or an ID like n123." };
+    const key = { osmId_section_city: { osmId, ...where } };
+    const target = { targetType: "place", targetId: osmId };
+    const nextRank = async () => ((await db.place.aggregate({ where: { ...where, isFeatured: true }, _max: { featuredRank: true } }))._max.featuredRank ?? -1) + 1;
 
     switch (v.op) {
-      case "feature":
-      case "hide": {
-        // Check the ID with Google first; this also stores its category and lat/lng.
-        let place;
+      case "add-feature":
+      case "add-hide": {
+        const feature = v.op === "add-feature";
         try {
-          place = await getPlaceSummary(placeId);
+          const existing = await db.place.findUnique({ where: key });
+          if (feature && existing?.isFeatured) return { message: "That place is already an Authority pick here." };
+          const row = await syncOne(db, section, city, osmId, feature ? { isFeatured: true, featuredRank: await nextRank(), ...(v.note ? { authorityNote: v.note } : {}) } : { isHidden: true });
+          if (!row) return { message: "OpenStreetMap has no named place with that ID." };
         } catch (err) {
-          if (err instanceof PlacesError && err.reason === "not-found") return { message: "Google has no place with that ID." };
-          console.error("[admin-places] lookup:", err instanceof Error ? err.message : err);
-          return { message: "Couldn't reach Google to check this place. Please try again." };
+          if (err instanceof OsmError && err.reason === "bad-id") return { message: err.message };
+          console.error("[admin-places] add:", err instanceof Error ? err.message : err);
+          return { message: "OpenStreetMap isn't responding right now. Please try again in a few minutes." };
         }
-        if (!place) return { message: "Google has no place with that ID." };
-
-        if (v.op === "feature") {
-          if (row?.isFeatured) return { message: "That place is already an Authority pick here." };
-          const last = await db.place.aggregate({ where: { ...where, isFeatured: true }, _max: { featuredRank: true } });
-          await db.$transaction(async (tx) => {
-            const rank = (last._max.featuredRank ?? -1) + 1;
-            await upsertPlaceRow(section, city, place, { isFeatured: true, featuredRank: rank, ...(v.note ? { authorityNote: v.note } : {}) }, tx);
-            await audit(tx, { actorId, action: "place.feature", ...target, details: { section: section.db, city, note: v.note || null } });
-          });
-          return done("Added as an Authority pick.");
-        }
-
-        // Hidden everywhere this place is listed, not only in this section and city.
-        await db.$transaction(async (tx) => {
-          await upsertPlaceRow(section, city, place, { isHidden: true }, tx);
-          await tx.place.updateMany({ where: { googlePlaceId: placeId }, data: { isHidden: true } });
-          await audit(tx, { actorId, action: "place.hide", ...target, details: { section: section.db, city } });
-        });
-        return done("Hidden from public lists and pages.");
+        if (!feature) await db.place.updateMany({ where: { osmId }, data: { isHidden: true } });
+        await audit(db, { actorId, action: feature ? "place.feature" : "place.hide", ...target, details: { section: section.db, city, note: v.note || null } });
+        return done(feature ? "Added as an Authority pick." : "Hidden from public lists and pages.");
       }
+
+      case "feature": {
+        const row = await db.place.findUnique({ where: key });
+        if (!row) return { message: "That place isn't in this section and city. Add it by its OpenStreetMap link." };
+        if (row.isFeatured) return { message: "That place is already an Authority pick here." };
+        const rank = await nextRank();
+        await db.$transaction([
+          db.place.update({ where: key, data: { isFeatured: true, featuredRank: rank } }),
+          audit(db, { actorId, action: "place.feature", ...target, details: { section: section.db, city } }),
+        ]);
+        return done("Added as an Authority pick.");
+      }
+
+      case "hide":
+        // Hidden everywhere this place is listed, not only in this section and city.
+        if (!(await db.place.count({ where: { osmId } }))) return { message: "That place isn't stored yet. Use Hide by link." };
+        await db.$transaction([
+          db.place.updateMany({ where: { osmId }, data: { isHidden: true } }),
+          audit(db, { actorId, action: "place.hide", ...target, details: { section: section.db, city } }),
+        ]);
+        return done("Hidden from public lists and pages.");
 
       case "unhide":
         await db.$transaction([
-          db.place.updateMany({ where: { googlePlaceId: placeId }, data: { isHidden: false } }),
+          db.place.updateMany({ where: { osmId }, data: { isHidden: false } }),
           audit(db, { actorId, action: "place.unhide", ...target, details: { section: section.db, city } }),
         ]);
         return done("Visible again.");
 
-      case "unfeature":
+      case "unfeature": {
+        const row = await db.place.findUnique({ where: key });
         if (!row?.isFeatured) return { message: "That place isn't an Authority pick here." };
         await db.$transaction([
           db.place.update({ where: key, data: { isFeatured: false, featuredRank: null } }),
           audit(db, { actorId, action: "place.unfeature", ...target, details: { section: section.db, city } }),
         ]);
         return done("Removed from Authority picks.");
+      }
 
-      case "note":
+      case "note": {
+        const row = await db.place.findUnique({ where: key });
         if (!row?.isFeatured) return { message: "That place isn't an Authority pick here." };
         await db.$transaction([
           db.place.update({ where: key, data: { authorityNote: v.note || null } }),
           audit(db, { actorId, action: "place.note", ...target, details: { section: section.db, city, from: row.authorityNote, to: v.note || null } }),
         ]);
         return done("Note saved.");
+      }
 
       case "up":
       case "down": {
         const picks = await db.place.findMany({ where: { ...where, isFeatured: true }, orderBy: [{ featuredRank: "asc" }, { createdAt: "asc" }] });
-        const i = picks.findIndex((p) => p.googlePlaceId === placeId);
+        const i = picks.findIndex((p) => p.osmId === osmId);
         const j = v.op === "up" ? i - 1 : i + 1;
         if (i < 0 || j < 0 || j >= picks.length) return { message: "It can't move further." };
         [picks[i], picks[j]] = [picks[j], picks[i]];
         await db.$transaction([
           ...picks.map((p, rank) => db.place.update({ where: { id: p.id }, data: { featuredRank: rank } })),
-          audit(db, { actorId, action: "place.reorder", ...target, details: { section: section.db, city, order: picks.map((p) => p.googlePlaceId) } }),
+          audit(db, { actorId, action: "place.reorder", ...target, details: { section: section.db, city, order: picks.map((p) => p.osmId) } }),
         ]);
         return done("Order saved.");
       }

@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
 import { LocationSync } from "@/components/LocationSync";
-import { GoogleAttribution, PickBadge, PlacesNotice, Stars } from "@/components/places";
-import { browseCities, distanceOptions, minRatingOptions, sectionByKey } from "@/config/places";
+import { OsmAttribution, PickBadge, PlacesNotice } from "@/components/places";
+import { browseCities, distanceOptions, sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
-import { PlacesError } from "@/lib/places/google-api";
-import { type ListItem, formatDistance, mapsLink, parseFilters, resolveCity } from "@/lib/places/logic";
+import { type ListItem, formatDistance, parseFilters, resolveCity } from "@/lib/places/logic";
 import { listSection } from "@/lib/places/service";
 
 export async function generateMetadata({ params }: PageProps<"/app/places/[section]">) {
@@ -16,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/app/places/[secti
   return { title: section?.name ?? "Places" };
 }
 
-/** Gaas, Baas or Kapas: Google-rated places in the viewer's city. Anyone signed in. */
+/** Gaas, Baas or Kapas: places in the viewer's city, from OpenStreetMap. Anyone signed in. */
 export default async function PlacesList({ params, searchParams }: PageProps<"/app/places/[section]">) {
   const section = sectionByKey((await params).section);
   if (!section) notFound();
@@ -73,14 +72,15 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
   }
 
   const filters = parseFilters(section, sp);
-  const filtered = filters.category !== null || filters.minRating !== null || filters.maxKm !== null;
+  const filtered = filters.category !== null || filters.maxKm !== null;
+  const self = `${base}${canPick ? `?city=${city}` : ""}`;
   let result: Awaited<ReturnType<typeof listSection>> | null = null;
   try {
     result = await listSection(section, city, filters);
   } catch (err) {
-    console.error(`[places] list ${section.key} ${city}:`, err instanceof PlacesError ? `${err.reason}: ${err.message}` : err);
+    console.error(`[places] list ${section.key} ${city}:`, err);
   }
-  const detailHref = (id: string) => `${base}/${encodeURIComponent(id)}${canPick ? `?city=${city}` : ""}`;
+  const detailHref = (id: string) => `${base}/${id}${canPick ? `?city=${city}` : ""}`;
 
   return (
     <main>
@@ -109,17 +109,6 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
             </select>
           </label>
           <label className="text-[0.75rem] text-mute">
-            {t.filters.minRating}
-            <select name="minRating" defaultValue={filters.minRating ?? ""} className="input mt-1 py-1.5 text-base">
-              <option value="">{t.filters.anyRating}</option>
-              {minRatingOptions.map((r) => (
-                <option key={r} value={r}>
-                  {r.toFixed(1)}+
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-[0.75rem] text-mute">
             {t.filters.distance}
             <select name="maxKm" defaultValue={filters.maxKm ?? ""} className="input mt-1 py-1.5 text-base">
               <option value="">{t.filters.anyDistance}</option>
@@ -130,26 +119,26 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
               ))}
             </select>
           </label>
-          <label className="text-[0.75rem] text-mute">
+          <label className="col-span-2 text-[0.75rem] text-mute">
             {t.filters.sort}
             <select name="sort" defaultValue={filters.sort} className="input mt-1 py-1.5 text-base">
-              <option value="rating">{t.filters.sortRating}</option>
               <option value="distance">{t.filters.sortDistance}</option>
+              <option value="name">{t.filters.sortName}</option>
             </select>
           </label>
           <div className="col-span-2 flex items-center gap-4">
             <button type="submit" className="btn btn-sm">
               {t.filters.apply}
             </button>
-            {filtered && (
-              <Link href={canPick ? `${base}?city=${city}` : base} className="link text-sm">
+            {(filtered || filters.sort !== "distance") && (
+              <Link href={self} className="link text-sm">
                 {t.filters.reset}
               </Link>
             )}
           </div>
         </form>
 
-        {result && (
+        {result && !result.syncing && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.8125rem] text-mute">{result.origin.kind === "you" ? t.location.you : t.location.centre(city)}</p>
             <LocationSync hasLocation={result.origin.kind === "you"} labels={t.location} />
@@ -158,19 +147,22 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
 
         <div className="mt-6">
           {!result ? (
-            <PlacesNotice heading={t.error.heading} body={t.error.body} action={{ href: `${base}${canPick ? `?city=${city}` : ""}`, label: t.error.retry }} />
+            <PlacesNotice heading={t.error.heading} body={t.error.body} action={{ href: self, label: t.error.retry }} />
+          ) : result.syncing ? (
+            <PlacesNotice heading={t.syncing.heading} body={t.syncing.body(city)} action={{ href: self, label: t.syncing.refresh }} />
           ) : result.items.length === 0 ? (
             <PlacesNotice heading={t.empty.heading} body={filtered ? t.empty.filtered : t.empty.body(city)} />
           ) : (
             <>
+              <p className="mb-3 text-[0.75rem] tracking-[0.12em] text-mute uppercase">{t.count(result.items.length)}</p>
               <ul className="space-y-3">
                 {result.items.map((item) => (
                   <PlaceRow key={item.placeId} item={item} href={detailHref(item.placeId)} />
                 ))}
               </ul>
-              <GoogleAttribution className="mt-5" />
             </>
           )}
+          <OsmAttribution className="mt-5" />
         </div>
       </div>
     </main>
@@ -186,25 +178,13 @@ function PlaceRow({ item, href }: { item: ListItem; href: string }) {
       <div className="mt-1 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="font-serif text-[1.25rem] leading-snug">{item.name}</h3>
-          {item.type && <p className="text-[0.8125rem] text-mute">{item.type}</p>}
+          <p className="text-[0.8125rem] text-mute">{[item.type, distance].filter(Boolean).join(" · ")}</p>
         </div>
         <Link href={href} className="btn btn-sm shrink-0" aria-label={`${t.open} ${item.name}`}>
           {t.open}
         </Link>
       </div>
       {item.authorityNote && <p className="mt-2 font-serif text-[0.9375rem] italic">{item.authorityNote}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.875rem]">
-        {item.rating !== null ? (
-          <>
-            <Stars rating={item.rating} />
-            <span className="text-mute">{t.reviews(item.reviewCount)}</span>
-          </>
-        ) : (
-          <span className="text-mute">{t.noRating}</span>
-        )}
-        {distance && <span className="text-mute">· {distance}</span>}
-      </div>
-      <GoogleAttribution mapsUri={mapsLink(item.placeId, item.mapsUri)} className="mt-2" />
     </li>
   );
 }

@@ -12,7 +12,6 @@
     "db:sync-fields": "tsx prisma/seed-fields.ts",
     "db:seed-places": "tsx prisma/seed-places.ts",
     "test": "vitest run",
-    "test:key-leak": "node scripts/check-key-leak.mjs",
     "admin:password": "node scripts/set-admin-password.mjs",
     "ship": "git push && vercel deploy --prod --yes",
     "vercel-build": "prisma migrate deploy && tsx prisma/seed-fields.ts && next build"

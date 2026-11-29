@@ -1,58 +1,43 @@
 import Link from "next/link";
-import { GoogleAttribution } from "@/components/places";
+import { OsmAttribution } from "@/components/places";
 import { browseCities, isBrowseCity, placeSections, sectionByDb, sectionByKey } from "@/config/places";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
-import { type PlaceSummary, PlacesError } from "@/lib/places/google-api";
-import { mapsLink } from "@/lib/places/logic";
-import { getPlaceSummary, searchNearby } from "@/lib/places/service";
+import { osmUrl } from "@/lib/places/osm";
 import { AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
 
 export const metadata = { title: "Places" };
 
-/** Live Google names for stored place IDs; a failed lookup shows the ID instead. */
-async function namesFor(ids: string[]) {
-  const settled = await Promise.allSettled(ids.map((id) => getPlaceSummary(id)));
-  return new Map(ids.map((id, i) => [id, settled[i].status === "fulfilled" ? (settled[i].value as PlaceSummary | null) : null]));
-}
+const fmt = (d: Date | null) => (d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" }) : "never");
 
-const fmt = (d: Date | null) => (d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kathmandu" }) : "never");
-
-/** Authority picks and hidden places per section and city. */
+/** Authority picks, hidden places and OpenStreetMap sync, per section and city. */
 export default async function AdminPlaces({ searchParams }: PageProps<"/admin/places">) {
   await requireAdmin();
   const sp = await searchParams;
   const section = sectionByKey(typeof sp.section === "string" ? sp.section : "") ?? placeSections[0];
   const city = isBrowseCity(sp.city) ? sp.city : browseCities[0];
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   const base = { section: section.key, city };
+  const where = { section: section.db, city };
 
-  const [featured, hidden] = await Promise.all([
-    db.place.findMany({ where: { section: section.db, city, isFeatured: true }, orderBy: [{ featuredRank: "asc" }, { createdAt: "asc" }] }),
-    db.place.findMany({ where: { isHidden: true }, distinct: ["googlePlaceId"], orderBy: { updatedAt: "desc" }, take: 50 }),
+  const [featured, catalogue, total, hidden, lastSync] = await Promise.all([
+    db.place.findMany({ where: { ...where, isFeatured: true }, orderBy: [{ featuredRank: "asc" }, { createdAt: "asc" }] }),
+    db.place.findMany({
+      where: { ...where, isFeatured: false, isHidden: false, ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}) },
+      orderBy: { name: "asc" },
+      take: 60,
+    }),
+    db.place.count({ where }),
+    db.place.findMany({ where: { isHidden: true }, distinct: ["osmId"], orderBy: { updatedAt: "desc" }, take: 50 }),
+    db.place.aggregate({ where: { ...where, isFeatured: false }, _max: { cachedAt: true } }),
   ]);
-
-  let results: PlaceSummary[] = [];
-  let googleError: string | null = null;
-  try {
-    results = await searchNearby(section, city, null);
-  } catch (err) {
-    googleError =
-      err instanceof PlacesError && err.reason === "no-key"
-        ? "GOOGLE_PLACES_API_KEY isn't set, so Google can't be reached. See README → Places."
-        : `Google Places isn't responding (${err instanceof Error ? err.message : "unknown error"}).`;
-  }
-  const inResults = new Map(results.map((r) => [r.id, r]));
-  const lookups = await namesFor([...new Set([...featured, ...hidden].map((p) => p.googlePlaceId).filter((id) => !inResults.has(id)))]);
-  const place = (id: string) => inResults.get(id) ?? lookups.get(id) ?? null;
-  const featuredIds = new Set(featured.map((f) => f.googlePlaceId));
-  const hiddenIds = new Set(hidden.map((h) => h.googlePlaceId));
 
   return (
     <>
       <h1 className="text-4xl font-medium text-brown">Places</h1>
       <p className="mt-2 max-w-3xl text-sm">
-        Authority picks show at the top of a section&apos;s list in one city, in this order, with the &ldquo;Authority pick&rdquo; label. Hidden places disappear from every public list and
-        detail page. Ratings, names and reviews come live from Google; only the place ID and its lat/lng (refreshed within 30 days) are stored.
+        Places come from OpenStreetMap (free, no key) and are stored here, refreshing on their own once a week. Authority picks show first in a section&apos;s list for one city, in this
+        order, labelled &ldquo;Authority pick&rdquo;. Hidden places disappear from every public list and detail page.
       </p>
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
@@ -77,109 +62,118 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
         <button type="submit" className="btn btn-sm">
           Show
         </button>
-        <span className="ml-auto">
-          <PlaceButtons {...base} buttons={[{ op: "refresh", label: "Refresh Google data now", ghost: true }]} />
-        </span>
       </form>
 
-      {googleError && <p className="mt-6 border border-error/40 bg-paper p-4 text-error">{googleError}</p>}
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+        <span>
+          {total} places stored for {section.name}, {city} · last synced {fmt(lastSync._max.cachedAt)}
+        </span>
+        <PlaceButtons {...base} buttons={[{ op: "sync", label: "Sync now from OpenStreetMap", ghost: true }]} />
+        <span className="text-mute">(takes up to a minute)</span>
+      </div>
 
       <section className="mt-10">
         <h2 className="text-2xl font-medium text-brown">
           Authority picks: {section.name}, {city}
         </h2>
         {featured.length === 0 ? (
-          <p className="mt-3 text-sm">No picks yet. Feature a place from the Google list below or by its place ID.</p>
+          <p className="mt-3 text-sm">No picks yet. Feature a place from the list below or add one by its OpenStreetMap link.</p>
         ) : (
           <ol className="mt-4 space-y-3">
-            {featured.map((f, i) => {
-              const p = place(f.googlePlaceId);
-              return (
-                <li key={f.id} className="border border-gold/30 bg-paper p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">
-                        {i + 1}. {p?.name ?? <code className="text-sm">{f.googlePlaceId}</code>}
-                        {f.isHidden && <span className="ml-2 text-sm text-error">(hidden)</span>}
-                      </p>
-                      <p className="text-sm text-mute">
-                        {p?.rating != null ? `${p.rating.toFixed(1)} ★ · ${p.reviewCount} reviews` : "No rating"} · location cached {fmt(f.cachedAt)}
-                      </p>
-                    </div>
-                    <PlaceButtons
-                      {...base}
-                      placeId={f.googlePlaceId}
-                      buttons={[
-                        ...(i > 0 ? [{ op: "up", label: "↑ Up", ghost: true }] : []),
-                        ...(i < featured.length - 1 ? [{ op: "down", label: "↓ Down", ghost: true }] : []),
-                        { op: "unfeature", label: "Remove", ghost: true },
-                      ]}
-                    />
+            {featured.map((f, i) => (
+              <li key={f.id} className="border border-gold/30 bg-paper p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium">
+                      {i + 1}. {f.name}
+                      {f.isHidden && <span className="ml-2 text-sm text-error">(hidden)</span>}
+                    </p>
+                    <p className="text-sm text-mute">{f.typeLabel ?? "—"}</p>
                   </div>
-                  <div className="mt-3">
-                    <NoteForm {...base} placeId={f.googlePlaceId} note={f.authorityNote} />
-                  </div>
-                  {p && <GoogleAttribution mapsUri={mapsLink(p.id, p.mapsUri)} className="mt-2" />}
-                </li>
-              );
-            })}
+                  <PlaceButtons
+                    {...base}
+                    placeId={f.osmId}
+                    buttons={[
+                      ...(i > 0 ? [{ op: "up", label: "↑ Up", ghost: true }] : []),
+                      ...(i < featured.length - 1 ? [{ op: "down", label: "↓ Down", ghost: true }] : []),
+                      { op: "unfeature", label: "Remove", ghost: true },
+                    ]}
+                  />
+                </div>
+                <div className="mt-3">
+                  <NoteForm {...base} placeId={f.osmId} note={f.authorityNote} />
+                </div>
+              </li>
+            ))}
           </ol>
         )}
       </section>
 
       <section className="mt-10 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div>
-          <h2 className="text-2xl font-medium text-brown">From Google: {section.name}, {city}</h2>
-          <p className="mt-1 text-sm">The 20 most popular matches near the city centre, as Google returns them right now.</p>
-          {results.length > 0 && (
+          <h2 className="text-2xl font-medium text-brown">
+            Places: {section.name}, {city}
+          </h2>
+          <form method="get" className="mt-3 flex gap-2">
+            <input type="hidden" name="section" value={section.key} />
+            <input type="hidden" name="city" value={city} />
+            <label className="sr-only" htmlFor="q">
+              Search by name
+            </label>
+            <input id="q" name="q" defaultValue={q} placeholder="Search by name" className="input mt-0 py-1 text-base" />
+            <button type="submit" className="btn-ghost text-sm">
+              Search
+            </button>
+          </form>
+          {catalogue.length === 0 ? (
+            <p className="mt-4 text-sm">{total === 0 ? "Nothing stored yet. Click “Sync now from OpenStreetMap” above." : "No places match."}</p>
+          ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="table-admin">
                 <thead>
                   <tr>
                     <th scope="col">Place</th>
-                    <th scope="col">Rating</th>
                     <th scope="col">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {results.map((r) => (
-                    <tr key={r.id}>
+                  {catalogue.map((p) => (
+                    <tr key={p.id}>
                       <td>
-                        <a href={mapsLink(r.id, r.mapsUri)} target="_blank" rel="noopener noreferrer" className="link">
-                          {r.name}
+                        <a href={osmUrl(p.osmId)} target="_blank" rel="noopener noreferrer" className="link">
+                          {p.name}
                         </a>
-                        <span className="block text-sm text-mute">{r.typeLabel}</span>
+                        <span className="block text-sm text-mute">{p.typeLabel}</span>
                       </td>
-                      <td className="whitespace-nowrap">{r.rating != null ? `${r.rating.toFixed(1)} (${r.reviewCount})` : "—"}</td>
                       <td>
-                        {hiddenIds.has(r.id) ? (
-                          <PlaceButtons {...base} placeId={r.id} buttons={[{ op: "unhide", label: "Unhide", ghost: true }]} />
-                        ) : (
-                          <PlaceButtons
-                            {...base}
-                            placeId={r.id}
-                            buttons={[...(featuredIds.has(r.id) ? [] : [{ op: "feature", label: "Feature" }]), { op: "hide", label: "Hide", ghost: true }]}
-                          />
-                        )}
+                        <PlaceButtons
+                          {...base}
+                          placeId={p.osmId}
+                          buttons={[
+                            { op: "feature", label: "Feature" },
+                            { op: "hide", label: "Hide", ghost: true },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <GoogleAttribution className="mt-3" />
+              {total > catalogue.length && <p className="mt-2 text-sm text-mute">Showing {catalogue.length} by name. Search to find others.</p>}
             </div>
           )}
+          <OsmAttribution className="mt-3" />
         </div>
         <div>
-          <h2 className="text-2xl font-medium text-brown">Add by place ID</h2>
+          <h2 className="text-2xl font-medium text-brown">Add by OpenStreetMap link</h2>
           <p className="mt-1 text-sm">
-            For a place that isn&apos;t in Google&apos;s top 20. Find its ID with Google&apos;s{" "}
-            <a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noopener noreferrer" className="link">
-              Place ID finder
+            For a place that isn&apos;t listed: find it on{" "}
+            <a href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer" className="link">
+              openstreetmap.org
             </a>
-            .
+            , click it, and copy the page link (it looks like openstreetmap.org/node/123…).
           </p>
           <div className="mt-4">
             <AddPlaceForm {...base} />
@@ -194,12 +188,11 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
         ) : (
           <ul className="mt-4 divide-y divide-gold/20 border-y border-gold/30">
             {hidden.map((h) => {
-              const p = place(h.googlePlaceId);
               const s = sectionByDb(h.section)!;
               return (
                 <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span>
-                    {p?.name ?? <code className="text-sm">{h.googlePlaceId}</code>}{" "}
+                    {h.name}{" "}
                     <span className="text-sm text-mute">
                       · hidden from{" "}
                       <Link href={`/admin/places?section=${s.key}&city=${h.city}`} className="link">
@@ -208,13 +201,12 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
                       and everywhere else
                     </span>
                   </span>
-                  <PlaceButtons section={s.key} city={h.city} placeId={h.googlePlaceId} buttons={[{ op: "unhide", label: "Unhide", ghost: true }]} />
+                  <PlaceButtons section={s.key} city={h.city} placeId={h.osmId} buttons={[{ op: "unhide", label: "Unhide", ghost: true }]} />
                 </li>
               );
             })}
           </ul>
         )}
-        {hidden.some((h) => place(h.googlePlaceId)) && <GoogleAttribution className="mt-3" />}
       </section>
     </>
   );

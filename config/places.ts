@@ -1,12 +1,14 @@
 // Place discovery: the Gaas, Baas and Kapas sections, their categories and the cities
-// Authority covers. Google types are from the Places API (New) "Table A" list.
+// Authority covers. Places come from OpenStreetMap; `osm` lists the tags each category matches.
 
 import type { cities } from "@/config/site";
 
 export type SectionKey = "gaas" | "baas" | "kapas";
 export type DbSection = "GAAS" | "BAAS" | "KAPAS";
 
-export type Category = { key: string; label: string; googleTypes: string[] };
+/** An OpenStreetMap tag a category matches, e.g. ["amenity", "cafe"]. */
+export type OsmTag = readonly [key: string, value: string];
+export type Category = { key: string; label: string; osm: OsmTag[] };
 
 export type SectionConfig = {
   key: SectionKey;
@@ -25,9 +27,9 @@ export const placeSections: SectionConfig[] = [
     kicker: "Taste",
     description: "Cafés, restaurants and places to meet.",
     categories: [
-      { key: "cafe", label: "Café", googleTypes: ["cafe", "coffee_shop"] },
-      { key: "restaurant", label: "Restaurant", googleTypes: ["restaurant"] },
-      { key: "bar", label: "Bar and meetup spot", googleTypes: ["bar", "pub"] },
+      { key: "cafe", label: "Café", osm: [["amenity", "cafe"]] },
+      { key: "restaurant", label: "Restaurant", osm: [["amenity", "restaurant"]] },
+      { key: "bar", label: "Bar and meetup spot", osm: [["amenity", "bar"], ["amenity", "pub"]] },
     ],
   },
   {
@@ -35,11 +37,11 @@ export const placeSections: SectionConfig[] = [
     db: "BAAS",
     name: "Baas",
     kicker: "Stay",
-    description: "Hotels, resorts and well-rated places to stay.",
+    description: "Hotels, resorts and places to stay.",
     categories: [
-      { key: "hotel", label: "Hotel", googleTypes: ["hotel"] },
-      { key: "resort", label: "Resort", googleTypes: ["resort_hotel"] },
-      { key: "guest-house", label: "Guest house", googleTypes: ["guest_house", "bed_and_breakfast"] },
+      { key: "hotel", label: "Hotel", osm: [["tourism", "hotel"]] },
+      { key: "resort", label: "Resort", osm: [["leisure", "resort"]] },
+      { key: "guest-house", label: "Guest house", osm: [["tourism", "guest_house"]] },
     ],
   },
   {
@@ -49,15 +51,15 @@ export const placeSections: SectionConfig[] = [
     kicker: "Clothes",
     description: "Clothing stores and fashion brands.",
     categories: [
-      { key: "clothing", label: "Clothing store", googleTypes: ["clothing_store"] },
-      { key: "shoes-accessories", label: "Shoes and accessories", googleTypes: ["shoe_store", "jewelry_store"] },
+      { key: "clothing", label: "Clothing store", osm: [["shop", "clothes"], ["shop", "boutique"], ["shop", "fashion"]] },
+      { key: "shoes-accessories", label: "Shoes and accessories", osm: [["shop", "shoes"], ["shop", "jewelry"], ["shop", "bag"]] },
     ],
   },
 ];
 
 export type BrowseCity = Exclude<(typeof cities)[number], "Other">;
 
-/** The cities with place lists. Distances fall back to these centres when location is off. */
+/** The cities with place lists, and the area synced around each. Distances fall back to these centres. */
 export const cityCentres: Record<BrowseCity, { lat: number; lng: number; radiusMeters: number }> = {
   Kathmandu: { lat: 27.7172, lng: 85.324, radiusMeters: 7000 },
   // Bharatpur, with a radius wide enough to take in Sauraha by the national park.
@@ -67,13 +69,12 @@ export const cityCentres: Record<BrowseCity, { lat: number; lng: number; radiusM
 
 export const browseCities = Object.keys(cityCentres) as BrowseCity[];
 
-export const minRatingOptions = [3.5, 4, 4.5] as const;
 export const distanceOptions = [1, 3, 5, 10, 25] as const;
 
-/** lat/lng from Google may be kept for at most 30 days (Places API service terms). */
-export const LOCATION_CACHE_MAX_DAYS = 30;
-/** The scheduled job refreshes lat/lng once they are this old, well inside the limit. */
-export const LOCATION_REFRESH_AFTER_DAYS = 25;
+/** A section and city is synced from OpenStreetMap again, in the background, once this old. */
+export const SYNC_STALE_DAYS = 7;
+/** Most places stored per section and city (nearest the centre first). */
+export const SYNC_MAX_PLACES = 300;
 
 export function sectionByKey(key: string) {
   return placeSections.find((s) => s.key === key) ?? null;

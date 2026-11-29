@@ -1,47 +1,27 @@
 import Link from "next/link";
-import { GOOGLE_ATTRIBUTION } from "@/lib/places/logic";
+import { OSM_ATTRIBUTION } from "@/lib/places/logic";
 
 /**
- * "Source: Google" plus the Google Maps text attribution, shown with every Google rating,
- * review and place name. Google Maps Platform terms require it to stay visible and
- * unaltered: never hide it, restyle it out of view, translate it or remove it.
- * (Text attribution follows Google's guidelines for Places data shown without a map:
- * "Google Maps" in Roboto/Arial, grey, not smaller than 12px.)
+ * "Source: OpenStreetMap · © OpenStreetMap contributors", shown wherever place data appears.
+ * OpenStreetMap's licence (ODbL) requires the credit to stay visible, so never hide or remove it.
  */
-export function GoogleAttribution({ mapsUri, className = "" }: { mapsUri?: string | null; className?: string }) {
+export function OsmAttribution({ osmUrl, className = "" }: { osmUrl?: string | null; className?: string }) {
   return (
-    <p className={`google-attribution flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-mute ${className}`} translate="no">
-      <span>{GOOGLE_ATTRIBUTION.text}</span>
+    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-mute ${className}`} translate="no">
+      <span>{OSM_ATTRIBUTION.text}</span>
       <span aria-hidden="true">·</span>
-      <span className="google-wordmark" style={{ fontFamily: "Roboto, Arial, sans-serif", fontSize: "12px", fontWeight: 500, letterSpacing: 0 }}>
-        {GOOGLE_ATTRIBUTION.provider}
-      </span>
-      {mapsUri && (
+      <a href={OSM_ATTRIBUTION.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+        {OSM_ATTRIBUTION.copyright}
+      </a>
+      {osmUrl && (
         <>
           <span aria-hidden="true">·</span>
-          <a href={mapsUri} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-            View on Google Maps
+          <a href={osmUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+            View on OpenStreetMap
           </a>
         </>
       )}
     </p>
-  );
-}
-
-/** Five stars filled to the rating, with the number for screen readers and sighted readers. */
-export function Stars({ rating, className = "" }: { rating: number; className?: string }) {
-  const pct = Math.max(0, Math.min(100, (rating / 5) * 100));
-  return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`}>
-      <span className="font-semibold tabular-nums">{rating.toFixed(1)}</span>
-      <span className="relative inline-block text-[0.875rem] leading-none tracking-[0.08em]" aria-hidden="true">
-        <span className="text-line">★★★★★</span>
-        <span className="absolute inset-0 overflow-hidden text-gold" style={{ width: `${pct}%` }}>
-          ★★★★★
-        </span>
-      </span>
-      <span className="sr-only">out of 5</span>
-    </span>
   );
 }
 

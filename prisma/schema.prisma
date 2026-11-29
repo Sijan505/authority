@@ -560,33 +560,35 @@ enum PlaceSection {
   KAPAS
 }
 
-// A Google place that Authority lists, features or hides (app/app/places, admin/places).
-// Google Maps Platform terms allow storing the place ID indefinitely and latitude/longitude
-// for up to 30 days. Name, rating, review count and reviews are never stored: lib/places
-// fetches them live from Google on every view. `name`, `cached_rating` and
-// `cached_review_count` stay null on purpose; they exist only so the table matches the spec.
+// A place in Gaas, Baas or Kapas, copied from OpenStreetMap (lib/places/sync.ts) so lists and
+// detail pages load from the database. OpenStreetMap data is free to store under the ODbL
+// licence, as long as "© OpenStreetMap contributors" is shown with it. Rows are refreshed
+// in the background once a section and city is 7 days old, or on demand from Admin → Places.
 model Place {
-  id                String       @id @default(cuid())
-  googlePlaceId     String       @map("google_place_id")
-  section           PlaceSection
-  city              String // config/site.ts cities, never "Other"
-  name              String? // always null (Google content is not stored)
-  category          String? // Authority's own category key (config/places.ts)
-  cachedRating      Float?       @map("cached_rating") // always null (Google content is not stored)
-  cachedReviewCount Int?         @map("cached_review_count") // always null (Google content is not stored)
-  lat               Float? // cached from Google; cleared or refreshed within 30 days
-  lng               Float?
-  cachedAt          DateTime?    @map("cached_at") // when lat/lng were last fetched from Google
-  isFeatured        Boolean      @default(false) @map("is_featured")
-  featuredRank      Int?         @map("featured_rank") // order among the featured picks (0 first)
-  authorityNote     String?      @map("authority_note")
-  isHidden          Boolean      @default(false) @map("is_hidden") // hidden here and everywhere else this place appears
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
+  id            String       @id @default(cuid())
+  osmId         String       @map("osm_id") // n123 (node), w123 (way) or r123 (relation)
+  section       PlaceSection
+  city          String // config/site.ts cities, never "Other"
+  name          String
+  category      String? // Authority's own category key (config/places.ts)
+  typeLabel     String?      @map("type_label") // e.g. "Restaurant · Nepali"
+  address       String?
+  phone         String?
+  website       String? // http(s) only
+  openingHours  String?      @map("opening_hours") // OpenStreetMap opening_hours, as written there
+  lat           Float?
+  lng           Float?
+  cachedAt      DateTime?    @map("cached_at") // last time this row was synced from OpenStreetMap
+  isFeatured    Boolean      @default(false) @map("is_featured")
+  featuredRank  Int?         @map("featured_rank") // order among the featured picks (0 first)
+  authorityNote String?      @map("authority_note")
+  isHidden      Boolean      @default(false) @map("is_hidden") // hidden here and everywhere else this place appears
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  @@unique([googlePlaceId, section, city])
+  @@unique([osmId, section, city])
   @@index([section, city])
-  @@index([googlePlaceId])
+  @@index([osmId])
   @@index([cachedAt])
   @@map("places")
 }
