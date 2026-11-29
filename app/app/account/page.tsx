@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
 import { AppHeader } from "@/components/AppHeader";
+import { CityForm } from "@/components/CityForm";
 import { SignInButton, SignOutButton } from "@/components/AuthButtons";
 import { InstallApp } from "@/components/InstallApp";
 import { MemberCard } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeSwitch } from "@/components/AppTheme";
-import { site } from "@/config/site";
+import { cities, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
@@ -59,6 +60,15 @@ export default async function AccountPage() {
               {a.photo.heading}
             </h2>
             <PhotoUpload name={viewer.user.name} current={photoUrl(viewer.user)} hasUploaded={!!viewer.user.photoUpdatedAt} />
+          </section>
+        )}
+        {viewer && (
+          <section id="city" aria-labelledby="city-h" className="mb-10 scroll-mt-6">
+            <h2 id="city-h" className="mb-2 font-serif text-[0.9375rem] tracking-[0.28em] text-tika uppercase">
+              {t.cityHeading}
+            </h2>
+            <p className="mb-4 text-sm text-mute">{t.cityHint}</p>
+            <CityForm city={viewer.user.city} cities={cities} labels={{ city: t.city, save: t.citySave }} />
           </section>
         )}
         {viewer ? (

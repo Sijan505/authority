@@ -19,8 +19,9 @@ npm install                 # also runs `prisma generate`
 cp .env.example .env        # fill in the values (see below)
 createdb authority          # or create the database in pgAdmin
 npx prisma migrate dev      # creates the tables
-npm run db:seed             # 9 fields, 6 sample articles, 2 sample offers
+npm run db:seed             # 9 fields, 6 sample articles, 2 sample offers, places (needs GOOGLE_PLACES_API_KEY)
 npm run dev                 # http://localhost:3000
+npm test                    # unit and route tests (Vitest)
 ```
 
 Prisma 7 does not seed automatically after `migrate dev`, so run `npm run db:seed` once. It is safe to re-run.
@@ -38,6 +39,8 @@ Production: `npm run build` then `npm start`.
 | `GOOGLE_CLIENT_SECRET` | Yes | From Google Cloud (below) |
 | `ADMIN_EMAILS` | Yes | Comma-separated Google emails that become admins on sign-in. Removing an email demotes that user at their next sign-in. |
 | `NEXT_PUBLIC_ANALYTICS_ID` | No | GA4 ID (`G-…`). Empty = no analytics script. |
+| `GOOGLE_PLACES_API_KEY` | For Gaas/Baas/Kapas | Google Places API (New) key, server-only. Without it the place lists show a friendly "can't load places" message. See [Places](#places-gaas-baas-kapas). |
+| `CRON_SECRET` | For the daily refresh | Random string (16+ characters). Vercel sends it to `/api/places/refresh` as `Authorization: Bearer …`. |
 
 Only `NEXT_PUBLIC_ANALYTICS_ID` is exposed to the browser. Everything else stays on the server.
 
@@ -130,9 +133,64 @@ Price changes apply to new payments only. Existing payments keep the amount they
 
 Adding a new field: add it to `content/fields.ts` and run `npm run db:seed`.
 
+## Places (Gaas, Baas, Kapas)
+
+The app home (`/app`) shows five sections in this order: **Gaas** (taste), **Baas** (stay), **Kapas** (clothes), **The Invitation** and **The Good Life**. Gaas, Baas and Kapas open `/app/places/{gaas|baas|kapas}`, which lists Google-rated places in the member's city and is open to anyone signed in. Until their content is ready, The Invitation and The Good Life still open the Request Desk.
+
+- **City:** chosen at onboarding (Kathmandu, Chitwan, Pokhara or Other) and changed in **Account → Your city**. Members whose city is "Other" (or not set) pick a covered city on the list page.
+- **Distance:** measured from the member's position when the browser grants location access. The position is sent as a 30-minute cookie, rounded to about 100 m. Otherwise distance is measured from the city centre in `config/places.ts` and labelled "from city centre".
+- **List:** Authority picks come first, in admin order. Google's results follow by rating, highest first, then by review count. Filters: category, minimum rating and distance. Sort by rating or distance.
+- **Detail:** address, phone, opening hours, website, Google rating and review count, and up to five reviews (Google's limit), newest first.
+- Categories, Google place types, city centres and search radii are in [`config/places.ts`](config/places.ts).
+
+### Setting `GOOGLE_PLACES_API_KEY`
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), go to **APIs & Services → Library** and enable **Places API (New)**. You can reuse the OAuth project. The legacy Places API is not used.
+2. **Billing:** link a billing account to the project. Google Places won't answer without one.
+3. Go to **APIs & Services → Credentials → Create credentials → API key**, then **Edit API key → API restrictions → Restrict key → Places API (New)**. Calls come from the server, so a browser referrer restriction would block them. Leave *Application restrictions* at **None**, or use **IP addresses** if your host has fixed IPs.
+4. Set the key as `GOOGLE_PLACES_API_KEY` in `.env` and on the host (`vercel env add GOOGLE_PLACES_API_KEY`). Never prefix it with `NEXT_PUBLIC_`.
+
+The key is read only in `lib/places/service.ts` and the seed, and is sent to Google only in the `X-Goog-Api-Key` header. Browsers call this app's pages and `/api/places/...`, never Google. After `npm run build`, run `npm run test:key-leak` to check that no browser file contains the key.
+
+### Billing note
+
+Google bills Places API (New) per request, by SKU, and the SKU depends on the fields requested:
+
+| Call | When | SKU (by fields) |
+| --- | --- | --- |
+| Nearby Search, 1 per list view | Each Gaas/Baas/Kapas list or filter change, and the admin Places page | Nearby Search **Enterprise** (rating and review count) |
+| Place Details, 1 per detail view | Each place page | Place Details **Enterprise + Atmosphere** (reviews) |
+| Place Details, 1 per Authority pick not in the search results | List views and the admin page | Place Details **Enterprise** |
+| Place Details (ID and location only), 1 per stored place every ~25 days | Daily refresh and **Refresh Google data now** | Place Details **Essentials** |
+
+Nothing is cached, so cost grows with traffic. Each SKU has a free monthly allowance, but prices and allowances change, so check [Google's pricing page](https://developers.google.com/maps/billing-and-pricing/pricing). Set a **budget alert** and **quota caps** (APIs & Services → Places API (New) → Quotas) so a traffic spike can't run up a large bill.
+
+### Attribution rule (mandatory)
+
+Every Google rating, review and place name is shown with **"Source: Google"** and the **Google Maps** text attribution (`GoogleAttribution` in `components/places.tsx`). Ratings and reviews also link to the place on Google Maps. Each review shows its author's name, linked to their Google profile, and the review text unedited. Every `/api/places/...` response carries an `attribution` object on each place and each review. **Do not hide, remove, shrink out of view or restyle away the attribution anywhere**, whether in the UI, API responses or exports. The tests in `tests/` fail if an item or review is missing it.
+
+### Caching (Google Maps Platform terms)
+
+The `places` table stores only Authority's own data and what Google's terms allow: the place ID (kept indefinitely) and lat/lng with `cached_at` (kept at most 30 days). Name, rating, review count and reviews are fetched live on every view and never stored. The `name`, `cached_rating` and `cached_review_count` columns exist but stay empty on purpose.
+
+A daily schedule (`places-refresh` in `vercel.json`, 03:30 UTC) calls `/api/places/refresh` with `CRON_SECRET`. It refreshes lat/lng, and place IDs (which Google can change), once they are 25 days old, and clears any lat/lng still older than 30 days. Admins can also force a refresh for one section and city.
+
+### Featuring or hiding a place
+
+Go to **Admin → Places** and choose the section and city:
+
+- **Feature:** click **Feature** next to a place in the Google list. For a place that isn't listed, paste its Google place ID (from Google's [Place ID finder](https://developers.google.com/maps/documentation/places/web-service/place-id)) under **Add by place ID**. Picks show first in that section and city with the "Authority pick" label, and their rating still shows the Google attribution.
+- **Reorder** picks with ↑ / ↓. **Save note** sets the short Authority note (up to 280 characters) shown on the list and detail page. **Remove** un-features a place.
+- **Hide:** click **Hide**, or **Hide this place** when adding by ID. A hidden place disappears from every public list in every section and city, and its detail page returns 404. **Unhide** undoes it.
+- Every change is written to `audit_logs` (`place.feature`, `place.unfeature`, `place.reorder`, `place.note`, `place.hide`, `place.unhide`, `place.refresh`).
+
+### Seed
+
+`npm run db:seed` (or `npm run db:seed-places` on its own) runs one Nearby Search per city and section. It stores the top 10 real Google places (ID, category, lat/lng) for each section in Kathmandu, Chitwan and Pokhara. Without `GOOGLE_PLACES_API_KEY` it skips this step, so no sample places or ratings are ever made up. Test fixtures live only in `tests/`.
+
 ## Data model
 
-`users`, `fields`, `applications`, `subscriptions`, `payments`, `articles`, `comments`, `discussion_posts`, `reports`, `offers`, `audit_logs`, plus `user_blocks` (for block) and `rate_limits`. See [`prisma/schema.prisma`](prisma/schema.prisma).
+`users`, `fields`, `applications`, `subscriptions`, `payments`, `articles`, `comments`, `discussion_posts`, `reports`, `offers`, `audit_logs`, `places`, plus `user_blocks` (for block) and `rate_limits`. See [`prisma/schema.prisma`](prisma/schema.prisma).
 
 ## Deployment notes
 
@@ -153,3 +211,13 @@ Adding a new field: add it to `content/fields.ts` and run `npm run db:seed`.
 - [ ] Pro payment stays pending until admin verifies (still Basic while pending; Pro after Verify).
 - [ ] Expired Pro subscription removes Pro access (set `expires_at` in the past in `subscriptions`; the member is back on Basic on the next request).
 - [ ] Mobile, tablet and desktop layouts work.
+- [ ] Places: `/app` shows Gaas, Baas, Kapas, The Invitation and The Good Life, in that order.
+- [ ] Places: a member whose city is Chitwan sees Chitwan places in Gaas, Baas and Kapas.
+- [ ] Places: with location allowed, distances read "… away"; with it blocked, they read "… from city centre".
+- [ ] Places: every rating and review on a place page shows "Source: Google · Google Maps".
+- [ ] Places: in DevTools → Network, a list page and a detail page make no request to googleapis.com and show no API key.
+- [ ] Places: after you hide a place in Admin → Places, it's gone from the list and its page returns 404.
+- [ ] Places: after you feature a place, it's first in its list with the "Authority pick" label.
+- [ ] Places: each filter (category, minimum rating, distance) changes the list.
+
+Automated: `npm test` covers acceptance criteria 1 to 8 with route and unit tests, with Google, the session and the database faked. `npm run build && npm run test:key-leak` checks that the key never reaches browser code.

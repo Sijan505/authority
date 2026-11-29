@@ -1,9 +1,10 @@
-// Seeds fields, 6 sample articles across fields and 2 sample offers.
+// Seeds fields, 6 sample articles across fields, 2 sample offers and (with a Google key) places.
 // Safe to run more than once: rows are upserted by slug / fixed id.
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { fieldConfigs } from "../content/fields";
+import { seedPlaces } from "./seed-places";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
@@ -111,6 +112,8 @@ async function main() {
   }
 
   console.log(`Seeded ${fields.size} fields, ${articles.length} articles, ${offers.length} offers.`);
+
+  await seedPlaces(db);
 }
 
 main()

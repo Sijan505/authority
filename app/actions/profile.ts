@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { cities } from "@/config/site";
 import { copy } from "@/content/copy";
 import { assertViewer } from "@/lib/access";
 import { runAction } from "@/lib/action";
@@ -9,6 +11,18 @@ import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/photo";
 import type { ActionState } from "@/lib/validation";
 
 const t = copy.app.photo;
+
+/** Changes the city whose places Gaas, Baas and Kapas show (set first at onboarding). */
+export async function updateCity(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("profile", { max: 30, windowSeconds: 3600 }, async (): Promise<ActionState> => {
+    const viewer = await assertViewer();
+    const parsed = z.enum(cities).safeParse(formData.get("city"));
+    if (!parsed.success) return { message: copy.app.account.cityInvalid };
+    await db.user.update({ where: { id: viewer.user.id }, data: { city: parsed.data } });
+    revalidatePath("/app", "layout");
+    return { ok: true, message: copy.app.account.citySaved };
+  });
+}
 
 /** True if the bytes really are a JPEG, PNG or WebP image (not just labelled as one). */
 function looksLikeImage(b: Buffer) {

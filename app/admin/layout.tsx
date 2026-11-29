@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     ["/admin/articles", n.articles],
     ["/admin/offers", n.offers],
     ["/admin/members", n.members],
+    ["/admin/places", n.places],
     ["/admin/moderation", n.moderation],
   ];
   return (

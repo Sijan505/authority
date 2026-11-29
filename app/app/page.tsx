@@ -19,8 +19,8 @@ export const metadata = { title: "Home" };
 const WORLD_COLOURS: Record<string, { accent: string; tint: string }> = {
   dining: { accent: "#6B4A12", tint: "#F1E2C0" }, // Gaas: warm amber
   stays: { accent: "#6A5016", tint: "#EEE3BE" }, // Baas: olive gold
+  kapas: { accent: "#7A3F22", tint: "#F0DCC4" }, // Kapas: terracotta
   invitation: { accent: "#5E2A1C", tint: "#EBD6C8" }, // deep wine
-  "first-look": { accent: "#7A3F22", tint: "#F0DCC4" }, // Kapas: terracotta
   "good-life": { accent: "#5C4A2A", tint: "#E9E0C8" }, // stone
 };
 
@@ -156,7 +156,18 @@ export default async function AppHome() {
               return (
                 <Link
                   key={tile.key}
-                  href={member ? `/app/concierge?c=${encodeURIComponent(tile.category)}` : viewer ? "/dashboard/membership" : "/app/account"}
+                  href={
+                    // Place lists are open to anyone signed in; the other worlds are the Request Desk, for members.
+                    tile.section
+                      ? viewer
+                        ? `/app/places/${tile.section}`
+                        : "/app/account"
+                      : member
+                        ? `/app/concierge?c=${encodeURIComponent(tile.category)}`
+                        : viewer
+                          ? "/dashboard/membership"
+                          : "/app/account"
+                  }
                   className="world-card group relative flex aspect-[4/5] w-[78%] max-w-[320px] shrink-0 snap-start flex-col justify-between overflow-hidden p-5"
                   style={{ "--tile-accent": c.accent, "--tile-tint": c.tint } as React.CSSProperties}
                 >
@@ -184,7 +195,7 @@ export default async function AppHome() {
                     <h3 className="font-serif text-[1.75rem] leading-tight font-light">{tile.title}</h3>
                     <p className="mt-1.5 text-[0.875rem] leading-snug opacity-80">{tile.body}</p>
                     <span className="mt-4 inline-flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.2em] uppercase">
-                      {a.explore} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+                      {tile.section ? copy.places.open : a.explore} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
                     </span>
                   </div>
                 </Link>
