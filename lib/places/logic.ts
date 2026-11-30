@@ -18,6 +18,13 @@ export const OSM_ATTRIBUTION = {
 } as const;
 export type OsmAttributionData = typeof OSM_ATTRIBUTION;
 
+/** Places Authority verified itself (not from OpenStreetMap) carry this instead. */
+export const LISTED_ATTRIBUTION = { source: "Authority", text: "Verified by Authority", copyright: null, licenseUrl: null } as const;
+export type AttributionData = OsmAttributionData | typeof LISTED_ATTRIBUTION;
+
+/** Authority-listed IDs start with "a-"; OpenStreetMap IDs with n, w or r. */
+const attributionFor = (id: string): AttributionData => (id.startsWith("a-") ? LISTED_ATTRIBUTION : OSM_ATTRIBUTION);
+
 export type Origin = LatLng & { kind: "you" | "city-centre" };
 
 export type Filters = {
@@ -44,7 +51,7 @@ export type StoredPlace = {
 };
 
 export type ListItem = {
-  attribution: OsmAttributionData;
+  attribution: AttributionData;
   placeId: string;
   name: string;
   type: string | null;
@@ -115,7 +122,7 @@ export function formatDistance(km: number | null, from: Origin["kind"]) {
 export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>; filters: Filters; origin: Origin; limit?: number; includeAll?: boolean }): ListItem[] {
   const { places, hiddenIds, filters, origin, limit = 100, includeAll = false } = input;
   const toItem = (p: StoredPlace): ListItem => ({
-    attribution: OSM_ATTRIBUTION,
+    attribution: attributionFor(p.osmId),
     placeId: p.osmId,
     name: p.name,
     type: p.typeLabel,
@@ -138,7 +145,7 @@ export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>
 }
 
 export type PublicDetail = {
-  attribution: OsmAttributionData;
+  attribution: AttributionData;
   placeId: string;
   name: string;
   type: string | null;
@@ -146,15 +153,15 @@ export type PublicDetail = {
   phone: string | null;
   website: string | null;
   openingHours: string | null;
-  osmUrl: string;
+  osmUrl: string | null; // null for places Authority listed itself
   authorityPick: boolean;
   authorityNote: string | null;
 };
 
-/** The detail page and API payload, carrying the OpenStreetMap attribution. */
-export function toPublicDetail(place: StoredPlace, osmUrl: string): PublicDetail {
+/** The detail page and API payload, carrying its attribution (OpenStreetMap, or Authority). */
+export function toPublicDetail(place: StoredPlace, osmUrl: string | null): PublicDetail {
   return {
-    attribution: OSM_ATTRIBUTION,
+    attribution: attributionFor(place.osmId),
     placeId: place.osmId,
     name: place.name,
     type: place.typeLabel,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cityCentres, sectionByKey } from "@/config/places";
 import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
-import { starterPicks } from "@/config/curated";
-import { elementsQuery, isOsmId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
+import { gaasList, starterPicks } from "@/config/curated";
+import { elementsQuery, isOsmId, isPlaceId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
 import { element, stored } from "./fixtures";
 
 const gaas = sectionByKey("gaas")!;
@@ -133,6 +133,22 @@ describe("OpenStreetMap data", () => {
       expect(sectionByKey(section)).not.toBeNull();
       for (const id of ids) expect(isOsmId(id)).toBe(true);
       expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+});
+
+describe("Gaas list", () => {
+  it("has valid OpenStreetMap IDs, Gaas categories and no repeats in each city", () => {
+    const gaasKeys = sectionByKey("gaas")!.categories.map((c) => c.key);
+    expect(gaasKeys).toEqual(["cafe", "bakery", "restaurant", "fine-dining"]);
+    for (const [city, entries] of Object.entries(gaasList)) {
+      expect(cityCentres[city as keyof typeof cityCentres]).toBeDefined();
+      for (const e of entries) {
+        expect(isPlaceId(e.id)).toBe(true);
+        if (!isOsmId(e.id)) expect(String(e.id).startsWith(`a-${city.toLowerCase()}-`)).toBe(true);
+        expect(gaasKeys).toContain(e.category);
+      }
+      expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);
     }
   });
 });

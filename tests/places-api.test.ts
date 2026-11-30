@@ -12,6 +12,14 @@ const state = vi.hoisted(() => ({ rows: [] as Row[], audits: [] as Audit[], view
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (state.cookie ? { value: state.cookie } : undefined) }) }));
 vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => state.later.push(fn) }));
 vi.mock("@/lib/access", () => ({ getViewer: async () => state.viewer }));
+// A test Gaas list: the IDs the Chitwan rows below use, a Pokhara place, and two Kathmandu
+// places for the starter test (one fine dining, which no OpenStreetMap tag gives).
+vi.mock("@/config/curated", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/config/curated")>();
+  const entry = (id: string, category = "cafe", more = {}) => ({ id, name: id, category, ...more });
+  const gaasList = { Chitwan: ["n1", "n2", "n3", "n7"].map((id) => entry(id)), Pokhara: [entry("n9")], Kathmandu: [entry("n40", "fine-dining"), entry("a-kathmandu-hidden-gem", "restaurant", { name: "Hidden Gem", area: "Jhamsikhel" }), entry("w41", "bakery")] };
+  return { ...real, gaasList, onGaasList: (city: string, id: string) => (gaasList[city as keyof typeof gaasList] ?? []).some((e) => e.id === id) };
+});
 vi.mock("@/lib/db", () => {
   const match = (r: Record<string, unknown>, where: Record<string, unknown> = {}) =>
     Object.entries(where).every(([k, v]) => {
@@ -45,6 +53,8 @@ vi.mock("@/lib/db", () => {
 
 const { GET: listGET } = await import("@/app/api/places/[section]/route");
 const { GET: detailGET } = await import("@/app/api/places/[section]/[id]/route");
+const { starterKey } = await import("@/lib/places/service");
+const { placeSections } = await import("@/config/places");
 
 const row = (osmId: string, o: Partial<Row> = {}): Row => ({ ...stored(osmId), section: "GAAS", city: "Chitwan", isHidden: false, cachedAt: new Date(), createdAt: new Date(0), ...o });
 const pickRow = (osmId: string, rank: number, o: Partial<Row> = {}) => row(osmId, { isFeatured: true, featuredRank: rank, ...o });
@@ -53,7 +63,8 @@ const list = (section: string, qs = "") => listGET(new Request(`http://test/api/
 const detail = (section: string, id: string) => detailGET(new Request(`http://test/api/places/${section}/${id}`), { params: Promise.resolve({ section, id }) } as never);
 const ids = async (section: string, qs = "") => (await (await list(section, qs)).json()).items.map((i: { placeId: string }) => i.placeId);
 /** Marks the starter picks as already added, so a test only sees its own rows. */
-const starterDone = () => (state.audits = ["GAAS", "BAAS", "KAPAS"].flatMap((s) => ["Chitwan", "Pokhara", "Kathmandu"].map((c) => ({ action: "place.starter", targetId: `${s}:${c}` }))));
+const starterDone = () =>
+  (state.audits = placeSections.flatMap((s) => (["Chitwan", "Pokhara", "Kathmandu"] as const).map((c) => ({ action: "place.starter", targetId: starterKey(s, c) }))));
 
 let fetchMock: ReturnType<typeof vi.fn>;
 function overpassReturns(elements: unknown[]) {
@@ -61,7 +72,11 @@ function overpassReturns(elements: unknown[]) {
   vi.stubGlobal("fetch", fetchMock);
 }
 
+let clock = Date.now();
 beforeEach(() => {
+  // Each test starts 10 minutes later, past the service's "tried recently" guard.
+  clock += 10 * 60_000;
+  vi.spyOn(Date, "now").mockReturnValue(clock);
   state.rows = [];
   state.audits = [];
   state.later = [];
@@ -91,20 +106,65 @@ describe("GET /api/places/[section]", () => {
   });
 
   it("adds the starter picks once, in the background, on the first visit", async () => {
-    const starter = starterPicks["Chitwan|gaas"];
-    overpassReturns(starter.map((id) => element(Number(id.slice(1)), { amenity: "restaurant" }, { type: id[0] === "w" ? "way" : "node" })));
-    const first = await (await list("gaas")).json();
+    const starter = starterPicks["Chitwan|baas"];
+    overpassReturns(starter.map((id) => element(Number(id.slice(1)), { tourism: "hotel" }, { type: id[0] === "w" ? "way" : "node" })));
+    const first = await (await list("baas")).json();
     expect(first).toMatchObject({ syncing: true, items: [] });
     expect(state.later).toHaveLength(1);
     await state.later[0]();
     expect(decodeURIComponent(String((fetchMock.mock.calls[0][1] as RequestInit).body))).toContain("node(id:");
-    expect(await ids("gaas")).toEqual(starter);
+    expect(await ids("baas")).toEqual(starter);
     expect(state.audits.filter((a) => a.action === "place.starter")).toHaveLength(1);
     // Not added again on later visits (even if an admin removes them).
     state.later = [];
     state.rows = [];
-    await list("gaas");
+    await list("baas");
     expect(state.later).toHaveLength(0);
+  });
+
+  it("shows in Gaas only places on the highly rated Gaas list, even if they're picks", async () => {
+    starterDone();
+    state.rows = [pickRow("n1", 0), pickRow("n5", 1, { category: "bar", typeLabel: "Bar" }), pickRow("n2", 2), pickRow("n9", 3)];
+    expect(await ids("gaas")).toEqual(["n1", "n2"]);
+    // The same place in Baas isn't affected by the Gaas list.
+    state.rows.push(pickRow("n5", 0, { section: "BAAS" }));
+    expect(await ids("baas")).toEqual(["n5"]);
+  });
+
+  it("adds the Gaas list as picks with the list's categories, including fine dining", async () => {
+    state.viewer = viewerIn("Kathmandu");
+    overpassReturns([element(40, { amenity: "restaurant", cuisine: "french" }), element(41, { shop: "bakery" }, { type: "way" })]);
+    expect(await (await list("gaas")).json()).toMatchObject({ syncing: true, items: [] });
+    await state.later[0]();
+    const json = await (await list("gaas")).json();
+    expect(json.items.map((i: { placeId: string }) => i.placeId)).toEqual(["n40", "a-kathmandu-hidden-gem", "w41"]);
+    expect(json.items[0]).toMatchObject({ category: "fine-dining", type: "Fine dining · French", authorityPick: true, attribution: { text: "Source: OpenStreetMap" } });
+    expect(json.items[2]).toMatchObject({ category: "bakery", type: "Bakery" });
+    expect(await ids("gaas", "?category=fine-dining")).toEqual(["n40"]);
+  });
+
+  it("lists places Authority verified that OpenStreetMap doesn't have, with no link or distance", async () => {
+    state.viewer = viewerIn("Kathmandu");
+    overpassReturns([]); // OpenStreetMap knows neither n40 nor w41 here
+    await list("gaas");
+    await state.later[0]();
+    const json = await (await list("gaas")).json();
+    expect(json.items).toEqual([
+      expect.objectContaining({ placeId: "a-kathmandu-hidden-gem", name: "Hidden Gem", type: "Restaurant", category: "restaurant", distanceKm: null, attribution: expect.objectContaining({ text: "Verified by Authority" }) }),
+    ]);
+    // No position, so a distance filter leaves it out.
+    expect(await ids("gaas", "?maxKm=25")).toEqual([]);
+    const d = await (await detailGET(new Request("http://test/api/places/gaas/a-kathmandu-hidden-gem?city=Kathmandu"), { params: Promise.resolve({ section: "gaas", id: "a-kathmandu-hidden-gem" }) } as never)).json();
+    expect(d).toMatchObject({ name: "Hidden Gem", address: "Jhamsikhel", osmUrl: null, attribution: { text: "Verified by Authority" } });
+  });
+
+  it("puts Gaas in the list's order, including places that were already picks", async () => {
+    state.viewer = viewerIn("Kathmandu");
+    state.rows = [pickRow("w41", 0, { city: "Kathmandu" }), pickRow("n5", 1, { city: "Kathmandu" })];
+    overpassReturns([element(40, { amenity: "restaurant" }), element(41, { shop: "bakery" }, { type: "way" })]);
+    await list("gaas");
+    await state.later[0]();
+    expect(await ids("gaas")).toEqual(["n40", "a-kathmandu-hidden-gem", "w41"]);
   });
 
   it("says there are no picks yet where the starter list is empty (Chitwan Kapas)", async () => {
@@ -182,5 +242,11 @@ describe("GET /api/places/[section]/[id]", () => {
     expect((await detail("gaas", "n2")).status).toBe(404);
     expect((await detail("gaas", "n3")).status).toBe(404);
     expect((await detail("gaas", "x1")).status).toBe(404);
+  });
+
+  it("404s for a Gaas pick that isn't on the Gaas list", async () => {
+    state.rows = [pickRow("n5", 0), pickRow("n1", 0)];
+    expect((await detail("gaas", "n5")).status).toBe(404);
+    expect((await detail("gaas", "n1")).status).toBe(200);
   });
 });

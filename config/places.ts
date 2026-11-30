@@ -25,11 +25,14 @@ export const placeSections: SectionConfig[] = [
     db: "GAAS",
     name: "Gaas",
     kicker: "Taste",
-    description: "The best cafés, restaurants and bars, picked by Authority.",
+    description: "Highly rated cafés, bakeries, restaurants and fine dining, picked by Authority.",
+    // Only places on the Gaas list (config/curated.ts) are shown. Fine dining has no
+    // OpenStreetMap tag, so that category comes from the list, never from a sync.
     categories: [
       { key: "cafe", label: "Café", osm: [["amenity", "cafe"]] },
+      { key: "bakery", label: "Bakery", osm: [["shop", "bakery"], ["shop", "pastry"]] },
       { key: "restaurant", label: "Restaurant", osm: [["amenity", "restaurant"]] },
-      { key: "bar", label: "Bar and meetup spot", osm: [["amenity", "bar"], ["amenity", "pub"]] },
+      { key: "fine-dining", label: "Fine dining", osm: [] },
     ],
   },
   {

@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { onGaasList } from "@/config/curated";
 import { browseCities, placeSections, sectionByKey } from "@/config/places";
 import { assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { OsmError, parseOsmRef } from "@/lib/places/osm";
+import { OsmError, isListedId, parseOsmRef } from "@/lib/places/osm";
 import { runSync } from "@/lib/places/service";
 import { syncOne } from "@/lib/places/sync";
 import type { ActionState } from "@/lib/validation";
@@ -59,10 +60,14 @@ export async function adminPlaceAction(_prev: ActionState, formData: FormData): 
       }
     }
 
-    const osmId = parseOsmRef(v.placeId);
+    // Authority-listed Gaas places (a-…) are managed by their ID, like any other pick.
+    const osmId = parseOsmRef(v.placeId) ?? (isListedId(v.placeId.trim()) ? v.placeId.trim() : null);
     if (!osmId) return { message: "Paste an OpenStreetMap link (openstreetmap.org/node/…) or an ID like n123." };
     const key = { osmId_section_city: { osmId, ...where } };
     const target = { targetType: "place", targetId: osmId };
+    // Gaas shows only the highly rated places on the Gaas list (config/curated.ts).
+    const offList = (v.op === "add-feature" || v.op === "feature") && section.key === "gaas" && !onGaasList(city, osmId);
+    if (offList) return { message: `Gaas shows only places on the highly rated list for ${city}. Add it to that list first (config/curated.ts).` };
     const nextRank = async () => ((await db.place.aggregate({ where: { ...where, isFeatured: true }, _max: { featuredRank: true } }))._max.featuredRank ?? -1) + 1;
 
     switch (v.op) {

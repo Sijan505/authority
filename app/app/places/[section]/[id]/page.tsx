@@ -7,7 +7,7 @@ import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
 import { resolveCity } from "@/lib/places/logic";
-import { isOsmId } from "@/lib/places/osm";
+import { isPlaceId } from "@/lib/places/osm";
 import { placeDetail } from "@/lib/places/service";
 
 export const metadata = { title: "Place" };
@@ -16,7 +16,7 @@ export const metadata = { title: "Place" };
 export default async function PlacePage({ params, searchParams }: PageProps<"/app/places/[section]/[id]">) {
   const { section: key, id } = await params;
   const section = sectionByKey(key);
-  if (!section || !isOsmId(id)) notFound();
+  if (!section || !isPlaceId(id)) notFound();
   const sp = await searchParams;
   const t = copy.places;
   const viewer = await getViewer();
@@ -103,7 +103,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/ap
         ) : (
           <p className="mt-6 border-y border-line py-5 text-mute">{d.noDetails}</p>
         )}
-        <OsmAttribution osmUrl={place.osmUrl} className="mt-3" />
+        {/* Places Authority listed itself have no OpenStreetMap credit or link. */}
+        {place.osmUrl && <OsmAttribution osmUrl={place.osmUrl} className="mt-3" />}
       </div>
     </main>
   );

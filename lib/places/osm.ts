@@ -61,6 +61,17 @@ export function isOsmId(id: unknown): id is string {
   return typeof id === "string" && /^[nwr][1-9]\d{0,14}$/.test(id);
 }
 
+/**
+ * Places Authority verified that OpenStreetMap doesn't have (config/curated.ts), e.g.
+ * a-chitwan-bajeko-machha-mahal. They have no OpenStreetMap link, credit or position.
+ */
+export function isListedId(id: unknown): id is string {
+  return typeof id === "string" && /^a-[a-z0-9]+(?:-[a-z0-9]+){0,15}$/.test(id) && id.length <= 90;
+}
+
+/** Any ID a stored place can have: OpenStreetMap or Authority-listed. */
+export const isPlaceId = (id: unknown): id is string => isOsmId(id) || isListedId(id);
+
 /** Accepts n123, node/123 or an openstreetmap.org link and returns n123, or null. */
 export function parseOsmRef(input: string): string | null {
   const s = input.trim();

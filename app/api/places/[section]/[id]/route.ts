@@ -1,7 +1,7 @@
 import { sectionByKey } from "@/config/places";
 import { getViewer } from "@/lib/access";
 import { resolveCity } from "@/lib/places/logic";
-import { isOsmId } from "@/lib/places/osm";
+import { isPlaceId } from "@/lib/places/osm";
 import { placeDetail } from "@/lib/places/service";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -10,7 +10,7 @@ const headers = { "Cache-Control": "private, no-store" };
 export async function GET(req: Request, ctx: RouteContext<"/api/places/[section]/[id]">) {
   const { section: key, id } = await ctx.params;
   const section = sectionByKey(key);
-  if (!section || !isOsmId(id)) return Response.json({ error: "Not found." }, { status: 404, headers });
+  if (!section || !isPlaceId(id)) return Response.json({ error: "Not found." }, { status: 404, headers });
   const viewer = await getViewer();
   if (!viewer || viewer.suspended) return Response.json({ error: "Please sign in." }, { status: 401, headers });
   const { city } = resolveCity(viewer.user.city, new URL(req.url).searchParams.get("city"));
