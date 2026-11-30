@@ -4,6 +4,7 @@ import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
 import { MemberCard } from "@/components/MemberCard";
+import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
@@ -15,14 +16,17 @@ import { photoUrl } from "@/lib/photo";
 
 export const metadata = { title: "Home" };
 
-// Each world's colours, from the website's field palette (content/fields.ts).
-const WORLD_COLOURS: Record<string, { accent: string; tint: string }> = {
-  dining: { accent: "#6B4A12", tint: "#F1E2C0" }, // Gaas: warm amber
-  stays: { accent: "#6A5016", tint: "#EEE3BE" }, // Baas: olive gold
-  kapas: { accent: "#7A3F22", tint: "#F0DCC4" }, // Kapas: terracotta
-  invitation: { accent: "#5E2A1C", tint: "#EBD6C8" }, // deep wine
-  "good-life": { accent: "#5C4A2A", tint: "#E9E0C8" }, // stone
+// Each world takes its colours from one of the website's fields (content/fields.ts), so the
+// app uses the approved palette rather than copies of it.
+const WORLD_FIELD: Record<string, string> = {
+  dining: "food", // Gaas: warm amber
+  stays: "hospitality", // Baas: olive gold
+  kapas: "fashion", // Kapas: terracotta
+  invitation: "bars", // deep wine
+  "good-life": "travel", // stone
 };
+const WORLD_COLOURS = Object.fromEntries(Object.entries(WORLD_FIELD).map(([k, slug]) => [k, fieldConfig(slug)]));
+const RADAR = fieldConfig("business");
 
 const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kathmandu" });
 
@@ -71,7 +75,7 @@ export default async function AppHome() {
             <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
           </svg>
           {unread > 0 && (
-            <span className="absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.5625rem] font-semibold text-[#3b1a12]">
+            <span className="absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.5625rem] font-semibold text-[var(--brand-brown)]">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -232,7 +236,7 @@ export default async function AppHome() {
           </SectionTitle>
           <details className="app-panel group overflow-hidden border border-gold/40 bg-paper/70 text-ink">
             <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <div className="world-card relative grid h-36 place-items-center" style={{ "--tile-accent": "#3B1F12", "--tile-tint": "#EADFD3" } as React.CSSProperties}>
+              <div className="world-card relative grid h-36 place-items-center" style={{ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint } as React.CSSProperties}>
                 <StarMark className="h-14 w-14" />
                 <span className="absolute top-4 left-4 text-[0.625rem] font-semibold tracking-[0.24em] uppercase">{e.label}</span>
               </div>

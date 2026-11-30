@@ -28,7 +28,7 @@ export function CardFace({ card, intro = false }: { card: CardData | null; intro
         </div>
         {card?.qr && (
           <div
-            className={`${fade} card-qr h-[68px] w-[68px] shrink-0 rounded-md bg-white p-1.5 shadow-[inset_0_0_0_1px_rgba(200,150,42,0.35)]`}
+            className={`${fade} card-qr h-[68px] w-[68px] shrink-0 rounded-md bg-[var(--brand-paper)] p-1.5 ring-1 ring-gold/35 ring-inset`}
             role="img"
             aria-label={a.card.qrLabel}
             dangerouslySetInnerHTML={{ __html: card.qr }}

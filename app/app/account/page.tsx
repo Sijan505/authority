@@ -45,7 +45,7 @@ export default async function AccountPage() {
             {card.qr && (
               // A large copy of the QR, easy for a venue to scan off the screen.
               <div
-                className="card-qr mx-auto mt-6 h-56 w-56 rounded-xl bg-white p-4 shadow-[inset_0_0_0_1px_rgba(200,150,42,0.35)]"
+                className="card-qr mx-auto mt-6 h-56 w-56 rounded-xl bg-[var(--brand-paper)] p-4 ring-1 ring-gold/35 ring-inset"
                 role="img"
                 aria-label={a.card.qrLabel}
                 dangerouslySetInnerHTML={{ __html: card.qr }}

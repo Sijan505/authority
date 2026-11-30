@@ -265,7 +265,7 @@ function ConfirmDeleteButton({
   id,
   action,
   message,
-  className = "btn-ghost text-red-700",
+  className = "btn-ghost text-error",
 }: DeleteProps & { action: (formData: FormData) => Promise<void>; message: string }) {
   return (
     <form

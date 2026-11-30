@@ -627,6 +627,33 @@ html:has(.intro-wrap:not([hidden])) .hero-letter {
 }
 
 /* ---------- The app (app/app/*) ---------- */
+
+/*
+ * The approved theme's tokens (the @theme block above), copied once at the root. App dark
+ * mode redefines --color-* inside its brown areas, so rules there use these copies, which
+ * keep the approved values. The darker browns are shades of --color-brown, not new colours.
+ */
+:root {
+  --brand-ivory: var(--color-ivory);
+  --brand-paper: var(--color-paper);
+  --brand-brown: var(--color-brown);
+  --brand-gold: var(--color-gold);
+  --brand-gold-pale: var(--color-gold-pale);
+  --brand-brown-raised: color-mix(in srgb, var(--color-brown) 90%, var(--color-gold));
+  --brand-brown-deep: color-mix(in srgb, var(--color-brown) 75%, black);
+  --brand-brown-deeper: color-mix(in srgb, var(--color-brown) 62%, black);
+  --brand-brown-darkest: color-mix(in srgb, var(--color-brown) 44%, black);
+  /* The membership card's light surface, the same in both app themes. */
+  --card-surface: linear-gradient(
+    150deg,
+    var(--color-paper) 0%,
+    var(--color-ivory) 45%,
+    color-mix(in srgb, var(--color-gold-pale) 50%, var(--color-ivory)) 100%
+  );
+  --card-inset:
+    inset 0 0 0 4px color-mix(in srgb, var(--color-ivory) 90%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--color-gold) 25%, transparent);
+}
 /* App screens use their own header and the bottom tab bar, not the website's chrome. */
 html:has(.app-shell) .site-header,
 html:has(.app-shell) .site-footer {
@@ -643,12 +670,17 @@ body:has(.app-tabbar) .inq-prompt {
 }
 /* App screens are light like the website: ivory, with gold-pale tints and brown type. */
 .app-header {
-  background: linear-gradient(180deg, #fffdf4 0%, #fcfbf0 55%, rgba(239, 223, 178, 0.35) 100%);
+  background: linear-gradient(180deg, var(--color-paper) 0%, var(--color-ivory) 55%, color-mix(in srgb, var(--color-gold-pale) 35%, transparent) 100%);
 }
 .app-tile-art {
   background:
-    radial-gradient(110% 90% at 85% 10%, rgba(200, 150, 42, 0.28), transparent 60%),
-    linear-gradient(160deg, #fbf3dc 0%, #f4e7c4 60%, #efdfb2 100%);
+    radial-gradient(110% 90% at 85% 10%, color-mix(in srgb, var(--color-gold) 28%, transparent), transparent 60%),
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-gold-pale) 35%, var(--color-ivory)) 0%,
+      color-mix(in srgb, var(--color-gold-pale) 70%, var(--color-ivory)) 60%,
+      var(--color-gold-pale) 100%
+    );
 }
 
 /*
@@ -668,7 +700,7 @@ body:has(.app-tabbar) .inq-prompt {
   align-items: center;
   justify-content: center;
   gap: 2rem;
-  background: radial-gradient(120% 80% at 50% 35%, #fffdf4 0%, #fcfbf0 50%, #f1e6c6 100%);
+  background: radial-gradient(120% 80% at 50% 35%, var(--color-paper) 0%, var(--color-ivory) 50%, color-mix(in srgb, var(--color-gold-pale) 70%, var(--color-ivory)) 100%);
   perspective: 900px;
   animation:
     app-intro-out 0.6s ease-in 2.6s forwards,
@@ -687,12 +719,11 @@ body:has(.app-tabbar) .inq-prompt {
   padding: 1.25rem;
   overflow: hidden;
   border-radius: 1rem;
-  border: 1px solid rgba(200, 150, 42, 0.55);
-  background: linear-gradient(150deg, #fffdf4 0%, #fcfbf0 45%, #f4ecd2 100%);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  background: var(--card-surface);
   box-shadow:
-    0 40px 80px -30px rgba(59, 26, 18, 0.45),
-    inset 0 0 0 4px rgba(252, 251, 240, 0.9),
-    inset 0 0 0 5px rgba(200, 150, 42, 0.25);
+    0 40px 80px -30px color-mix(in srgb, var(--brand-brown) 45%, transparent),
+    var(--card-inset);
   transform: translateY(55vh) rotateX(38deg) rotateZ(-7deg) scale(0.88);
   animation:
     app-card-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards,
@@ -709,7 +740,7 @@ body:has(.app-tabbar) .inq-prompt {
   animation: app-word-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s forwards;
 }
 .app-intro-rule {
-  background: linear-gradient(90deg, #c8962a, rgba(200, 150, 42, 0.15));
+  background: linear-gradient(90deg, var(--color-gold), color-mix(in srgb, var(--color-gold) 15%, transparent));
   transform: scaleX(0);
   transform-origin: left;
   animation: intro-draw-rule 0.8s cubic-bezier(0.65, 0, 0.35, 1) 1.1s forwards;
@@ -736,7 +767,7 @@ body:has(.app-tabbar) .inq-prompt {
   position: absolute;
   inset: -40% auto -40% -60%;
   width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255, 236, 190, 0.85), transparent);
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--brand-gold-pale) 85%, transparent), transparent);
   transform: translateX(0) rotate(12deg);
   mix-blend-mode: soft-light;
   animation: app-sheen 0.9s ease-in-out 1.8s forwards;
@@ -776,7 +807,7 @@ body:has(.app-tabbar) .inq-prompt {
 }
 /* The wordmark on the app's brown header: the light end of the brand gradient. */
 .app-wordmark {
-  background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
+  background: linear-gradient(90deg, var(--brand-gold-pale) 0%, var(--brand-gold) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -788,15 +819,14 @@ body:has(.app-tabbar) .inq-prompt {
 
 /* ---------- Membership card (components/MemberCard.tsx) ---------- */
 .member-card {
-  border: 1px solid rgba(200, 150, 42, 0.55);
-  background: linear-gradient(150deg, #fffdf4 0%, #fcfbf0 45%, #f4ecd2 100%);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  background: var(--card-surface);
   box-shadow:
-    0 24px 50px -28px rgba(59, 26, 18, 0.55),
-    inset 0 0 0 4px rgba(252, 251, 240, 0.9),
-    inset 0 0 0 5px rgba(200, 150, 42, 0.25);
+    0 24px 50px -28px color-mix(in srgb, var(--brand-brown) 55%, transparent),
+    var(--card-inset);
 }
 .card-rule {
-  background: linear-gradient(90deg, #c8962a, rgba(200, 150, 42, 0.15));
+  background: linear-gradient(90deg, var(--brand-gold), color-mix(in srgb, var(--brand-gold) 15%, transparent));
 }
 .card-qr svg {
   display: block;
@@ -818,54 +848,53 @@ body:has(.app-tabbar) .inq-prompt {
 html[data-app-theme="dark"] .app-header,
 html[data-app-theme="dark"] .app-tabbar,
 html[data-app-theme="dark"] .app-panel {
-  --color-ivory: #3b1a12;
-  --color-paper: #4a2418;
-  --color-ink: #fcfbf0;
-  --color-brown: #fcfbf0;
-  --color-mute: rgb(252 251 240 / 0.72);
-  --color-line: rgb(239 223 178 / 0.18);
-  --color-tika: #c8962a;
-  --color-gold-pale: rgb(239 223 178 / 0.12);
-  color: #fcfbf0;
+  --color-ivory: var(--brand-brown);
+  --color-paper: var(--brand-brown-raised);
+  --color-ink: var(--brand-ivory);
+  --color-brown: var(--brand-ivory);
+  --color-mute: color-mix(in srgb, var(--brand-ivory) 72%, transparent);
+  --color-line: color-mix(in srgb, var(--brand-gold-pale) 18%, transparent);
+  --color-tika: var(--brand-gold);
+  --color-gold-pale: color-mix(in srgb, var(--brand-gold-pale) 12%, transparent);
+  color: var(--brand-ivory);
 }
 html[data-app-theme="dark"] .app-header {
-  background: #3b1a12;
+  background: var(--brand-brown);
   border-color: transparent;
 }
 html[data-app-theme="dark"] .app-header .wordmark-gradient {
-  background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
+  background: linear-gradient(90deg, var(--brand-gold-pale) 0%, var(--brand-gold) 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
 html[data-app-theme="dark"] .app-tabbar {
-  background: #3b1a12;
-  border-color: rgb(200 150 42 / 0.25);
+  background: var(--brand-brown);
+  border-color: color-mix(in srgb, var(--brand-gold) 25%, transparent);
 }
 /* Badge numbers stay dark on gold. */
 html[data-app-theme="dark"] .app-tabbar .bg-gold {
-  color: #3b1a12;
+  color: var(--brand-brown);
 }
 html[data-app-theme="dark"] .app-panel {
-  background: #3b1a12;
+  background: var(--brand-brown);
   border-color: transparent;
 }
 html[data-app-theme="dark"] .app-tile-art {
-  --color-tika: #c8962a;
+  --color-tika: var(--brand-gold);
   background:
-    radial-gradient(120% 90% at 85% 10%, rgba(200, 150, 42, 0.35), transparent 60%),
-    linear-gradient(160deg, #4a2418 0%, #3b1a12 55%, #2c130d 100%);
+    radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--brand-gold) 35%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--brand-brown-raised) 0%, var(--brand-brown) 55%, var(--brand-brown-deep) 100%);
 }
 html[data-app-theme="dark"] .app-intro {
-  background: radial-gradient(120% 80% at 50% 35%, #4a2418 0%, #3b1a12 55%, #24100b 100%);
+  background: radial-gradient(120% 80% at 50% 35%, var(--brand-brown-raised) 0%, var(--brand-brown) 55%, var(--brand-brown-deeper) 100%);
 }
 html[data-app-theme="dark"] .app-intro-card {
   box-shadow:
-    0 40px 80px -30px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 4px rgba(252, 251, 240, 0.9),
-    inset 0 0 0 5px rgba(200, 150, 42, 0.25);
+    0 40px 80px -30px rgb(0 0 0 / 0.7),
+    var(--card-inset);
 }
 html[data-app-theme="dark"] .app-intro-tagline {
-  color: rgba(239, 223, 178, 0.75);
+  color: color-mix(in srgb, var(--brand-gold-pale) 75%, transparent);
 }
 
 /* ---------- App home: editorial world cards (app/app/page.tsx) ---------- */
@@ -873,7 +902,7 @@ html[data-app-theme="dark"] .app-intro-tagline {
 .world-card {
   color: var(--tile-accent);
   background:
-    radial-gradient(120% 80% at 90% 0%, rgb(255 255 255 / 0.55), transparent 55%),
+    radial-gradient(120% 80% at 90% 0%, color-mix(in srgb, var(--brand-paper) 55%, transparent), transparent 55%),
     linear-gradient(165deg, var(--tile-tint) 0%, color-mix(in srgb, var(--tile-tint) 82%, var(--tile-accent)) 100%);
   border: 1px solid color-mix(in srgb, var(--tile-accent) 22%, transparent);
   box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--tile-accent) 70%, transparent);
@@ -894,7 +923,7 @@ html[data-app-theme="dark"] .app-intro-tagline {
 html[data-app-theme="dark"] .world-card {
   color: var(--tile-tint);
   background:
-    radial-gradient(120% 80% at 90% 0%, rgb(200 150 42 / 0.28), transparent 55%),
-    linear-gradient(165deg, var(--tile-accent) 0%, color-mix(in srgb, var(--tile-accent) 55%, #1a0b07) 100%);
-  border-color: rgb(200 150 42 / 0.25);
+    radial-gradient(120% 80% at 90% 0%, color-mix(in srgb, var(--brand-gold) 28%, transparent), transparent 55%),
+    linear-gradient(165deg, var(--tile-accent) 0%, color-mix(in srgb, var(--tile-accent) 55%, var(--brand-brown-darkest)) 100%);
+  border-color: color-mix(in srgb, var(--brand-gold) 25%, transparent);
 }

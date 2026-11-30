@@ -156,7 +156,7 @@ function Adjuster({ source, onCancel, onDone }: { source: HTMLCanvasElement; onC
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
         className="relative mt-8 aspect-square w-[min(280px,78vw)] cursor-grab touch-none overflow-hidden rounded-full select-none active:cursor-grabbing"
-        style={{ boxShadow: "0 0 0 2px rgba(200,150,42,0.8)" }}
+        style={{ boxShadow: "0 0 0 2px color-mix(in srgb, var(--color-gold) 80%, transparent)" }}
       >
         {url && (
           // A local preview of the picked file; next/image doesn't apply to blob URLs.
@@ -188,7 +188,7 @@ function Adjuster({ source, onCancel, onDone }: { source: HTMLCanvasElement; onC
           step={0.01}
           value={view.zoom}
           onChange={(e) => setView((v) => clamp({ ...v, zoom: Number(e.target.value) }))}
-          className="flex-1 accent-[#c8962a]"
+          className="flex-1 accent-gold"
         />
         <span aria-hidden="true" className="text-sm">+</span>
       </div>
