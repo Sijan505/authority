@@ -126,15 +126,15 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
           <label className="col-span-2 text-[0.75rem] text-mute">
             {t.filters.sort}
             <select name="sort" defaultValue={filters.sort} className="input mt-1 py-1.5 text-base">
+              <option value="order">{t.filters.sortOrder}</option>
               <option value="distance">{t.filters.sortDistance}</option>
-              <option value="name">{t.filters.sortName}</option>
             </select>
           </label>
           <div className="col-span-2 flex items-center gap-4">
             <button type="submit" className="btn btn-sm">
               {t.filters.apply}
             </button>
-            {(filtered || filters.sort !== "distance") && (
+            {(filtered || filters.sort !== "order") && (
               <Link href={self} className="link text-sm">
                 {t.filters.reset}
               </Link>

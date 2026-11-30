@@ -25,7 +25,7 @@ export const placeSections: SectionConfig[] = [
     db: "GAAS",
     name: "Gaas",
     kicker: "Taste",
-    description: "Cafés, restaurants and places to meet.",
+    description: "The best cafés, restaurants and bars, picked by Authority.",
     categories: [
       { key: "cafe", label: "Café", osm: [["amenity", "cafe"]] },
       { key: "restaurant", label: "Restaurant", osm: [["amenity", "restaurant"]] },
@@ -37,7 +37,7 @@ export const placeSections: SectionConfig[] = [
     db: "BAAS",
     name: "Baas",
     kicker: "Stay",
-    description: "Hotels, resorts and places to stay.",
+    description: "The finest hotels and resorts, picked by Authority.",
     categories: [
       { key: "hotel", label: "Hotel", osm: [["tourism", "hotel"]] },
       { key: "resort", label: "Resort", osm: [["leisure", "resort"]] },
@@ -49,7 +49,7 @@ export const placeSections: SectionConfig[] = [
     db: "KAPAS",
     name: "Kapas",
     kicker: "Clothes",
-    description: "Clothing stores and fashion brands.",
+    description: "Designer labels and the best clothing stores, picked by Authority.",
     categories: [
       { key: "clothing", label: "Clothing store", osm: [["shop", "clothes"], ["shop", "boutique"], ["shop", "fashion"]] },
       { key: "shoes-accessories", label: "Shoes and accessories", osm: [["shop", "shoes"], ["shop", "jewelry"], ["shop", "bag"]] },

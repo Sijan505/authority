@@ -4,6 +4,7 @@ import { browseCities, isBrowseCity, placeSections, sectionByDb, sectionByKey } 
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { osmUrl } from "@/lib/places/osm";
+import { refreshCatalogueIfStale } from "@/lib/places/service";
 import { AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
 
 export const metadata = { title: "Places" };
@@ -22,6 +23,8 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
   const base = { section: section.key, city };
   const where = { section: section.db, city };
 
+  // The full list of places to choose picks from syncs in the background when empty or a week old.
+  await refreshCatalogueIfStale(section, city);
   const [featured, catalogue, total, hidden, lastSync] = await Promise.all([
     db.place.findMany({ where: { ...where, isFeatured: true }, orderBy: [{ featuredRank: "asc" }, { createdAt: "asc" }] }),
     db.place.findMany({
@@ -38,8 +41,8 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
     <>
       <h1 className="text-4xl font-medium text-brown">Places</h1>
       <p className="mt-2 max-w-3xl text-sm">
-        Places come from OpenStreetMap (free, no key) and are stored here, refreshing on their own once a week. Authority picks show first in a section&apos;s list for one city, in this
-        order, labelled &ldquo;Authority pick&rdquo;. Hidden places disappear from every public list and detail page.
+        Members only see Authority picks: the public Gaas, Baas and Kapas lists show the picks below, in this order, labelled &ldquo;Authority pick&rdquo;. Choose them from the
+        places below (from OpenStreetMap, free, refreshed weekly) or add any place by its OpenStreetMap link. Hidden places disappear everywhere.
       </p>
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
@@ -128,7 +131,7 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
             </button>
           </form>
           {catalogue.length === 0 ? (
-            <p className="mt-4 text-sm">{total === 0 ? "Nothing stored yet. Click “Sync now from OpenStreetMap” above." : "No places match."}</p>
+            <p className="mt-4 text-sm">{total === 0 ? "Loading places from OpenStreetMap in the background. Reload this page in a minute or two." : "No places match."}</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="table-admin">

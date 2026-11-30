@@ -1,6 +1,7 @@
 // Seeds the places table for Kathmandu, Chitwan and Pokhara with real places from
 // OpenStreetMap (free, no key): one query per city and section. Nothing is invented.
-// Safe to run again; rows are upserted. The app also syncs by itself on first visit.
+// Safe to run again; rows are upserted. This is the admin catalogue to choose picks from;
+// the public lists show Authority picks only (starter picks: config/curated.ts).
 //
 //   npm run db:seed-places      (also runs at the end of `npm run db:seed`)
 import "dotenv/config";

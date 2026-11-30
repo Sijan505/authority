@@ -23,7 +23,7 @@ export type Origin = LatLng & { kind: "you" | "city-centre" };
 export type Filters = {
   category: string | null; // a category key of the section, or null for all
   maxKm: number | null;
-  sort: "distance" | "name";
+  sort: "order" | "distance"; // Authority's own order, or nearest first
 };
 
 /** The stored place columns lists and detail pages use. */
@@ -64,7 +64,7 @@ export function parseFilters(section: SectionConfig, sp: Record<string, string |
   return {
     category: section.categories.some((c) => c.key === category) ? category! : null,
     maxKm: (distanceOptions as readonly number[]).includes(maxKm) ? maxKm : null,
-    sort: one(sp.sort) === "name" ? "name" : "distance",
+    sort: one(sp.sort) === "distance" ? "distance" : "order",
   };
 }
 
@@ -108,11 +108,12 @@ export function formatDistance(km: number | null, from: Origin["kind"]) {
 }
 
 /**
- * Builds the public list: Authority picks first (admin order), then the rest by distance
- * (nearest first) or name, without hidden places, filtered by category and distance.
+ * Builds a list of Authority picks (in admin order, or nearest first), without hidden places,
+ * filtered by category and distance. The public lists show picks only; `includeAll` adds
+ * the other stored places after the picks (nearest first), for admin use.
  */
-export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>; filters: Filters; origin: Origin; limit?: number }): ListItem[] {
-  const { places, hiddenIds, filters, origin, limit = 100 } = input;
+export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>; filters: Filters; origin: Origin; limit?: number; includeAll?: boolean }): ListItem[] {
+  const { places, hiddenIds, filters, origin, limit = 100, includeAll = false } = input;
   const toItem = (p: StoredPlace): ListItem => ({
     attribution: OSM_ATTRIBUTION,
     placeId: p.osmId,
@@ -130,10 +131,9 @@ export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>
   const items = places.filter((p) => !hiddenIds.has(p.osmId) && !seen.has(p.osmId) && !!seen.add(p.osmId)).map(toItem).filter(passes);
   const rank = new Map(places.map((p) => [p.osmId, p.featuredRank ?? 0]));
 
-  const picks = items.filter((i) => i.authorityPick).sort((a, b) => rank.get(a.placeId)! - rank.get(b.placeId)!);
-  const rest = items
-    .filter((i) => !i.authorityPick)
-    .sort((a, b) => (filters.sort === "name" ? a.name.localeCompare(b.name) : (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)));
+  const nearest = (a: ListItem, b: ListItem) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
+  const picks = items.filter((i) => i.authorityPick).sort(filters.sort === "distance" ? nearest : (a, b) => rank.get(a.placeId)! - rank.get(b.placeId)!);
+  const rest = includeAll ? items.filter((i) => !i.authorityPick).sort(nearest) : [];
   return [...picks, ...rest].slice(0, limit);
 }
 

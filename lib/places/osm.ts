@@ -88,6 +88,16 @@ export function elementQuery(osmId: string) {
   return `[out:json][timeout:25];${TYPE[osmId[0] as keyof typeof TYPE]}(${osmId.slice(1)});out center tags;`;
 }
 
+/** One query for several places by ID: node(id:1,2);way(id:3);… */
+export function elementsQuery(osmIds: string[]) {
+  const ids = osmIds.filter(isOsmId);
+  const parts = (["n", "w", "r"] as const)
+    .map((p) => [TYPE[p], ids.filter((id) => id[0] === p).map((id) => id.slice(1))] as const)
+    .filter(([, list]) => list.length)
+    .map(([type, list]) => `${type}(id:${list.join(",")});`);
+  return `[out:json][timeout:45];(${parts.join("")});out center tags;`;
+}
+
 async function ask(endpoint: string, query: string, signal: AbortSignal): Promise<OsmElement[]> {
   const host = new URL(endpoint).host;
   const res = await fetch(endpoint, {
@@ -180,7 +190,8 @@ export function toRecord(section: SectionConfig, el: OsmElement): PlaceRecord | 
     osmId: osmIdOf(el),
     name: name.slice(0, 200),
     category: cat?.key ?? null,
-    typeLabel: [cat?.label, cuisine].filter(Boolean).join(" · ") || null,
+    // Picks may sit outside the section's tags (a sports shop in Kapas): label them by their own tag.
+    typeLabel: [cat?.label ?? (t.shop ?? t.amenity ?? t.tourism ? pretty(t.shop ?? t.amenity ?? t.tourism) : null), cuisine].filter(Boolean).join(" · ") || null,
     address: address(t)?.slice(0, 300) ?? null,
     phone: safePhone(t.phone ?? t["contact:phone"] ?? t.mobile ?? t["contact:mobile"]),
     website: safeUrl(t.website ?? t["contact:website"] ?? t.url)?.slice(0, 500) ?? null,

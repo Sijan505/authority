@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { cityCentres, sectionByKey } from "@/config/places";
 import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
-import { isOsmId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
+import { starterPicks } from "@/config/curated";
+import { elementsQuery, isOsmId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
 import { element, stored } from "./fixtures";
 
 const gaas = sectionByKey("gaas")!;
-const none: Filters = { category: null, maxKm: null, sort: "distance" };
+const none: Filters = { category: null, maxKm: null, sort: "order" };
 const centre = originFor("Kathmandu", null);
 const K = cityCentres.Kathmandu;
+const pick = (osmId: string, rank: number, o: Partial<ReturnType<typeof stored>> = {}) => stored(osmId, { isFeatured: true, featuredRank: rank, ...o });
 const list = (o: Partial<Parameters<typeof buildList>[0]> = {}) => buildList({ places: [], hiddenIds: new Set(), filters: none, origin: centre, ...o });
 
 describe("city", () => {
@@ -30,14 +32,14 @@ describe("distance", () => {
   // Acceptance 3 (unit)
   it("is measured from the user when the browser shared a position", () => {
     const origin = originFor("Kathmandu", { lat: 27.7, lng: 85.3 });
-    const [item] = list({ origin, places: [stored("n1", { lat: 27.7, lng: 85.31 })] });
+    const [item] = list({ origin, places: [pick("n1", 0, { lat: 27.7, lng: 85.31 })] });
     expect(item.distanceFrom).toBe("you");
     expect(item.distanceKm).toBeCloseTo(distanceKm(origin, { lat: 27.7, lng: 85.31 }), 1);
     expect(formatDistance(item.distanceKm, item.distanceFrom)).toBe("1.0 km away");
   });
 
   it("falls back to the city centre, labelled so, when location is denied", () => {
-    const [item] = list({ places: [stored("n1", { lat: K.lat + 0.02, lng: K.lng })] });
+    const [item] = list({ places: [pick("n1", 0, { lat: K.lat + 0.02, lng: K.lng })] });
     expect(item.distanceFrom).toBe("city-centre");
     expect(formatDistance(item.distanceKm, item.distanceFrom)).toMatch(/km from city centre$/);
   });
@@ -55,49 +57,39 @@ describe("list", () => {
   const mid = { lat: K.lat, lng: K.lng + 0.02 }; // ~2 km
   const far = { lat: K.lat, lng: K.lng + 0.08 }; // ~8 km
 
-  it("sorts nearest first by default, or by name", () => {
-    const places = [stored("n1", { name: "Zen", ...far }), stored("n2", { name: "Alpine", ...mid }), stored("n3", { name: "Momo", ...near })];
-    expect(list({ places }).map((i) => i.name)).toEqual(["Momo", "Alpine", "Zen"]);
-    expect(list({ places, filters: { ...none, sort: "name" } }).map((i) => i.name)).toEqual(["Alpine", "Momo", "Zen"]);
-  });
-
-  // Acceptance 6 (unit)
-  it("leaves out hidden places, picks included", () => {
-    const items = list({ places: [stored("n1"), stored("n2"), stored("n3", { isFeatured: true, featuredRank: 0 })], hiddenIds: new Set(["n2", "n3"]) });
-    expect(items.map((i) => i.placeId)).toEqual(["n1"]);
-  });
-
-  // Acceptance 7 (unit)
-  it("puts Authority picks first, in admin order, labelled, even when farther away", () => {
-    const items = list({
-      places: [stored("n1", near), stored("n2", { ...far, isFeatured: true, featuredRank: 1 }), stored("n3", { ...mid, isFeatured: true, featuredRank: 0, authorityNote: "Best momo" })],
-    });
+  it("shows only Authority picks, labelled, in admin order", () => {
+    const items = list({ places: [stored("n1", near), pick("n2", 1, far), pick("n3", 0, { ...mid, authorityNote: "Best momo" })] });
     expect(items.map((i) => [i.placeId, i.authorityPick])).toEqual([
       ["n3", true],
       ["n2", true],
-      ["n1", false],
     ]);
     expect(items[0].authorityNote).toBe("Best momo");
     expect(items[0].attribution).toEqual(OSM_ATTRIBUTION);
   });
 
+  it("can sort picks nearest first, and admin can include the other places", () => {
+    const places = [pick("n1", 0, far), pick("n2", 1, near), stored("n3", mid)];
+    expect(list({ places, filters: { ...none, sort: "distance" } }).map((i) => i.placeId)).toEqual(["n2", "n1"]);
+    expect(list({ places, includeAll: true }).map((i) => i.placeId)).toEqual(["n1", "n2", "n3"]);
+  });
+
+  // Acceptance 6 (unit)
+  it("leaves out hidden picks", () => {
+    expect(list({ places: [pick("n1", 0), pick("n2", 1)], hiddenIds: new Set(["n2"]) }).map((i) => i.placeId)).toEqual(["n1"]);
+  });
+
   // Acceptance 8 (unit)
-  it("filters by category and distance, picks included", () => {
-    const places = [
-      stored("cafe-near", near),
-      stored("cafe-far", far),
-      stored("rest-near", { ...near, category: "restaurant" }),
-      stored("pick-far", { ...far, isFeatured: true, featuredRank: 0 }),
-    ];
+  it("filters picks by category and distance", () => {
+    const places = [pick("cafe-near", 0, near), pick("cafe-far", 1, far), pick("rest-near", 2, { ...near, category: "restaurant" })];
     const ids = (f: Partial<Filters>) => list({ places, filters: { ...none, ...f } }).map((i) => i.placeId);
-    expect(ids({})).toEqual(["pick-far", "cafe-near", "rest-near", "cafe-far"]);
+    expect(ids({})).toEqual(["cafe-near", "cafe-far", "rest-near"]);
     expect(ids({ category: "restaurant" })).toEqual(["rest-near"]);
     expect(ids({ maxKm: 1 })).toEqual(["cafe-near", "rest-near"]);
     expect(ids({ category: "cafe", maxKm: 1 })).toEqual(["cafe-near"]);
   });
 
   it("only accepts offered filter values", () => {
-    expect(parseFilters(gaas, { category: "cafe", maxKm: "5", sort: "name" })).toEqual({ category: "cafe", maxKm: 5, sort: "name" });
+    expect(parseFilters(gaas, { category: "cafe", maxKm: "5", sort: "distance" })).toEqual({ category: "cafe", maxKm: 5, sort: "distance" });
     expect(parseFilters(gaas, { category: "hotel", maxKm: "7", sort: "x" })).toEqual(none);
   });
 });
@@ -131,13 +123,24 @@ describe("OpenStreetMap data", () => {
     expect(parseOsmRef("r5")).toBe("r5");
     expect(parseOsmRef("https://evil.example/node/1")).toBeNull();
     expect(isOsmId("n0")).toBe(false);
+    expect(elementsQuery(["n1", "w2", "n3", "bad"])).toContain("node(id:1,3);way(id:2);");
+  });
+
+  it("every starter pick is a valid OpenStreetMap ID in a covered city and section", () => {
+    for (const [key, ids] of Object.entries(starterPicks)) {
+      const [city, section] = key.split("|");
+      expect(cityCentres[city as keyof typeof cityCentres]).toBeDefined();
+      expect(sectionByKey(section)).not.toBeNull();
+      for (const id of ids) expect(isOsmId(id)).toBe(true);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
   });
 });
 
 describe("attribution", () => {
   // Acceptance 4 (unit): every list item and detail carries the OpenStreetMap credit.
   it("is on every list item and on the detail", () => {
-    for (const i of list({ places: [stored("n1"), stored("n2")] })) expect(i.attribution.copyright).toBe("© OpenStreetMap contributors");
+    for (const i of list({ places: [pick("n1", 0), pick("n2", 1)] })) expect(i.attribution.copyright).toBe("© OpenStreetMap contributors");
     const d = toPublicDetail(stored("n1"), "https://www.openstreetmap.org/node/1");
     expect(d.attribution.text).toBe("Source: OpenStreetMap");
   });

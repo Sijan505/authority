@@ -2,10 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { type BrowseCity, type SectionConfig, SYNC_STALE_DAYS, sectionByDb } from "@/config/places";
+import { starterPicks } from "@/config/curated";
+import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { type Filters, buildList, originFor, parseLocationCookie, toPublicDetail } from "@/lib/places/logic";
 import { osmUrl } from "@/lib/places/osm";
-import { syncSection } from "@/lib/places/sync";
+import { syncPicks, syncSection } from "@/lib/places/sync";
 
 export const LOCATION_COOKIE = "authority_loc";
 
@@ -29,7 +31,7 @@ export async function hiddenAmong(ids: string[]) {
 
 /** Syncs a section and city from OpenStreetMap now (admin, seed-like) and logs the outcome. */
 export async function runSync(section: SectionConfig, city: BrowseCity, budgetMs = 200_000) {
-  attempts.set(`${section.db}:${city}`, Date.now());
+  attempts.set(`sync:${section.db}:${city}`, Date.now());
   const t0 = Date.now();
   console.log(`[places] sync ${section.name} ${city} started`);
   // The budget leaves time to write rows before Vercel's 300-second function limit.
@@ -38,45 +40,71 @@ export async function runSync(section: SectionConfig, city: BrowseCity, budgetMs
   return stored;
 }
 
-/** Starts a background sync after the response is sent, unless one was tried recently. */
-function syncLater(section: SectionConfig, city: BrowseCity) {
-  const key = `${section.db}:${city}`;
+/** Runs `job` after the response is sent, unless it was tried recently on this server. */
+function later(key: string, label: string, job: () => Promise<unknown>) {
   if (Date.now() - (attempts.get(key) ?? 0) < RETRY_MS) return;
   attempts.set(key, Date.now());
   after(async () => {
     try {
-      await runSync(section, city);
+      await job();
     } catch (err) {
-      console.error(`[places] sync ${section.name} ${city} failed:`, err instanceof Error ? err.message : err);
+      console.error(`[places] ${label} failed:`, err instanceof Error ? err.message : err);
     }
   });
 }
 
+const starterKey = (section: SectionConfig, city: BrowseCity) => `${section.db}:${city}`;
+
+/** True once the starter picks (config/curated.ts) were added to this section and city. */
+async function starterApplied(section: SectionConfig, city: BrowseCity) {
+  return (await db.auditLog.count({ where: { action: "place.starter", targetId: starterKey(section, city) } })) > 0;
+}
+
+/** Adds the starter picks for a section and city (once), after any picks an admin already made. */
+export async function applyStarterPicks(section: SectionConfig, city: BrowseCity) {
+  const existing = await db.place.findMany({ where: { section: section.db, city, isFeatured: true }, select: { osmId: true, featuredRank: true } });
+  // Places an admin already picked keep their place in the order.
+  const already = new Set(existing.map((p) => p.osmId));
+  const ids = (starterPicks[`${city}|${section.key}`] ?? []).filter((id) => !already.has(id));
+  const lastRank = Math.max(-1, ...existing.map((p) => p.featuredRank ?? -1));
+  const added = await syncPicks(db, section, city, ids, { budgetMs: 200_000, startRank: lastRank + 1 });
+  await audit(db, { actorId: null, action: "place.starter", targetType: "place", targetId: starterKey(section, city), details: { added, of: ids.length } });
+  console.log(`[places] starter picks ${section.name} ${city}: ${added} of ${ids.length}`);
+  return added;
+}
+
+/** For Admin → Places: syncs the full catalogue in the background when empty or a week old. */
+export async function refreshCatalogueIfStale(section: SectionConfig, city: BrowseCity) {
+  const newest = await db.place.aggregate({ where: { section: section.db, city, isFeatured: false }, _max: { cachedAt: true } });
+  const lastSync = newest._max.cachedAt?.getTime() ?? 0;
+  if (Date.now() - lastSync > STALE_MS) later(`sync:${section.db}:${city}`, `sync ${section.name} ${city}`, () => runSync(section, city));
+  return lastSync === 0;
+}
+
 /**
- * The public list for a section in a city, read from the database. An empty or week-old
- * section and city is synced from OpenStreetMap in the background; `syncing` is true while
- * there is nothing to show yet.
+ * The public list for a section in a city: Authority picks only, read from the database.
+ * The first visit adds the starter picks in the background; `syncing` is true until then.
  */
 export async function listSection(section: SectionConfig, city: BrowseCity, filters: Filters) {
-  const [places, origin, newest] = await Promise.all([
-    db.place.findMany({ where: { section: section.db, city, isHidden: false } }),
+  const [places, origin, applied] = await Promise.all([
+    db.place.findMany({ where: { section: section.db, city, isHidden: false, isFeatured: true } }),
     currentOrigin(city),
-    db.place.aggregate({ where: { section: section.db, city, isFeatured: false }, _max: { cachedAt: true } }),
+    starterApplied(section, city),
   ]);
-  const lastSync = newest._max.cachedAt?.getTime() ?? 0;
-  const syncing = lastSync === 0;
-  if (syncing || Date.now() - lastSync > STALE_MS) syncLater(section, city);
+  const hasStarter = (starterPicks[`${city}|${section.key}`] ?? []).length > 0;
+  if (!applied && hasStarter) later(`starter:${section.db}:${city}`, `starter picks ${section.name} ${city}`, () => applyStarterPicks(section, city));
+  const syncing = !applied && hasStarter && places.length === 0;
 
   const hiddenIds = await hiddenAmong(places.map((p) => p.osmId));
   return { origin, syncing, items: buildList({ places, hiddenIds, filters, origin }) };
 }
 
-/** A place's detail page data, or null when hidden or not listed in this section. */
+/** A pick's detail page data, or null when hidden or not an Authority pick in this section. */
 export async function placeDetail(osmId: string, section: SectionConfig, city: BrowseCity | null) {
   const rows = await db.place.findMany({ where: { osmId } });
   if (rows.some((r) => r.isHidden)) return null;
-  const inSection = rows.filter((r) => r.section === section.db);
-  const row = inSection.find((r) => r.city === city && r.isFeatured) ?? inSection.find((r) => r.city === city) ?? inSection.find((r) => r.isFeatured) ?? inSection[0];
+  const picks = rows.filter((r) => r.section === section.db && r.isFeatured);
+  const row = picks.find((r) => r.city === city) ?? picks[0];
   return row ? toPublicDetail(row, osmUrl(osmId)) : null;
 }
 

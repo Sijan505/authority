@@ -5,7 +5,7 @@
 import { type BrowseCity, type SectionConfig, SYNC_MAX_PLACES, cityCentres } from "@/config/places";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { distanceKm } from "@/lib/places/logic";
-import { type PlaceRecord, elementQuery, overpass, sectionQuery, toRecord } from "@/lib/places/osm";
+import { type PlaceRecord, elementQuery, elementsQuery, osmIdOf, overpass, sectionQuery, toRecord } from "@/lib/places/osm";
 
 type PlaceClient = Pick<PrismaClient, "place">;
 
@@ -64,4 +64,29 @@ export async function syncOne(db: PlaceClient, section: SectionConfig, city: Bro
     create: { osmId, section: section.db, city, ...fields(record), ...data },
     update: { ...fields(record), ...data },
   });
+}
+
+/**
+ * Adds Authority picks by OpenStreetMap ID (config/curated.ts), in the given order, after any
+ * existing picks. IDs OpenStreetMap no longer has are skipped. Returns how many were added.
+ */
+export async function syncPicks(db: PlaceClient, section: SectionConfig, city: BrowseCity, osmIds: string[], opts: { budgetMs?: number; startRank?: number } = {}) {
+  if (!osmIds.length) return 0;
+  const els = await overpass(elementsQuery(osmIds), { budgetMs: opts.budgetMs });
+  const byId = new Map(els.map((el) => [osmIdOf(el), el]));
+  let rank = opts.startRank ?? 0;
+  let added = 0;
+  for (const osmId of osmIds) {
+    const el = byId.get(osmId);
+    const record = el ? toRecord(section, el) : null;
+    if (!record) continue;
+    await db.place.upsert({
+      where: { osmId_section_city: { osmId, section: section.db, city } },
+      create: { osmId, section: section.db, city, ...fields(record), isFeatured: true, featuredRank: rank },
+      update: { ...fields(record), isFeatured: true, featuredRank: rank },
+    });
+    rank++;
+    added++;
+  }
+  return added;
 }

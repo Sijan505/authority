@@ -543,9 +543,9 @@ export const copy = {
     // Kapas open the city place lists (config/places.ts); The Invitation and The Good Life
     // still open the Request Desk until their content is ready (content TBC).
     tiles: [
-      { key: "dining", section: "gaas", kicker: "Taste", title: "Gaas", body: "Cafés, restaurants and places to meet.", category: "Dining", deva: "गाँस" },
-      { key: "stays", section: "baas", kicker: "Stay", title: "Baas", body: "Hotels, resorts and well-rated places to stay.", category: "Stays", deva: "बास" },
-      { key: "kapas", section: "kapas", kicker: "Clothes", title: "Kapas", body: "Clothing stores and fashion brands.", category: "Fashion and finds", deva: "कपास" },
+      { key: "dining", section: "gaas", kicker: "Taste", title: "Gaas", body: "The best cafés, restaurants and bars, picked by Authority.", category: "Dining", deva: "गाँस" },
+      { key: "stays", section: "baas", kicker: "Stay", title: "Baas", body: "The finest hotels and resorts, picked by Authority.", category: "Stays", deva: "बास" },
+      { key: "kapas", section: "kapas", kicker: "Clothes", title: "Kapas", body: "Designer labels and the best clothing stores, picked by Authority.", category: "Fashion and finds", deva: "कपास" },
       { key: "invitation", section: null, kicker: "Experiences", title: "The Invitation", body: "Curated experiences and private gatherings.", category: "Experiences", deva: "" },
       { key: "good-life", section: null, kicker: "Living", title: "The Good Life", body: "A more inspired way of living.", category: "Travel and itineraries", deva: "" },
     ],
@@ -675,8 +675,8 @@ export const copy = {
       anyDistance: "Any",
       within: (km: number) => `Within ${km} km`,
       sort: "Sort by",
+      sortOrder: "Authority's order",
       sortDistance: "Nearest first",
-      sortName: "Name (A to Z)",
       apply: "Apply",
       reset: "Reset",
     },
@@ -688,16 +688,16 @@ export const copy = {
       unavailable: "Couldn't get your location, so distances are from the city centre.",
     },
     pick: "Authority pick",
-    count: (n: number) => `${n} ${n === 1 ? "place" : "places"}`,
+    count: (n: number) => `${n} Authority ${n === 1 ? "pick" : "picks"}`,
     syncing: {
       heading: "Gathering places",
-      body: (city: string) => `We're collecting places in ${city} from OpenStreetMap. This takes a minute or two the first time, and this page updates by itself.`,
+      body: (city: string) => `We're loading Authority's picks for ${city}. This takes a minute or two the first time, and this page updates by itself.`,
       refresh: "Refresh",
     },
     empty: {
-      heading: "Nothing here yet",
-      body: (city: string) => `We couldn't find places in ${city} for this section.`,
-      filtered: "No places match these filters. Try widening them.",
+      heading: "No picks here yet",
+      body: (city: string) => `Authority hasn't picked places in ${city} for this section yet. Check back soon.`,
+      filtered: "None of Authority's picks match these filters. Try widening them.",
     },
     error: {
       heading: "We can't load places right now",
