@@ -77,3 +77,46 @@ export function AddPlaceForm(base: Base) {
     </form>
   );
 }
+
+/** Add a place OpenStreetMap doesn't have, by its name, category and area. */
+export function AddListedForm({ categories, ...base }: Base & { categories: { key: string; label: string }[] }) {
+  const [state, action] = useActionState(adminPlaceAction, initial);
+  return (
+    <form action={action} className="space-y-3">
+      <Hidden {...base} />
+      <input type="hidden" name="op" value="add-listed" />
+      <label className="block text-sm">
+        Name
+        <input name="name" required minLength={2} maxLength={200} className="input mt-1 text-base" />
+      </label>
+      <label className="block text-sm">
+        Category
+        <select name="category" required defaultValue={categories[0]?.key} className="input mt-1 text-base">
+          {categories.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-sm">
+        Area or address (optional)
+        <input name="area" maxLength={300} placeholder="e.g. Durbar Marg" className="input mt-1 text-base" />
+      </label>
+      <label className="block text-sm">
+        Phone (optional)
+        <input name="phone" type="tel" maxLength={40} className="input mt-1 text-base" />
+      </label>
+      <label className="block text-sm">
+        Website (optional)
+        <input name="website" maxLength={500} placeholder="https://…" className="input mt-1 text-base" />
+      </label>
+      <label className="block text-sm">
+        Authority note (optional)
+        <input name="note" maxLength={280} className="input mt-1 text-base" />
+      </label>
+      <SubmitButton className="btn btn-sm">Add as Authority pick</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}

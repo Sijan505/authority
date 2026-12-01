@@ -3,10 +3,9 @@ import { OsmAttribution } from "@/components/places";
 import { browseCities, isBrowseCity, placeSections, sectionByDb, sectionByKey } from "@/config/places";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
-import { osmUrl } from "@/lib/places/osm";
+import { isOsmId, osmUrl } from "@/lib/places/osm";
 import { refreshCatalogueIfStale } from "@/lib/places/service";
-import { onRankedList } from "@/config/curated";
-import { AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
+import { AddListedForm, AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
 
 export const metadata = { title: "Places" };
 // "Sync now" waits for OpenStreetMap, which can take a minute or more.
@@ -43,8 +42,8 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
       <h1 className="text-4xl font-medium text-brown">Places</h1>
       <p className="mt-2 max-w-3xl text-sm">
         Members only see Authority picks: the public Gaas, Baas and Kapas lists show the picks below, in this order, labelled &ldquo;Authority pick&rdquo;. Choose them from the
-        places below (from OpenStreetMap, free, refreshed weekly) or add any place by its OpenStreetMap link. Hidden places disappear everywhere. Gaas and Kapas show only the places on their lists
-        (config/curated.ts), so a Gaas or Kapas place must be on its list before it can be picked.
+        places below (from OpenStreetMap, free, refreshed weekly), add any place by its OpenStreetMap link, or add a place OpenStreetMap doesn&apos;t have by hand. Remove takes a place
+        off the list. Hidden places disappear everywhere. If a developer changes the Gaas or Kapas list in config/curated.ts, that city&apos;s picks are reset to the new list.
       </p>
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
@@ -84,7 +83,7 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
           Authority picks: {section.name}, {city}
         </h2>
         {featured.length === 0 ? (
-          <p className="mt-3 text-sm">No picks yet. Feature a place from the list below or add one by its OpenStreetMap link.</p>
+          <p className="mt-3 text-sm">No picks yet. Feature a place from the list below, add one by its OpenStreetMap link, or add one by hand.</p>
         ) : (
           <ol className="mt-4 space-y-3">
             {featured.map((f, i) => (
@@ -94,7 +93,7 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
                     <p className="font-medium">
                       {i + 1}. {f.name}
                       {f.isHidden && <span className="ml-2 text-sm text-error">(hidden)</span>}
-                      {!onRankedList(section.key, city, f.osmId) && <span className="ml-2 text-sm text-error">(not on the {section.name} list, so members don&apos;t see it)</span>}
+                      {!isOsmId(f.osmId) && <span className="ml-2 text-sm text-mute">(added by hand)</span>}
                     </p>
                     <p className="text-sm text-mute">{f.typeLabel ?? "—"}</p>
                   </div>
@@ -150,9 +149,13 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
                   {catalogue.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <a href={osmUrl(p.osmId)} target="_blank" rel="noopener noreferrer" className="link">
-                          {p.name}
-                        </a>
+                        {isOsmId(p.osmId) ? (
+                          <a href={osmUrl(p.osmId)} target="_blank" rel="noopener noreferrer" className="link">
+                            {p.name}
+                          </a>
+                        ) : (
+                          p.name
+                        )}
                         <span className="block text-sm text-mute">{p.typeLabel}</span>
                       </td>
                       <td>
@@ -185,6 +188,11 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
           </p>
           <div className="mt-4">
             <AddPlaceForm {...base} />
+          </div>
+          <h2 className="mt-10 text-2xl font-medium text-brown">Add by hand</h2>
+          <p className="mt-1 text-sm">For a place that isn&apos;t on OpenStreetMap. It shows the name and details you enter, with no map distance.</p>
+          <div className="mt-4">
+            <AddListedForm {...base} categories={section.categories.map((c) => ({ key: c.key, label: c.label }))} />
           </div>
         </div>
       </section>

@@ -44,7 +44,17 @@ vi.mock("@/lib/db", () => {
       if (found) Object.assign(found, update);
       else state.rows.push({ ...stored(create.osmId), ...{ isHidden: false, createdAt: new Date() }, ...create });
     },
-    deleteMany: async () => ({ count: 0 }),
+    // syncSection's prune only matches unfeatured rows it didn't just store; tests rarely have any.
+    deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
+      const before = state.rows.length;
+      state.rows = state.rows.filter((r) => !match(r, where));
+      return { count: before - state.rows.length };
+    },
+    updateMany: async ({ where, data }: { where: Record<string, unknown>; data: Partial<Row> }) => {
+      const rows = state.rows.filter((r) => match(r, where));
+      for (const r of rows) Object.assign(r, data);
+      return { count: rows.length };
+    },
   };
   const auditLog = {
     count: async ({ where }: { where: Record<string, unknown> }) => state.audits.filter((a) => match(a, where)).length,
@@ -124,13 +134,24 @@ describe("GET /api/places/[section]", () => {
     expect(state.later).toHaveLength(0);
   });
 
-  it("shows in Gaas only places on the highly rated Gaas list, even if they're picks", async () => {
-    starterDone();
-    state.rows = [pickRow("n1", 0), pickRow("n5", 1, { category: "bar", typeLabel: "Bar" }), pickRow("n2", 2), pickRow("n9", 3)];
+  it("hides older Gaas picks off the list until it's applied, then drops them as picks", async () => {
+    overpassReturns([element(1, { amenity: "cafe" }), element(2, { amenity: "cafe" })]);
+    state.rows = [pickRow("n1", 0), pickRow("n5", 1, { category: "bar", typeLabel: "Bar" }), pickRow("a-chitwan-old-bar", 2), pickRow("n5", 0, { section: "BAAS" })];
+    expect(await ids("gaas")).toEqual(["n1"]);
+    await state.later[0]();
     expect(await ids("gaas")).toEqual(["n1", "n2"]);
+    expect(state.rows.find((r) => r.osmId === "n5" && r.section === "GAAS")).toMatchObject({ isFeatured: false });
+    expect(state.rows.some((r) => r.osmId === "a-chitwan-old-bar")).toBe(false); // added by hand: removed
     // The same place in Baas isn't affected by the Gaas list.
-    state.rows.push(pickRow("n5", 0, { section: "BAAS" }));
     expect(await ids("baas")).toEqual(["n5"]);
+  });
+
+  it("shows places an admin added to Gaas or Kapas after the list was applied", async () => {
+    starterDone();
+    state.rows = [pickRow("n1", 0), pickRow("n5", 1), pickRow("a-chitwan-new-cafe", 2, { name: "New Cafe" })];
+    expect(await ids("gaas")).toEqual(["n1", "n5", "a-chitwan-new-cafe"]);
+    state.rows.push(pickRow("n77", 0, { section: "KAPAS" }));
+    expect(await ids("kapas")).toEqual(["n77"]);
   });
 
   it("adds the Gaas list as picks with the list's categories, including fine dining", async () => {
@@ -261,9 +282,10 @@ describe("GET /api/places/[section]/[id]", () => {
     expect((await detail("gaas", "x1")).status).toBe(404);
   });
 
-  it("404s for a Gaas pick that isn't on the Gaas list", async () => {
-    state.rows = [pickRow("n5", 0), pickRow("n1", 0)];
+  it("shows a Gaas pick an admin added, and 404s once it's removed", async () => {
+    state.rows = [pickRow("n5", 0)];
+    expect((await detail("gaas", "n5")).status).toBe(200);
+    state.rows[0].isFeatured = false;
     expect((await detail("gaas", "n5")).status).toBe(404);
-    expect((await detail("gaas", "n1")).status).toBe(200);
   });
 });

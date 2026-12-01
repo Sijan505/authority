@@ -64,8 +64,8 @@ function starterIds(section: SectionConfig, city: BrowseCity) {
   return rankedList(section, city)?.map((e) => e.id) ?? starterPicks[`${city}|baas`];
 }
 
-/** Gaas and Kapas lists and detail pages show only places on their ranked list for that city. */
-const allowed = (section: SectionConfig, city: string, osmId: string) => rankedList(section, city)?.some((e) => e.id === osmId) ?? true;
+/** Until a ranked list is applied, Gaas and Kapas show only its places (not older picks). */
+const onList = (section: SectionConfig, city: string, osmId: string) => rankedList(section, city)?.some((e) => e.id === osmId) ?? true;
 
 /** A short fingerprint of a list, so a changed ranked list is applied again. */
 function fingerprint(ids: string[]) {
@@ -74,23 +74,34 @@ function fingerprint(ids: string[]) {
   return (h >>> 0).toString(36);
 }
 
-// Baas keeps its original key (applied once). Gaas and Kapas include their list's fingerprint.
+// Baas keeps its original key (applied once). Gaas and Kapas include their list's fingerprint
+// ("v2": lists applied before admins could edit Gaas and Kapas are applied once more).
 export const starterKey = (section: SectionConfig, city: BrowseCity) =>
-  rankedList(section, city) ? `${section.db}:${city}:${fingerprint(starterIds(section, city))}` : `${section.db}:${city}`;
+  rankedList(section, city) ? `${section.db}:${city}:v2:${fingerprint(starterIds(section, city))}` : `${section.db}:${city}`;
 
 /** True once the current starter picks (config/curated.ts) were added to this section and city. */
 async function starterApplied(section: SectionConfig, city: BrowseCity) {
   return (await db.auditLog.count({ where: { action: "place.starter", targetId: starterKey(section, city) } })) > 0;
 }
 
-/** Adds the starter picks for a section and city (once), after any picks an admin already made. */
+/**
+ * Adds the starter picks for a section and city. Baas: once, after any picks an admin already
+ * made. Gaas and Kapas: whenever their list changes, the picks become exactly that list, in
+ * its order; after that, Admin → Places adds and removes places freely.
+ */
 export async function applyStarterPicks(section: SectionConfig, city: BrowseCity) {
   const existing = await db.place.findMany({ where: { section: section.db, city, isFeatured: true }, select: { osmId: true, featuredRank: true } });
   // Places an admin already picked keep their place in the order.
   const already = new Set(existing.map((p) => p.osmId));
-  // Gaas and Kapas follow their ranked list: every listed place is (re)placed in list order
-  // whenever the list changes. Baas starter picks go after any picks an admin already made.
   const ranked = rankedList(section, city);
+  if (ranked) {
+    // Picks not on the list stop being picks; places Authority added by hand (a-…) are removed.
+    const off = existing.map((p) => p.osmId).filter((id) => !onList(section, city, id));
+    if (off.length) {
+      await db.place.deleteMany({ where: { section: section.db, city, osmId: { in: off.filter((id) => !isOsmId(id)) } } });
+      await db.place.updateMany({ where: { section: section.db, city, osmId: { in: off.filter(isOsmId) } }, data: { isFeatured: false, featuredRank: null } });
+    }
+  }
   const ids = ranked ? starterIds(section, city) : starterIds(section, city).filter((id) => !already.has(id));
   const lastRank = ranked ? -1 : Math.max(-1, ...existing.map((p) => p.featuredRank ?? -1));
   const entries = ranked ?? [];
@@ -118,9 +129,8 @@ export async function refreshCatalogueIfStale(section: SectionConfig, city: Brow
 }
 
 /**
- * The public list for a section in a city: Authority picks only, read from the database
- * (in Gaas and Kapas, only those on their ranked list). The first visit adds the starter picks in the
- * background; `syncing` is true until then.
+ * The public list for a section in a city: Authority picks only, read from the database.
+ * The first visit adds the starter picks in the background; `syncing` is true until then.
  */
 export async function listSection(section: SectionConfig, city: BrowseCity, filters: Filters) {
   const [stored, origin, applied] = await Promise.all([
@@ -128,8 +138,9 @@ export async function listSection(section: SectionConfig, city: BrowseCity, filt
     currentOrigin(city),
     starterApplied(section, city),
   ]);
-  const places = stored.filter((p) => allowed(section, city, p.osmId));
   const hasStarter = starterIds(section, city).length > 0;
+  // Until a (changed) Gaas or Kapas list is applied, older picks off the list stay out of sight.
+  const places = applied || !hasStarter ? stored : stored.filter((p) => onList(section, city, p.osmId));
   if (!applied && hasStarter) later(`starter:${section.db}:${city}`, `starter picks ${section.name} ${city}`, () => applyStarterPicks(section, city));
   const syncing = !applied && hasStarter && places.length === 0;
 
@@ -137,11 +148,11 @@ export async function listSection(section: SectionConfig, city: BrowseCity, filt
   return { origin, syncing, items: buildList({ places, hiddenIds, filters, origin }) };
 }
 
-/** A pick's detail page data, or null when hidden, not an Authority pick in this section, or (Gaas, Kapas) not on the list. */
+/** A pick's detail page data, or null when hidden or not an Authority pick in this section. */
 export async function placeDetail(osmId: string, section: SectionConfig, city: BrowseCity | null) {
   const rows = await db.place.findMany({ where: { osmId } });
   if (rows.some((r) => r.isHidden)) return null;
-  const picks = rows.filter((r) => r.section === section.db && r.isFeatured && allowed(section, r.city, osmId));
+  const picks = rows.filter((r) => r.section === section.db && r.isFeatured);
   const row = picks.find((r) => r.city === city) ?? picks[0];
   return row ? toPublicDetail(row, isOsmId(osmId) ? osmUrl(osmId) : null) : null;
 }

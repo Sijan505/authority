@@ -2,28 +2,37 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { onRankedList } from "@/config/curated";
 import { browseCities, placeSections, sectionByKey } from "@/config/places";
 import { assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { OsmError, isListedId, parseOsmRef } from "@/lib/places/osm";
+import { OsmError, isListedId, isOsmId, parseOsmRef, safePhone, safeUrl } from "@/lib/places/osm";
 import { runSync } from "@/lib/places/service";
 import { syncOne } from "@/lib/places/sync";
-import type { ActionState } from "@/lib/validation";
+import { type ActionState, slugify } from "@/lib/validation";
 
-// Admin → Places: featured picks, hidden places and syncing from OpenStreetMap.
+// Admin → Places: featured picks (from OpenStreetMap or added by hand), hidden places and
+// syncing from OpenStreetMap.
 // Every action checks the ADMIN role on the server and is written to audit_logs.
 
 const LIMIT = { max: 200, windowSeconds: 600 };
 
 const schema = z.object({
-  op: z.enum(["feature", "unfeature", "up", "down", "note", "hide", "unhide", "sync", "add-feature", "add-hide"]),
+  op: z.enum(["feature", "unfeature", "up", "down", "note", "hide", "unhide", "sync", "add-feature", "add-hide", "add-listed"]),
   section: z.enum(placeSections.map((s) => s.key) as [string, ...string[]]),
   city: z.enum(browseCities as [string, ...string[]]),
   placeId: z.string().trim().max(300).optional().default(""),
   note: z.string().trim().max(280, "Keep the note under 280 characters.").optional().default(""),
+});
+
+/** A place added by hand, for one OpenStreetMap doesn't have. */
+const listedSchema = z.object({
+  name: z.string().trim().min(2, "Enter the place's name.").max(200),
+  category: z.string().trim().max(40),
+  area: z.string().trim().max(300).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  website: z.string().trim().max(500).optional().default(""),
 });
 
 const done = (message: string): ActionState => {
@@ -60,15 +69,42 @@ export async function adminPlaceAction(_prev: ActionState, formData: FormData): 
       }
     }
 
-    // Authority-listed Gaas and Kapas places (a-…) are managed by their ID, like any other pick.
+    const nextRank = async () => ((await db.place.aggregate({ where: { ...where, isFeatured: true }, _max: { featuredRank: true } }))._max.featuredRank ?? -1) + 1;
+
+    if (v.op === "add-listed") {
+      const l = listedSchema.safeParse({
+        name: formData.get("name") ?? "",
+        category: formData.get("category") ?? "",
+        area: formData.get("area") ?? "",
+        phone: formData.get("phone") ?? "",
+        website: formData.get("website") ?? "",
+      });
+      if (!l.success) return { message: l.error.issues[0]?.message ?? "Please check the form." };
+      const cat = section.categories.find((c) => c.key === l.data.category);
+      if (!cat) return { message: "Choose a category." };
+      const phone = l.data.phone ? safePhone(l.data.phone) : null;
+      if (l.data.phone && !phone) return { message: "That phone number doesn't look right." };
+      const website = l.data.website ? safeUrl(l.data.website) : null;
+      if (l.data.website && !website) return { message: "That website link doesn't look right." };
+      // An "a-" ID like the lists in config/curated.ts use: a-pokhara-thrift-house, -2 if taken.
+      const stem = `a-${city.toLowerCase()}-${slugify(l.data.name).replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "place"}`;
+      const taken = new Set((await db.place.findMany({ where: { ...where, osmId: { startsWith: stem } }, select: { osmId: true } })).map((p) => p.osmId));
+      let osmId = stem;
+      for (let n = 2; taken.has(osmId); n++) osmId = `${stem}-${n}`;
+      if (!isListedId(osmId)) return { message: "Please use a shorter name." };
+      const fields = { name: l.data.name, category: cat.key, typeLabel: cat.label, address: l.data.area || null, phone, website, openingHours: null, lat: null, lng: null };
+      await db.$transaction([
+        db.place.create({ data: { osmId, ...where, ...fields, isFeatured: true, featuredRank: await nextRank(), authorityNote: v.note || null } }),
+        audit(db, { actorId, action: "place.feature", targetType: "place", targetId: osmId, details: { section: section.db, city, listed: true, name: l.data.name } }),
+      ]);
+      return done(`Added ${l.data.name} as an Authority pick.`);
+    }
+
+    // Places added by hand (a-…) are managed by their ID, like any other pick.
     const osmId = parseOsmRef(v.placeId) ?? (isListedId(v.placeId.trim()) ? v.placeId.trim() : null);
     if (!osmId) return { message: "Paste an OpenStreetMap link (openstreetmap.org/node/…) or an ID like n123." };
     const key = { osmId_section_city: { osmId, ...where } };
     const target = { targetType: "place", targetId: osmId };
-    // Gaas and Kapas show only the places on their ranked list (config/curated.ts).
-    const offList = (v.op === "add-feature" || v.op === "feature") && !onRankedList(section.key, city, osmId);
-    if (offList) return { message: `${section.name} shows only places on its list for ${city}. Add it to that list first (config/curated.ts).` };
-    const nextRank = async () => ((await db.place.aggregate({ where: { ...where, isFeatured: true }, _max: { featuredRank: true } }))._max.featuredRank ?? -1) + 1;
 
     switch (v.op) {
       case "add-feature":
@@ -120,8 +156,9 @@ export async function adminPlaceAction(_prev: ActionState, formData: FormData): 
       case "unfeature": {
         const row = await db.place.findUnique({ where: key });
         if (!row?.isFeatured) return { message: "That place isn't an Authority pick here." };
+        // A place added by hand has nothing to fall back to, so removing it deletes it.
         await db.$transaction([
-          db.place.update({ where: key, data: { isFeatured: false, featuredRank: null } }),
+          isOsmId(osmId) ? db.place.update({ where: key, data: { isFeatured: false, featuredRank: null } }) : db.place.delete({ where: key }),
           audit(db, { actorId, action: "place.unfeature", ...target, details: { section: section.db, city } }),
         ]);
         return done("Removed from Authority picks.");
