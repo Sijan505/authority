@@ -4,12 +4,12 @@
 // (add, remove, reorder, notes). Editing this list doesn't change picks already added.
 //
 // These are Authority's editorial choice, labelled "Authority pick", never "rated".
-// Chitwan Kapas has no upscale clothing stores on OpenStreetMap yet, so it starts empty.
+// Gaas and Kapas follow their ranked lists below instead.
 
 import type { BrowseCity } from "@/config/places";
 
-/** Baas and Kapas starter picks. Gaas uses `gaasList` below instead. */
-export const starterPicks: Record<`${BrowseCity}|${"baas" | "kapas"}`, string[]> = {
+/** Baas starter picks. Gaas and Kapas use their ranked lists below instead. */
+export const starterPicks: Record<`${BrowseCity}|baas`, string[]> = {
   "Kathmandu|baas": [
     "w120435367", // Dwarika's Hotel
     "n6149392487", // Hyatt Regency Kathmandu
@@ -22,17 +22,6 @@ export const starterPicks: Record<`${BrowseCity}|${"baas" | "kapas"}`, string[]>
     "n1390371550", // Radisson Hotel Kathmandu
     "n8524212393", // Aloft by Marriott Kathmandu Thamel
   ],
-  "Kathmandu|kapas": [
-    "w239542878", // Tara Oriental
-    "n3331617442", // Himalayan Couture
-    "n1957179306", // Poshak: A Designer Hub
-    "n9648151200", // Kayaa designer studio
-    "n11365683898", // Style Atelier
-    "n1497531297", // Adidas Showroom
-    "n3326122822", // Puma
-    "n4961425322", // U.S. Polo Assn.
-    "n9956485668", // Sonam Gears
-  ],
   "Pokhara|baas": [
     "w369194643", // Temple Tree Resort & Spa
     "w404670071", // Pokhara Grande Hotel
@@ -43,11 +32,6 @@ export const starterPicks: Record<`${BrowseCity}|${"baas" | "kapas"}`, string[]>
     "w388220548", // Phulbari Hotel
     "w366662853", // Atithi Resort & Spa
   ],
-  "Pokhara|kapas": [
-    "n5141966304", // The North Face
-    "n4790245522", // Sonam Gears
-    "n4791199877", // Cashmere in Love
-  ],
   "Chitwan|baas": [
     "n3741083586", // Barahi Jungle Lodge
     "w779098725", // Jungle Villa Resort
@@ -56,7 +40,6 @@ export const starterPicks: Record<`${BrowseCity}|${"baas" | "kapas"}`, string[]>
     "n1036992010", // Chitwan Forest Resort
     "n3673012564", // Landmark Forest Park
   ],
-  "Chitwan|kapas": [],
 };
 
 // Gaas: only the highly rated cafés, bakeries, restaurants and fine dining venues listed here
@@ -72,7 +55,8 @@ export type GaasCategory = "cafe" | "bakery" | "restaurant" | "fine-dining";
  * OpenStreetMap doesn't have, an "a-" ID (a-chitwan-bajeko-machha-mahal) with the name and
  * area shown as-is, no map position and no OpenStreetMap link.
  */
-export type GaasEntry = { id: string; name: string; category: GaasCategory; area?: string };
+export type ListEntry<C extends string = string> = { id: string; name: string; category: C; area?: string };
+export type GaasEntry = ListEntry<GaasCategory>;
 
 // In Authority's ranked order (each place once; a place also listed as fine dining is
 // labelled fine dining). OpenStreetMap IDs were matched by name and area in Nov 2026. "a-"
@@ -225,5 +209,104 @@ export const gaasList: Record<BrowseCity, GaasEntry[]> = {
   ],
 };
 
-/** True when a place is on the Gaas list for that city. */
-export const onGaasList = (city: string, osmId: string) => (gaasList[city as BrowseCity] ?? []).some((e) => e.id === osmId);
+// Kapas: only the stores listed here appear in Kapas lists and detail pages, city by city, in
+// this order (the stores Authority prioritises first in each category). It works like the Gaas
+// list: entries follow the same ID rules, and the category is set here. A store in two
+// categories of Authority's directory is listed once, under the first. OpenStreetMap IDs were
+// matched by name and area in Dec 2026; most of these stores aren't on OpenStreetMap yet.
+
+export type KapasCategory = "premium" | "suits" | "unique";
+
+export const kapasList: Record<BrowseCity, ListEntry<KapasCategory>[]> = {
+  Chitwan: [
+    { id: "a-chitwan-lavish-house-of-fashion", name: "Lavish House of Fashion", category: "premium" },
+    { id: "a-chitwan-co-say-lee-fashion-wear", name: "Co.Say.Lee Fashion Wear", category: "premium" },
+    { id: "a-chitwan-glamazone-fashion-wear", name: "Glamazone Fashion Wear", category: "premium" },
+    { id: "a-chitwan-the-69-outfitters", name: "The 69 Outfitters", category: "premium" },
+    { id: "a-chitwan-chitwan-boutique-collection", name: "Chitwan Boutique Collection", category: "premium" },
+    { id: "a-chitwan-piya-emporium", name: "Piya Emporium", category: "premium", area: "Narayanghat" },
+    { id: "a-chitwan-suit-your-self", name: "Suit Your Self", category: "premium", area: "Narayanghat" },
+    { id: "a-chitwan-mesmerize", name: "Mesmerize", category: "premium", area: "Narayanghat" },
+    { id: "a-chitwan-star-collection", name: "Star Collection", category: "premium", area: "Narayanghat" },
+    { id: "a-chitwan-bhat-bhateni-fashion-section", name: "Bhat-Bhateni Super Market (fashion section)", category: "premium" },
+    { id: "a-chitwan-goodwill-suit", name: "Goodwill Suit (Goodwill Shirting & Suiting)", category: "suits" },
+    { id: "a-chitwan-the-raymond-shop", name: "The Raymond Shop Chitwan", category: "suits" },
+    { id: "a-chitwan-coat-pent-gallery", name: "Coat Pent Gallery (Oswal Kapada Pasal)", category: "suits" },
+    { id: "a-chitwan-b-hancy-tailoring", name: "B-Hancy Tailoring Shirting & Suiting Centre", category: "suits" },
+    { id: "a-chitwan-kathmandu-tailors", name: "Kathmandu Tailors & Shirting Suiting Place", category: "suits" },
+    { id: "a-chitwan-sarba-shrestha-tailoring-centre", name: "Sarba Shrestha Tailoring Centre", category: "suits" },
+    { id: "a-chitwan-urban-nest-boutique", name: "Urban Nest Boutique & Rental Shop", category: "unique" },
+    { id: "a-chitwan-chitra-katha-boutique", name: "Chitra Katha Boutique & Training Centre", category: "unique" },
+    { id: "a-chitwan-gauri-collection", name: "Gauri Collection", category: "unique" },
+    { id: "a-chitwan-punah-thrift", name: "Punah Thrift", category: "unique" },
+  ],
+  Kathmandu: [
+    { id: "a-kathmandu-kallisto-designs", name: "Kallisto Designs", category: "premium" },
+    { id: "a-kathmandu-mishus-fashion-house", name: "MISHUS Fashion House", category: "premium" },
+    { id: "a-kathmandu-inspire-fashion-studio", name: "Inspire Fashion Studio", category: "premium" },
+    { id: "a-kathmandu-siwangi-pradhan", name: "Siwangi Pradhan", category: "premium" },
+    { id: "a-kathmandu-manish-rai-studio", name: "Manish Rai Studio", category: "premium" },
+    { id: "a-kathmandu-yubi-thapa", name: "Yubi Thapa", category: "premium" },
+    { id: "a-kathmandu-muku", name: "Muku", category: "premium" },
+    { id: "a-kathmandu-asmara-fashion", name: "Asmara Fashion", category: "premium" },
+    { id: "a-kathmandu-sanskriti-designers-wardrobe", name: "Sanskriti Designer's Wardrobe", category: "premium" },
+    { id: "a-kathmandu-costume-boutique", name: "Costume Boutique", category: "premium" },
+    { id: "a-kathmandu-craze-fashion-house", name: "Craze Fashion House & Boutique", category: "premium" },
+    { id: "a-kathmandu-designers-clotheline", name: "Designers Clotheline", category: "premium" },
+    { id: "a-kathmandu-the-new-age-fashion-center", name: "The New Age Fashion Center", category: "premium" },
+    { id: "n4961425323", name: "United Colors of Benetton", category: "premium" },
+    { id: "a-kathmandu-humanfit", name: "HumanFit", category: "premium" },
+    { id: "a-kathmandu-the-suit-studio", name: "The Suit Studio", category: "suits" },
+    { id: "w1497595316", name: "The Designer Tailors, Kanti Path", category: "suits" },
+    { id: "w1335297382", name: "The Designer Tailors, Lagankhel", category: "suits" },
+    { id: "a-kathmandu-mds-bespoke-tailor", name: "MD's Bespoke Tailor", category: "suits" },
+    { id: "a-kathmandu-empire-collection", name: "Empire Collection", category: "suits" },
+    { id: "a-kathmandu-suitology-luxury", name: "Suitology Luxury", category: "suits" },
+    { id: "a-kathmandu-kayoze", name: "KAYOZE", category: "suits", area: "Durbar Marg" },
+    { id: "a-kathmandu-new-in-style-tailor", name: "New In Style Tailor", category: "suits" },
+    { id: "n9969484743", name: "Mero Tailors, Bagbazar", category: "suits" },
+    { id: "a-kathmandu-mero-tailors-samakhusi", name: "Mero Tailors", category: "suits", area: "Samakhusi" },
+    { id: "a-kathmandu-xcellent-shirting-suiting", name: "Xcellent Shirting Suiting", category: "suits" },
+    { id: "a-kathmandu-suitmala", name: "Suitmala", category: "suits" },
+    { id: "a-kathmandu-goodluck-tailors", name: "Goodluck Tailors – Suit Specialist", category: "suits" },
+    { id: "a-kathmandu-6k-thrifts", name: "6K Thrifts", category: "unique" },
+    { id: "a-kathmandu-collectors-corner", name: "Collectors Corner", category: "unique" },
+    { id: "a-kathmandu-closet", name: "Closet", category: "unique" },
+    { id: "a-kathmandu-colour-crazy", name: "Colour Crazy", category: "unique" },
+    { id: "a-kathmandu-royal-boutique", name: "Royal Boutique", category: "unique" },
+    { id: "a-kathmandu-didis-boutique-for-women", name: "Didi's Boutique for Women", category: "unique" },
+    { id: "a-kathmandu-the-bahinis-boutique", name: "The Bahini's Boutique Craft & Jewellery", category: "unique" },
+    { id: "a-kathmandu-sarthak-fashion-boutique", name: "Sarthak Fashion Boutique", category: "unique" },
+    { id: "a-kathmandu-trendy-fashion", name: "Trendy Fashion", category: "unique" },
+    { id: "a-kathmandu-utkrista-fashion", name: "Utkrista Fashion", category: "unique" },
+    { id: "a-kathmandu-vastra-kurta-collection", name: "Vastra Kurta Collection", category: "unique" },
+    { id: "a-kathmandu-zordozi-boutique", name: "Zordozi Boutique", category: "unique" },
+  ],
+  Pokhara: [
+    { id: "a-pokhara-united-colors-of-benetton", name: "United Colors of Benetton", category: "premium" },
+    { id: "n5425992837", name: "Fashion Park", category: "premium" },
+    { id: "a-pokhara-spot-fashion", name: "Spot Fashion", category: "premium" },
+    { id: "a-pokhara-asal-look-in", name: "ASAL LOOK IN", category: "premium" },
+    { id: "a-pokhara-top-fashion-house", name: "Top Fashion House", category: "premium" },
+    { id: "a-pokhara-salinas-fashion", name: "Salina's Fashion", category: "premium" },
+    { id: "a-pokhara-singapore-top-fashion", name: "Singapore Top Fashion", category: "premium" },
+    { id: "a-pokhara-soaltee-suit", name: "Soaltee Suit", category: "suits" },
+    { id: "a-pokhara-classic-suits-pokhara", name: "Classic Suits Pokhara", category: "suits" },
+    { id: "a-pokhara-season-costume-tailoring", name: "Season Costume Tailoring", category: "suits" },
+    { id: "a-pokhara-complete-suits", name: "Complete Suits & Customized Tailoring", category: "suits" },
+    { id: "a-pokhara-glamours-tailoring", name: "Glamours Tailoring", category: "suits" },
+    { id: "a-pokhara-young-style-tailors", name: "Young Style Tailors", category: "suits" },
+    { id: "a-pokhara-haashtag-thrift", name: "Haashtag Thrift", category: "unique" },
+    { id: "a-pokhara-thrift-house", name: "Thrift House", category: "unique" },
+    { id: "a-pokhara-collectors-corner", name: "Collectors Corner", category: "unique" },
+  ],
+};
+
+/** The sections that show only their ranked list, by section key. Baas uses starter picks. */
+export const rankedLists: Partial<Record<string, Record<BrowseCity, ListEntry[]>>> = { gaas: gaasList, kapas: kapasList };
+
+/** True when a place is on a section's ranked list for that city (always true for Baas). */
+export function onRankedList(section: string, city: string, osmId: string) {
+  const list = rankedLists[section];
+  return !list || (list[city as BrowseCity] ?? []).some((e) => e.id === osmId);
+}

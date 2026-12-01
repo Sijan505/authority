@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { osmUrl } from "@/lib/places/osm";
 import { refreshCatalogueIfStale } from "@/lib/places/service";
-import { onGaasList } from "@/config/curated";
+import { onRankedList } from "@/config/curated";
 import { AddPlaceForm, NoteForm, PlaceButtons } from "./forms";
 
 export const metadata = { title: "Places" };
@@ -43,8 +43,8 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
       <h1 className="text-4xl font-medium text-brown">Places</h1>
       <p className="mt-2 max-w-3xl text-sm">
         Members only see Authority picks: the public Gaas, Baas and Kapas lists show the picks below, in this order, labelled &ldquo;Authority pick&rdquo;. Choose them from the
-        places below (from OpenStreetMap, free, refreshed weekly) or add any place by its OpenStreetMap link. Hidden places disappear everywhere. Gaas shows only the highly rated places on the Gaas list
-        (config/curated.ts), so a Gaas place must be on that list before it can be picked.
+        places below (from OpenStreetMap, free, refreshed weekly) or add any place by its OpenStreetMap link. Hidden places disappear everywhere. Gaas and Kapas show only the places on their lists
+        (config/curated.ts), so a Gaas or Kapas place must be on its list before it can be picked.
       </p>
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3">
@@ -94,7 +94,7 @@ export default async function AdminPlaces({ searchParams }: PageProps<"/admin/pl
                     <p className="font-medium">
                       {i + 1}. {f.name}
                       {f.isHidden && <span className="ml-2 text-sm text-error">(hidden)</span>}
-                      {section.key === "gaas" && !onGaasList(city, f.osmId) && <span className="ml-2 text-sm text-error">(not on the Gaas list, so members don&apos;t see it)</span>}
+                      {!onRankedList(section.key, city, f.osmId) && <span className="ml-2 text-sm text-error">(not on the {section.name} list, so members don&apos;t see it)</span>}
                     </p>
                     <p className="text-sm text-mute">{f.typeLabel ?? "—"}</p>
                   </div>

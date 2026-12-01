@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { type BrowseCity, type SectionConfig, SYNC_STALE_DAYS, sectionByDb } from "@/config/places";
-import { gaasList, onGaasList, starterPicks } from "@/config/curated";
+import { rankedLists, starterPicks } from "@/config/curated";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { type Filters, buildList, originFor, parseLocationCookie, toPublicDetail } from "@/lib/places/logic";
@@ -53,24 +53,30 @@ function later(key: string, label: string, job: () => Promise<unknown>) {
   });
 }
 
-/** The starter picks for a section and city: the Gaas list, or Baas and Kapas starter picks. */
-function starterIds(section: SectionConfig, city: BrowseCity) {
-  return section.key === "gaas" ? gaasList[city].map((e) => e.id) : starterPicks[`${city}|${section.key}`];
+/** A section's ranked list for a city (Gaas, Kapas), or null for a section with starter picks (Baas). */
+function rankedList(section: SectionConfig, city: string) {
+  const lists = rankedLists[section.key];
+  return lists ? (lists[city as BrowseCity] ?? []) : null;
 }
 
-/** Gaas lists and detail pages show only places on the Gaas list for their city. */
-const allowed = (section: SectionConfig, city: string, osmId: string) => section.key !== "gaas" || onGaasList(city, osmId);
+/** The starter picks for a section and city: its ranked list, or the Baas starter picks. */
+function starterIds(section: SectionConfig, city: BrowseCity) {
+  return rankedList(section, city)?.map((e) => e.id) ?? starterPicks[`${city}|baas`];
+}
 
-/** A short fingerprint of a list, so a changed Gaas list is applied again. */
+/** Gaas and Kapas lists and detail pages show only places on their ranked list for that city. */
+const allowed = (section: SectionConfig, city: string, osmId: string) => rankedList(section, city)?.some((e) => e.id === osmId) ?? true;
+
+/** A short fingerprint of a list, so a changed ranked list is applied again. */
 function fingerprint(ids: string[]) {
   let h = 5381;
   for (const ch of ids.join(",")) h = (h * 33) ^ ch.charCodeAt(0);
   return (h >>> 0).toString(36);
 }
 
-// Baas and Kapas keep their original key (applied once). Gaas includes the list's fingerprint.
+// Baas keeps its original key (applied once). Gaas and Kapas include their list's fingerprint.
 export const starterKey = (section: SectionConfig, city: BrowseCity) =>
-  section.key === "gaas" ? `${section.db}:${city}:${fingerprint(starterIds(section, city))}` : `${section.db}:${city}`;
+  rankedList(section, city) ? `${section.db}:${city}:${fingerprint(starterIds(section, city))}` : `${section.db}:${city}`;
 
 /** True once the current starter picks (config/curated.ts) were added to this section and city. */
 async function starterApplied(section: SectionConfig, city: BrowseCity) {
@@ -82,16 +88,16 @@ export async function applyStarterPicks(section: SectionConfig, city: BrowseCity
   const existing = await db.place.findMany({ where: { section: section.db, city, isFeatured: true }, select: { osmId: true, featuredRank: true } });
   // Places an admin already picked keep their place in the order.
   const already = new Set(existing.map((p) => p.osmId));
-  // Gaas follows the ranked list: every listed place is (re)placed in list order whenever the
-  // list changes. Baas and Kapas starter picks go after any picks an admin already made.
-  const isGaas = section.key === "gaas";
-  const ids = isGaas ? starterIds(section, city) : starterIds(section, city).filter((id) => !already.has(id));
-  const lastRank = isGaas ? -1 : Math.max(-1, ...existing.map((p) => p.featuredRank ?? -1));
-  const gaas = section.key === "gaas" ? gaasList[city] : [];
-  const categories = Object.fromEntries(gaas.map((e) => [e.id, e.category]));
+  // Gaas and Kapas follow their ranked list: every listed place is (re)placed in list order
+  // whenever the list changes. Baas starter picks go after any picks an admin already made.
+  const ranked = rankedList(section, city);
+  const ids = ranked ? starterIds(section, city) : starterIds(section, city).filter((id) => !already.has(id));
+  const lastRank = ranked ? -1 : Math.max(-1, ...existing.map((p) => p.featuredRank ?? -1));
+  const entries = ranked ?? [];
+  const categories = Object.fromEntries(entries.map((e) => [e.id, e.category]));
   // Places Authority verified that OpenStreetMap doesn't have: stored from the list itself.
   const listed = Object.fromEntries(
-    gaas.filter((e) => !isOsmId(e.id)).map((e) => {
+    entries.filter((e) => !isOsmId(e.id)).map((e) => {
       const label = section.categories.find((c) => c.key === e.category)?.label ?? null;
       const record = { osmId: e.id, name: e.name, category: e.category, typeLabel: label, address: e.area ?? null, phone: null, website: null, openingHours: null, lat: null, lng: null };
       return [e.id, record];
@@ -113,7 +119,7 @@ export async function refreshCatalogueIfStale(section: SectionConfig, city: Brow
 
 /**
  * The public list for a section in a city: Authority picks only, read from the database
- * (in Gaas, only those on the Gaas list). The first visit adds the starter picks in the
+ * (in Gaas and Kapas, only those on their ranked list). The first visit adds the starter picks in the
  * background; `syncing` is true until then.
  */
 export async function listSection(section: SectionConfig, city: BrowseCity, filters: Filters) {
@@ -131,7 +137,7 @@ export async function listSection(section: SectionConfig, city: BrowseCity, filt
   return { origin, syncing, items: buildList({ places, hiddenIds, filters, origin }) };
 }
 
-/** A pick's detail page data, or null when hidden, not an Authority pick in this section, or (Gaas) not on the list. */
+/** A pick's detail page data, or null when hidden, not an Authority pick in this section, or (Gaas, Kapas) not on the list. */
 export async function placeDetail(osmId: string, section: SectionConfig, city: BrowseCity | null) {
   const rows = await db.place.findMany({ where: { osmId } });
   if (rows.some((r) => r.isHidden)) return null;

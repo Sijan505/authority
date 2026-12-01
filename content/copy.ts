@@ -545,7 +545,7 @@ export const copy = {
     tiles: [
       { key: "dining", section: "gaas", kicker: "Taste", title: "Gaas", body: "Highly rated cafés, bakeries, restaurants and fine dining, picked by Authority.", category: "Dining", deva: "गाँस" },
       { key: "stays", section: "baas", kicker: "Stay", title: "Baas", body: "The finest hotels and resorts, picked by Authority.", category: "Stays", deva: "बास" },
-      { key: "kapas", section: "kapas", kicker: "Clothes", title: "Kapas", body: "Designer labels and the best clothing stores, picked by Authority.", category: "Fashion and finds", deva: "कपास" },
+      { key: "kapas", section: "kapas", kicker: "Clothes", title: "Kapas", body: "Premium fashion, custom suits and unique finds, picked by Authority.", category: "Fashion and finds", deva: "कपास" },
       { key: "invitation", section: null, kicker: "Experiences", title: "The Invitation", body: "Curated experiences and private gatherings.", category: "Experiences", deva: "" },
       { key: "good-life", section: null, kicker: "Living", title: "The Good Life", body: "A more inspired way of living.", category: "Travel and itineraries", deva: "" },
     ],

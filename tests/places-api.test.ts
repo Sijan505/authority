@@ -18,7 +18,9 @@ vi.mock("@/config/curated", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/config/curated")>();
   const entry = (id: string, category = "cafe", more = {}) => ({ id, name: id, category, ...more });
   const gaasList = { Chitwan: ["n1", "n2", "n3", "n7"].map((id) => entry(id)), Pokhara: [entry("n9")], Kathmandu: [entry("n40", "fine-dining"), entry("a-kathmandu-hidden-gem", "restaurant", { name: "Hidden Gem", area: "Jhamsikhel" }), entry("w41", "bakery")] };
-  return { ...real, gaasList, onGaasList: (city: string, id: string) => (gaasList[city as keyof typeof gaasList] ?? []).some((e) => e.id === id) };
+  // A test Kapas list: Chitwan's n3, two Kathmandu stores (one Authority-listed), none in Pokhara.
+  const kapasList = { Chitwan: [entry("n3", "premium")], Pokhara: [], Kathmandu: [entry("w60", "suits"), entry("a-kathmandu-thrift-den", "unique", { name: "Thrift Den", area: "Jhamel" })] };
+  return { ...real, gaasList, kapasList, rankedLists: { gaas: gaasList, kapas: kapasList } };
 });
 vi.mock("@/lib/db", () => {
   const match = (r: Record<string, unknown>, where: Record<string, unknown> = {}) =>
@@ -167,7 +169,22 @@ describe("GET /api/places/[section]", () => {
     expect(await ids("gaas")).toEqual(["n40", "a-kathmandu-hidden-gem", "w41"]);
   });
 
-  it("says there are no picks yet where the starter list is empty (Chitwan Kapas)", async () => {
+  it("adds the Kapas list as picks in its order, with its categories, leaving out other stores", async () => {
+    state.viewer = viewerIn("Kathmandu");
+    state.rows = [pickRow("n61", 0, { section: "KAPAS", city: "Kathmandu" })]; // an older pick, not on the list
+    overpassReturns([element(60, { shop: "tailor" }, { type: "way" })]);
+    expect(await (await list("kapas")).json()).toMatchObject({ syncing: true, items: [] });
+    await state.later[0]();
+    const json = await (await list("kapas")).json();
+    expect(json.items.map((i: { placeId: string }) => i.placeId)).toEqual(["w60", "a-kathmandu-thrift-den"]);
+    expect(json.items[0]).toMatchObject({ category: "suits", type: "Custom suits", authorityPick: true });
+    expect(json.items[1]).toMatchObject({ name: "Thrift Den", category: "unique", type: "Unique and thrift", distanceKm: null });
+    expect(await ids("kapas", "?category=unique")).toEqual(["a-kathmandu-thrift-den"]);
+    expect((await detail("kapas", "n61")).status).toBe(404);
+  });
+
+  it("says there are no picks yet where the list is empty (Pokhara Kapas in this test)", async () => {
+    state.viewer = viewerIn("Pokhara");
     const json = await (await list("kapas")).json();
     expect(json).toMatchObject({ syncing: false, items: [] });
     expect(state.later).toHaveLength(0);

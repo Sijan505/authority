@@ -52,10 +52,12 @@ export const placeSections: SectionConfig[] = [
     db: "KAPAS",
     name: "Kapas",
     kicker: "Clothes",
-    description: "Designer labels and the best clothing stores, picked by Authority.",
+    description: "Premium fashion, custom suits and unique finds, picked by Authority.",
+    // Only stores on the Kapas list (config/curated.ts) are shown, with the list's category.
     categories: [
-      { key: "clothing", label: "Clothing store", osm: [["shop", "clothes"], ["shop", "boutique"], ["shop", "fashion"]] },
-      { key: "shoes-accessories", label: "Shoes and accessories", osm: [["shop", "shoes"], ["shop", "jewelry"], ["shop", "bag"]] },
+      { key: "premium", label: "Premium fashion", osm: [["shop", "clothes"], ["shop", "fashion"]] },
+      { key: "suits", label: "Custom suits", osm: [["shop", "tailor"], ["craft", "tailor"]] },
+      { key: "unique", label: "Unique and thrift", osm: [["shop", "boutique"], ["shop", "second_hand"]] },
     ],
   },
 ];

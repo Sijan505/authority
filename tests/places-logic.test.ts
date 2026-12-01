@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cityCentres, sectionByKey } from "@/config/places";
 import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
-import { gaasList, starterPicks } from "@/config/curated";
+import { type ListEntry, gaasList, kapasList, starterPicks } from "@/config/curated";
 import { elementsQuery, isOsmId, isPlaceId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
 import { element, stored } from "./fixtures";
 
@@ -137,16 +137,21 @@ describe("OpenStreetMap data", () => {
   });
 });
 
-describe("Gaas list", () => {
-  it("has valid OpenStreetMap IDs, Gaas categories and no repeats in each city", () => {
-    const gaasKeys = sectionByKey("gaas")!.categories.map((c) => c.key);
-    expect(gaasKeys).toEqual(["cafe", "bakery", "restaurant", "fine-dining"]);
-    for (const [city, entries] of Object.entries(gaasList)) {
-      expect(cityCentres[city as keyof typeof cityCentres]).toBeDefined();
+describe("Gaas and Kapas lists", () => {
+  const cases = [
+    { key: "gaas", list: gaasList as Record<string, ListEntry[]>, categories: ["cafe", "bakery", "restaurant", "fine-dining"] },
+    { key: "kapas", list: kapasList as Record<string, ListEntry[]>, categories: ["premium", "suits", "unique"] },
+  ];
+  it.each(cases)("$key has valid IDs, its section's categories and no repeats in each city", ({ key, list, categories }) => {
+    const keys = sectionByKey(key)!.categories.map((c) => c.key);
+    expect(keys).toEqual(categories);
+    expect(Object.keys(list).sort()).toEqual(Object.keys(cityCentres).sort());
+    for (const [city, entries] of Object.entries(list)) {
+      expect(entries.length).toBeGreaterThan(0);
       for (const e of entries) {
         expect(isPlaceId(e.id)).toBe(true);
         if (!isOsmId(e.id)) expect(String(e.id).startsWith(`a-${city.toLowerCase()}-`)).toBe(true);
-        expect(gaasKeys).toContain(e.category);
+        expect(keys).toContain(e.category);
       }
       expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);
     }
