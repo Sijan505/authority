@@ -24,7 +24,9 @@ export default async function AccountPage() {
   const [number, card] = await Promise.all([memberNumber(viewer), cardFor(viewer)]);
   const a = copy.app;
 
+  // App screens hide the website header, so this is the admins' way into Admin from the app.
   const links = [
+    { href: "/admin", label: copy.nav.admin, show: !!viewer?.isAdmin },
     { href: "/dashboard/membership", label: t.links.membership, show: !!viewer },
     { href: "/dashboard", label: t.links.field, show: !!viewer },
     { href: `mailto:${site.contactEmail}`, label: t.links.contact, show: true },
