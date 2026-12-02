@@ -10,9 +10,8 @@ import { getViewer } from "@/lib/access";
 
 const publicLinks = [
   { href: "/platform", label: copy.nav.platform },
-  { href: "/#divisions", label: copy.nav.divisions },
   { href: "/articles", label: copy.nav.articles },
-  { href: "/#membership", label: copy.nav.membership },
+  { href: "/membership", label: copy.nav.membership },
   { href: "/founder-circle", label: copy.nav.founderCircle },
   { href: "/about", label: copy.nav.about },
   { href: "/#faq", label: copy.nav.faq },
