@@ -171,12 +171,6 @@ export const copy = {
           a: "Anyone can read the previews. Membership is aimed at people working in or serious about Nepal's food, hospitality, fashion, design and creative fields, including students. You don't need to be wealthy or established.",
           flag: "To confirm: whether applications are reviewed.",
         },
-        { q: "What does it cost?", a: "Membership is NPR 1,000 a month or NPR 9,600 a year (20% off NPR 12,000).", flag: "" },
-        {
-          q: "How do I pay or cancel?",
-          a: "Payment runs through the existing payment setup: eSewa, Khalti or bank transfer.",
-          flag: "To confirm: cancellation and refund terms before they are published.",
-        },
         {
           q: "What happens to my data?",
           a: "You sign in with Google and tell us your field. See the",

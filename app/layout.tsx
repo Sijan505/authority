@@ -37,6 +37,7 @@ export const metadata: Metadata = {
   title: { default: copy.meta.title, template: "%s · Authority" },
   description: copy.meta.description,
   openGraph: { title: copy.meta.title, description: copy.meta.description, siteName: "Authority", type: "website" },
+  twitter: { card: "summary_large_image", title: copy.meta.title, description: copy.meta.description },
 };
 
 export const viewport: Viewport = { themeColor: "#fcfbf0" };
