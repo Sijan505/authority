@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { AppHeader } from "@/components/AppHeader";
@@ -11,9 +12,6 @@ import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, areConnected, blockedEitherWay } from "@/lib/social";
 
 export const metadata = { title: "Conversation" };
-
-const time = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" });
-const day = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kathmandu" });
 
 /** A private conversation with one connected member. Opening it marks their messages read. */
 export default async function ConversationPage({ params }: PageProps<"/app/messages/[id]">) {
@@ -42,6 +40,10 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
     take: 100,
   });
   const messages = recent.reverse();
+  const thread = layoutThread(messages.map((m) => ({ ...m, author: m.senderId })));
+  // "Seen" goes under your newest message they've read, as long as it's your latest message.
+  const lastMine = [...messages].reverse().find((m) => m.senderId === me);
+  const lastSeenId = lastMine?.readAt ? lastMine.id : null;
 
   // Reading the conversation clears its unread messages and its notification.
   await Promise.all([
@@ -69,25 +71,23 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
 
       <div className="mx-auto max-w-xl px-4 pt-4">
         <p className="mb-4 text-center text-xs text-mute">{t.privacy}</p>
-        <ol className="space-y-2">
-          {messages.map((m, i) => {
+        <ol>
+          {thread.map(({ m, divider, pos, endsRun }) => {
             const mine = m.senderId === me;
-            const newDay = i === 0 || day(messages[i - 1].createdAt) !== day(m.createdAt);
             return (
-              <li key={m.id}>
-                {newDay && <p className="my-4 text-center text-[0.6875rem] tracking-[0.18em] text-mute uppercase">{day(m.createdAt)}</p>}
-                <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <MessageMenu kind="dm" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} className="max-w-[80%]">
-                    <div className={`px-4 py-2.5 ${mine ? "bg-ink text-ivory" : "border border-line bg-paper/70"}`}>
-                      <p className="break-words whitespace-pre-line">{m.body}</p>
-                      <p className={`mt-1 text-right text-[0.625rem] ${mine ? "text-ivory/55" : "text-mute"}`}>
-                        {m.editedAt && `${t.edited} · `}
-                        {time(m.createdAt)}
-                        {mine && m.readAt && " · ✓✓"}
-                      </p>
-                    </div>
+              <li key={m.id} className={pos === "single" || pos === "first" ? "mt-3" : "mt-0.5"}>
+                {divider && <Divider at={m.createdAt} />}
+                <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
+                  {!mine && <span className="w-7 shrink-0">{endsRun && <Avatar name={person.name} image={photoUrl(person)} size={28} />}</span>}
+                  <MessageMenu kind="dm" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} className="max-w-[75%]">
+                    <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line`}>{m.body}</p>
                   </MessageMenu>
                 </div>
+                {endsRun && (
+                  <div className={mine ? "" : "pl-9"}>
+                    <RunTime at={m.createdAt} mine={mine} edited={!!m.editedAt} seen={mine && m.id === lastSeenId} editedLabel={t.edited} seenLabel={t.seen} />
+                  </div>
+                )}
               </li>
             );
           })}

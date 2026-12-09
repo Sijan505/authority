@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
+import { createPortal, useFormStatus } from "react-dom";
 import { connect, disconnect, editMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
@@ -103,9 +103,9 @@ export function MessageComposer({ to }: { to?: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="app-composer fixed inset-x-0 z-30 border-t border-line bg-ivory px-4 py-3">
+    <form ref={formRef} action={action} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
       {to && <input type="hidden" name="to" value={to} />}
-      <div className="mx-auto flex max-w-xl items-end gap-2">
+      <div className="ig-input mx-auto flex max-w-xl items-end gap-1 rounded-[24px] py-1 pr-1 pl-4">
         <label htmlFor="m-body" className="sr-only">
           {placeholder}
         </label>
@@ -122,19 +122,45 @@ export function MessageComposer({ to }: { to?: string }) {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="max-h-32 min-h-11 flex-1 resize-none border border-ink/25 bg-paper/60 px-3 py-2.5 text-base outline-none focus:border-ink"
+          className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
         />
-        <Submit className="btn min-h-11 px-5">{t.send}</Submit>
+        <Submit className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{t.send}</Submit>
       </div>
       <Error state={state} />
     </form>
   );
 }
 
+const TZ = "Asia/Kathmandu";
+const sentLabel = (iso: string) => {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+  return `${day} · ${time}`;
+};
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers and some in-app web views: copy through a hidden text box.
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.setAttribute("readonly", "");
+    box.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.appendChild(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  }
+}
+
 /**
- * Wraps a message bubble with Instagram-style actions. Long-press it (or right-click,
- * or the ⋯ button on a computer) for: Edit (your own, within MESSAGE_EDIT_MINUTES),
- * Unsend (your own, any time) and, for admins in the group, Remove.
+ * Wraps a message bubble with Instagram-style actions. Long-press it (or right-click, or the
+ * ⋯ button on a computer) for a sheet showing when it was sent, with Copy (any message), Edit
+ * (your own, within MESSAGE_EDIT_MINUTES), Unsend (your own) and, for admins in the group, Remove.
  */
 export function MessageMenu({
   kind,
@@ -142,6 +168,7 @@ export function MessageMenu({
   body,
   sentAt,
   mine,
+  canCopy = true,
   canRemove = false,
   className = "",
   children,
@@ -151,6 +178,7 @@ export function MessageMenu({
   body: string;
   sentAt: string;
   mine: boolean;
+  canCopy?: boolean;
   canRemove?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -158,29 +186,36 @@ export function MessageMenu({
   const [open, setOpen] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const ref = useRef<HTMLDivElement>(null);
   const press = useRef<number | null>(null);
 
-  // Close the menu on a tap elsewhere, or Escape.
+  // Escape closes the sheet; the page behind it doesn't scroll while it's open.
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", esc);
+      document.body.style.overflow = overflow;
     };
   }, [open]);
 
-  if (!mine && !canRemove) return <div className={className}>{children}</div>;
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+
+  if (!mine && !canRemove && !canCopy) return <div className={className}>{children}</div>;
 
   const openMenu = () => {
     setCanEdit(mine && Date.now() - Date.parse(sentAt) < MESSAGE_EDIT_MINUTES * 60_000);
     setError(null);
+    navigator.vibrate?.(10);
     setOpen(true);
   };
   const cancelPress = () => {
@@ -196,6 +231,11 @@ export function MessageMenu({
       } else setError(res.message ?? copy.errors.generic);
     });
 
+  const doCopy = async () => {
+    const ok = await copyText(body);
+    setOpen(false);
+    if (ok) setCopied(true);
+  };
   const unsend = () => {
     if (!window.confirm(t.unsendConfirm)) return;
     run(() => unsendMessage({ kind, messageId }));
@@ -220,7 +260,7 @@ export function MessageMenu({
           save(e.currentTarget);
         }}
       >
-        <label htmlFor={`edit-${messageId}`} className="mb-1 block text-[0.625rem] tracking-[0.14em] text-mute uppercase">
+        <label htmlFor={`edit-${messageId}`} className="mb-1 block px-3 text-[0.75rem] font-medium text-mute">
           {t.editing}
         </label>
         <textarea
@@ -238,13 +278,13 @@ export function MessageMenu({
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="w-full resize-none border border-ink/40 bg-paper/80 px-3 py-2 text-base outline-none focus:border-ink"
+          className="ig-input w-full resize-none rounded-[22px] px-4 py-2.5 text-base"
         />
-        <div className="mt-1.5 flex justify-end gap-2">
-          <button type="button" onClick={() => setEditing(false)} className="min-h-9 px-3 text-sm text-mute hover:text-ink">
+        <div className="mt-1.5 flex justify-end gap-1">
+          <button type="button" onClick={() => setEditing(false)} className="min-h-9 rounded-full px-4 text-sm text-mute hover:text-ink">
             {t.cancel}
           </button>
-          <button type="submit" disabled={pending} className="btn min-h-9 px-4 text-sm disabled:opacity-60">
+          <button type="submit" disabled={pending} className="ig-send min-h-9 rounded-full px-4 text-sm disabled:opacity-60">
             {t.save}
           </button>
         </div>
@@ -253,66 +293,110 @@ export function MessageMenu({
     );
   }
 
+  const item = "flex w-full items-center justify-between px-5 py-3.5 text-left text-[1rem] disabled:opacity-50";
+
   return (
     <div
-      ref={ref}
-      className={`group relative [-webkit-touch-callout:none] [@media(pointer:coarse)]:select-none ${className}`}
+      className={`group relative ${className}`}
       onContextMenu={(e) => {
         e.preventDefault();
         openMenu();
       }}
       onTouchStart={() => {
         cancelPress();
-        press.current = window.setTimeout(openMenu, 450);
+        press.current = window.setTimeout(openMenu, 420);
       }}
       onTouchEnd={cancelPress}
       onTouchMove={cancelPress}
     >
-      <div className={`transition-transform ${open ? "scale-[0.98]" : ""}`}>{children}</div>
+      <div className={`transition-transform duration-150 ${open ? "scale-[0.97]" : ""}`}>{children}</div>
       <button
         type="button"
         aria-label={t.moreActions}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        className={`absolute top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-mute opacity-0 group-hover:opacity-100 hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 ${
+        onClick={openMenu}
+        className={`absolute top-1/2 hidden h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-mute opacity-0 group-hover:opacity-100 hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 [@media(pointer:fine)]:grid ${
           mine ? "right-full mr-1" : "left-full ml-1"
         }`}
       >
         ⋯
       </button>
-      {open && (
-        <div role="menu" className={`absolute top-full z-30 mt-1 min-w-40 border border-line bg-ivory py-1 text-ink shadow-lg ${mine ? "right-0" : "left-0"}`}>
-          {canEdit && (
-            <button
-              type="button"
-              role="menuitem"
-              disabled={pending}
-              onClick={() => {
-                setOpen(false);
-                setEditing(true);
-              }}
-              className="block w-full px-4 py-2.5 text-left text-sm hover:bg-ink/5"
-            >
-              {t.edit}
-            </button>
-          )}
-          {mine && (
-            <button type="button" role="menuitem" disabled={pending} onClick={unsend} className="block w-full px-4 py-2.5 text-left text-sm text-error hover:bg-ink/5">
-              {t.unsend}
-            </button>
-          )}
-          {!mine && canRemove && (
-            <button type="button" role="menuitem" disabled={pending} onClick={remove} className="block w-full px-4 py-2.5 text-left text-sm text-error hover:bg-ink/5">
-              {copy.group.remove}
-            </button>
-          )}
-          {error && <p className="px-4 pb-2 text-xs text-error">{error}</p>}
-        </div>
-      )}
+
+      {open &&
+        createPortal(
+          <div className="ig-sheet-backdrop fixed inset-0 z-[70] flex flex-col justify-end" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+            <div role="dialog" aria-modal="true" aria-label={t.moreActions} className="ig-sheet mx-auto w-full max-w-md px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+              {/* The message itself, lifted above the actions. */}
+              <div className={`mb-3 flex ${mine ? "justify-end" : "justify-start"}`}>
+                <p className={`ig-bubble ${mine ? "ig-mine" : "ig-theirs"} ig-single max-w-[85%] break-words whitespace-pre-line shadow-lg`}>
+                  <span className="line-clamp-6">{body}</span>
+                </p>
+              </div>
+              <div className="overflow-hidden rounded-2xl bg-paper text-ink shadow-xl">
+                <p className="border-b border-line px-5 py-3 text-center text-[0.8125rem] text-mute">
+                  {t.sent} {sentLabel(sentAt)}
+                </p>
+                <div className="divide-y divide-line">
+                  {canCopy && (
+                    <button type="button" onClick={doCopy} className={item}>
+                      {t.copy} <CopyIcon />
+                    </button>
+                  )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        setOpen(false);
+                        setEditing(true);
+                      }}
+                      className={item}
+                    >
+                      {t.edit} <EditIcon />
+                    </button>
+                  )}
+                  {mine && (
+                    <button type="button" disabled={pending} onClick={unsend} className={`${item} text-error`}>
+                      {t.unsend} <TrashIcon />
+                    </button>
+                  )}
+                  {!mine && canRemove && (
+                    <button type="button" disabled={pending} onClick={remove} className={`${item} text-error`}>
+                      {copy.group.remove} <TrashIcon />
+                    </button>
+                  )}
+                </div>
+                {error && <p className="px-5 pb-3 text-sm text-error">{error}</p>}
+              </div>
+              <button type="button" onClick={() => setOpen(false)} className="mt-2 w-full rounded-2xl bg-paper py-3.5 text-[1rem] font-medium text-ink shadow-xl">
+                {t.cancel}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+      {copied &&
+        createPortal(
+          <div role="status" className="ig-toast fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[70] flex justify-center">
+            <span className="rounded-full bg-ink px-4 py-2 text-sm text-ivory shadow-lg">{t.copied}</span>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
+
+function SheetIcon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 opacity-80" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+const CopyIcon = () => <SheetIcon d="M9 9h10v11H9zM5 15V4h10" />;
+const EditIcon = () => <SheetIcon d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />;
+const TrashIcon = () => <SheetIcon d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />;
 
 /** Re-reads the screen every few seconds while it is visible, so new messages appear. */
 export function LiveRefresh({ every = 4000 }: { every?: number }) {

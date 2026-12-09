@@ -1248,3 +1248,101 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/*
+ * ---------- Messages: Instagram-style bubbles (components/chat.tsx, components/social.tsx) ----------
+ * Your messages: a purple-to-blue gradient fixed to the screen, so bubbles shift colour as
+ * they scroll. Theirs: soft grey. Corners tighten between messages of one run.
+ */
+.ig-bubble {
+  display: inline-block;
+  padding: 0.5rem 0.875rem;
+  border-radius: 22px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  max-width: 100%;
+}
+.ig-mine {
+  color: #fff;
+  background: linear-gradient(180deg, #a033ff 0%, #6c4dff 45%, #2f7bff 80%, #0095f6 100%) fixed;
+}
+.ig-theirs {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 7%, var(--color-ivory));
+}
+html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
+  background: #2a2926;
+}
+.ig-mine.ig-first {
+  border-bottom-right-radius: 6px;
+}
+.ig-mine.ig-middle {
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+.ig-mine.ig-last {
+  border-top-right-radius: 6px;
+}
+.ig-theirs.ig-first {
+  border-bottom-left-radius: 6px;
+}
+.ig-theirs.ig-middle {
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+.ig-theirs.ig-last {
+  border-top-left-radius: 6px;
+}
+/* The message box: a rounded pill with a blue Send. */
+.ig-input {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  outline: none;
+  &:focus-within {
+    border-color: color-mix(in srgb, var(--color-ink) 30%, var(--color-line));
+  }
+}
+.ig-send {
+  font-weight: 500;
+  color: #0095f6;
+  background: transparent;
+  cursor: pointer;
+  &:hover {
+    color: #1877f2;
+  }
+}
+html[data-app-theme="dark"]:has(.app-shell) .ig-send {
+  color: #4cb5f9;
+}
+/* Long-press sheet: a dimmed, blurred backdrop and a sheet that slides up. */
+.ig-sheet-backdrop {
+  background: rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: ig-fade 160ms ease-out;
+}
+.ig-sheet {
+  animation: ig-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ig-toast {
+  animation: ig-fade 160ms ease-out;
+}
+@keyframes ig-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ig-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ig-sheet,
+  .ig-sheet-backdrop,
+  .ig-toast {
+    animation: none;
+  }
+}
