@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { SignInButton } from "@/components/AuthButtons";
 import { LocationSync } from "@/components/LocationSync";
-import { OsmAttribution, PickBadge, PlacesNotice } from "@/components/places";
+import { OsmAttribution, PickBadge, PlacesNotice, sectionLook } from "@/components/places";
 import { browseCities, distanceOptions, sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -27,10 +27,29 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
   const t = copy.places;
   const viewer = await requireAppAccess();
 
+  const look = sectionLook(section.key);
+  const banner = (cityLine?: React.ReactNode) => (
+    <div className="world-card relative overflow-hidden rounded-2xl p-5" style={look.style}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[0.6875rem] font-medium tracking-[0.2em] uppercase opacity-80">{section.kicker}</p>
+          <h1 className="mt-1 font-serif text-[2.25rem] leading-none">{section.name}</h1>
+        </div>
+        {look.deva && (
+          <span lang="ne" className="font-deva text-[3.25rem] leading-none opacity-80" aria-hidden="true">
+            {look.deva}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 max-w-[30ch] text-[0.875rem] leading-snug opacity-85">{section.description}</p>
+      {cityLine}
+    </div>
+  );
   const header = (
-    <AppHeader label={section.kicker} title={section.name}>
-      <p className="mt-2 text-sm text-mute">{section.description}</p>
-    </AppHeader>
+    <>
+      <AppHeader label={section.kicker} />
+      <div className="mx-auto max-w-xl px-5 pt-5">{banner()}</div>
+    </>
   );
 
   if (!viewer || viewer.suspended) {
@@ -38,10 +57,10 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
       <main>
         {header}
         <div className="mx-auto max-w-xl px-5 pt-8 pb-12">
-          <div className="border border-gold/50 bg-paper/70 p-6">
-            <h2 className="font-serif text-[1.5rem] font-light">{t.signIn.heading}</h2>
+          <div className="ed-card p-6 text-center">
+            <h2 className="font-serif text-[1.5rem]">{t.signIn.heading}</h2>
             <p className="mt-2 text-mute">{t.signIn.body}</p>
-            <SignInButton label={t.signIn.cta} callbackUrl={`/app/places/${section.key}`} className="btn mt-5" />
+            <SignInButton label={t.signIn.cta} callbackUrl={`/app/places/${section.key}`} className="btn mt-5 w-full !rounded-full" />
           </div>
         </div>
       </main>
@@ -55,13 +74,13 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
     return (
       <main>
         {header}
-        <div className="mx-auto max-w-xl px-5 pt-8 pb-12">
-          <div className="border border-line bg-paper/70 p-6">
-            <h2 className="font-serif text-[1.5rem] leading-tight font-light">{t.pickCity.heading}</h2>
+        <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+          <div className="ed-card p-6">
+            <h2 className="font-serif text-[1.5rem] leading-tight">{t.pickCity.heading}</h2>
             <p className="mt-2 text-mute">{t.pickCity.body}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {browseCities.map((c) => (
-                <Link key={c} href={`${base}?city=${c}`} className="btn btn-sm">
+                <Link key={c} href={`${base}?city=${c}`} className="btn btn-sm !rounded-full">
                   {c}
                 </Link>
               ))}
@@ -86,70 +105,89 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
   }
   const detailHref = (id: string) => `${base}/${id}${canPick ? `?city=${city}` : ""}`;
 
+  // Filter links keep the other choices; tapping the active chip again clears it.
+  const href = (change: Record<string, string | null>) => {
+    const params = new URLSearchParams();
+    if (canPick) params.set("city", city);
+    const next = { category: filters.category, maxKm: filters.maxKm === null ? null : String(filters.maxKm), sort: filters.sort === "order" ? null : filters.sort, ...change };
+    for (const [k, v] of Object.entries(next)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return `${base}${qs ? `?${qs}` : ""}`;
+  };
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] transition-colors ${on ? "bg-ink text-ivory" : "bg-gold-pale text-ink hover:bg-line"}`;
+
   return (
     <main>
-      {header}
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-12">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.6875rem] font-semibold tracking-[0.22em] text-tika uppercase">{t.in(city)}</p>
-          {canPick && (
-            <Link href={base} className="link text-sm">
-              {t.changeCity}
-            </Link>
-          )}
-        </div>
-
-        <form method="get" action={base} className="mt-4 grid grid-cols-2 gap-3 border-y border-line py-4" aria-label={t.filters.heading}>
-          {canPick && <input type="hidden" name="city" value={city} />}
-          <label className="text-[0.75rem] text-mute">
-            {t.filters.category}
-            <select name="category" defaultValue={filters.category ?? ""} className="input mt-1 py-1.5 text-base">
-              <option value="">{t.filters.allCategories}</option>
-              {section.categories.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-[0.75rem] text-mute">
-            {t.filters.distance}
-            <select name="maxKm" defaultValue={filters.maxKm ?? ""} className="input mt-1 py-1.5 text-base">
-              <option value="">{t.filters.anyDistance}</option>
-              {distanceOptions.map((km) => (
-                <option key={km} value={km}>
-                  {t.filters.within(km)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="col-span-2 text-[0.75rem] text-mute">
-            {t.filters.sort}
-            <select name="sort" defaultValue={filters.sort} className="input mt-1 py-1.5 text-base">
-              <option value="order">{t.filters.sortOrder}</option>
-              <option value="distance">{t.filters.sortDistance}</option>
-            </select>
-          </label>
-          <div className="col-span-2 flex items-center gap-4">
-            <button type="submit" className="btn btn-sm">
-              {t.filters.apply}
-            </button>
-            {(filtered || filters.sort !== "order") && (
-              <Link href={self} className="link text-sm">
-                {t.filters.reset}
+      <AppHeader label={section.kicker} />
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+        {banner(
+          <div className="mt-4 flex items-center gap-2 text-[0.8125rem]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/80 px-3 py-1 font-medium text-ink backdrop-blur">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
+              </svg>
+              {city}
+            </span>
+            {canPick && (
+              <Link href={base} className="underline underline-offset-2 opacity-85 hover:opacity-100">
+                {t.change}
               </Link>
             )}
-          </div>
-        </form>
+          </div>,
+        )}
+
+        <nav aria-label={t.filters.category} className="swipe-rail -mx-5 mt-5 flex gap-2 overflow-x-auto px-5">
+          <Link href={href({ category: null })} aria-current={filters.category ? undefined : "page"} className={chip(!filters.category)}>
+            {t.filters.allCategories}
+          </Link>
+          {section.categories.map((c) => (
+            <Link key={c.key} href={href({ category: filters.category === c.key ? null : c.key })} aria-current={filters.category === c.key ? "page" : undefined} className={chip(filters.category === c.key)}>
+              {c.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label={t.filters.sort} className="inline-grid grid-cols-2 gap-1 rounded-full bg-gold-pale p-1">
+            {(["order", "distance"] as const).map((k) => (
+              <Link
+                key={k}
+                href={href({ sort: k === "order" ? null : k })}
+                aria-current={filters.sort === k ? "page" : undefined}
+                className={`rounded-full px-3 py-1 text-[0.8125rem] transition-colors ${filters.sort === k ? "bg-paper font-medium text-ink shadow-sm" : "text-mute hover:text-ink"}`}
+              >
+                {k === "order" ? t.filters.sortOrderShort : t.filters.sortDistanceShort}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label={t.filters.distance} className="swipe-rail flex gap-1.5 overflow-x-auto">
+            {distanceOptions.map((km) => (
+              <Link
+                key={km}
+                href={href({ maxKm: filters.maxKm === km ? null : String(km) })}
+                aria-current={filters.maxKm === km ? "page" : undefined}
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[0.75rem] transition-colors ${filters.maxKm === km ? "border-ink bg-ink text-ivory" : "border-line text-mute hover:text-ink"}`}
+              >
+                {t.filters.within(km)}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        {(filtered || filters.sort !== "order") && (
+          <Link href={self} className="mt-2 inline-block text-[0.8125rem] text-tika hover:underline">
+            {t.filters.reset}
+          </Link>
+        )}
 
         {result && !result.syncing && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[0.8125rem] text-mute">{result.origin.kind === "you" ? t.location.you : t.location.centre(city)}</p>
             <LocationSync hasLocation={result.origin.kind === "you"} labels={{ use: t.location.use, denied: t.location.denied, unavailable: t.location.unavailable }} />
           </div>
         )}
 
-        <div className="mt-6">
+        <div className="mt-5">
           {!result ? (
             <PlacesNotice heading={t.error.heading} body={t.error.body} action={{ href: self, label: t.error.retry }} />
           ) : result.syncing ? (
@@ -161,10 +199,10 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
             <PlacesNotice heading={t.empty.heading} body={filtered ? t.empty.filtered : t.empty.body(city)} />
           ) : (
             <>
-              <p className="mb-3 text-[0.75rem] tracking-[0.12em] text-mute uppercase">{t.count(result.items.length)}</p>
+              <p className="mb-3 px-1 font-medium">{t.count(result.items.length)}</p>
               <ul className="space-y-3">
-                {result.items.map((item) => (
-                  <PlaceRow key={item.placeId} item={item} href={detailHref(item.placeId)} />
+                {result.items.map((item, i) => (
+                  <PlaceRow key={item.placeId} item={item} rank={i + 1} href={detailHref(item.placeId)} look={look.style} />
                 ))}
               </ul>
             </>
@@ -176,22 +214,39 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
   );
 }
 
-function PlaceRow({ item, href }: { item: ListItem; href: string }) {
+function PlaceRow({ item, href, rank, look }: { item: ListItem; href: string; rank: number; look: React.CSSProperties }) {
   const t = copy.places;
   const distance = formatDistance(item.distanceKm, item.distanceFrom);
   return (
-    <li className={`border bg-paper/70 p-4 ${item.authorityPick ? "border-tika/60" : "border-line"}`}>
-      {item.authorityPick && <PickBadge label={t.pick} />}
-      <div className="mt-1 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="font-serif text-[1.25rem] leading-snug">{item.name}</h3>
-          <p className="text-[0.8125rem] text-mute">{[item.type, distance].filter(Boolean).join(" · ")}</p>
-        </div>
-        <Link href={href} className="btn btn-sm shrink-0" aria-label={`${t.open} ${item.name}`}>
-          {t.open}
-        </Link>
-      </div>
-      {item.authorityNote && <p className="mt-2 font-serif text-[0.9375rem] italic">{item.authorityNote}</p>}
+    <li>
+      <Link
+        href={href}
+        aria-label={`${t.open} ${item.name}`}
+        className={`ed-card ed-lift flex gap-3.5 p-3 ${item.authorityPick ? "!border-tika/50" : ""}`}
+      >
+        {/* Artwork in the section's colours, with the place's initial and its rank. */}
+        <span className="ed-art relative h-20 w-20 shrink-0 rounded-xl" style={look} aria-hidden="true">
+          <span className="ed-art-letter font-serif text-[2.5rem] italic">{item.name.charAt(0)}</span>
+          <span className="absolute top-1.5 left-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-paper/90 px-1 text-[0.6875rem] font-medium text-ink tabular-nums">{rank}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col justify-center">
+          {item.authorityPick && (
+            <span className="mb-1">
+              <PickBadge label={t.pick} />
+            </span>
+          )}
+          <span className="block truncate font-serif text-[1.1875rem] leading-snug">{item.name}</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-mute">
+            {item.type && <span className="truncate">{item.type}</span>}
+            {item.type && distance && <span aria-hidden="true">·</span>}
+            {distance && <span className="shrink-0">{distance}</span>}
+          </span>
+          {item.authorityNote && <span className="mt-1 line-clamp-2 font-serif text-[0.875rem] italic">{item.authorityNote}</span>}
+        </span>
+        <span className="self-center text-mute" aria-hidden="true">
+          ›
+        </span>
+      </Link>
     </li>
   );
 }

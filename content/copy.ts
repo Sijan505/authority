@@ -722,6 +722,7 @@ export const copy = {
       account: "Change my city in Account",
     },
     changeCity: "Browse another city",
+    change: "Change",
     filters: {
       heading: "Filter",
       category: "Category",
@@ -731,6 +732,8 @@ export const copy = {
       within: (km: number) => `Within ${km} km`,
       sort: "Sort by",
       sortOrder: "Authority's order",
+      sortOrderShort: "Recommended",
+      sortDistanceShort: "Nearest",
       sortDistance: "Nearest first",
       apply: "Apply",
       reset: "Reset",
@@ -766,6 +769,8 @@ export const copy = {
       website: "Website",
       noDetails: "No address, phone, hours or website is listed for this place on OpenStreetMap yet.",
       authorityNote: "Why we picked it",
+      call: "Call",
+      map: "Map",
     },
   },
   articles: {

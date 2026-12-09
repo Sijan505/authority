@@ -136,17 +136,17 @@ export default async function AppHome() {
       </AppHeader>
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
-        <nav aria-label={a.dashboard} className="swipe-rail -mx-5 mb-6 flex justify-between gap-3 overflow-x-auto px-5">
+        <nav aria-label={a.dashboard} className="mb-6 grid grid-cols-5 gap-1">
           {SHORTCUTS.map((sc) => (
-            <Link key={sc.key} href={sc.href} className="group flex w-16 shrink-0 flex-col items-center gap-1.5">
+            <Link key={sc.key} href={sc.href} className="group flex min-w-0 flex-col items-center gap-1.5">
               <span className="block rounded-full p-[2.5px] ig-ring">
-                <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-ivory bg-paper text-ink transition-colors group-hover:text-tika">
+                <span className="grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full border-2 border-ivory bg-paper text-ink transition-colors group-hover:text-tika">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d={sc.d} />
                   </svg>
                 </span>
               </span>
-              <span className="w-full truncate text-center text-[0.75rem]">{a.tabs[sc.key]}</span>
+              <span className="w-full truncate text-center text-[0.6875rem]">{a.tabs[sc.key]}</span>
             </Link>
           ))}
         </nav>

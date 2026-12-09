@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
-import { OsmAttribution, PickBadge } from "@/components/places";
+import { OsmAttribution, PickBadge, sectionLook } from "@/components/places";
 import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -27,7 +27,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/ap
         <AppHeader label={section.name} title={t.signIn.heading} />
         <div className="mx-auto max-w-xl px-5 pt-8 pb-12">
           <p className="text-mute">{t.signIn.body}</p>
-          <SignInButton label={t.signIn.cta} callbackUrl={`/app/places/${section.key}/${id}`} className="btn mt-5" />
+          <SignInButton label={t.signIn.cta} callbackUrl={`/app/places/${section.key}/${id}`} className="btn mt-5 w-full !rounded-full" />
         </div>
       </main>
     );
@@ -40,68 +40,111 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/ap
 
   const back = `/app/places/${section.key}${canPick && city ? `?city=${city}` : ""}`;
   const d = t.detail;
-  const hasDetails = place.address || place.phone || place.website || place.openingHours;
+  const look = sectionLook(section.key);
+  const site = place.website?.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+  const tel = place.phone ? `tel:${place.phone.replace(/[^\d+]/g, "")}` : null;
+
+  const actions = [
+    tel && { href: tel, label: d.call, external: false, d: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" },
+    place.website && { href: place.website, label: d.website, external: true, d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z" },
+    place.osmUrl && { href: place.osmUrl, label: d.map, external: true, d: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  ].filter(Boolean) as { href: string; label: string; external: boolean; d: string }[];
+
+  const rows = [
+    place.address && { label: d.address, value: place.address, d: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+    place.phone && { label: d.phone, value: place.phone, href: tel!, d: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" },
+    place.openingHours && { label: d.hours, value: place.openingHours, d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" },
+    place.website && { label: d.website, value: site!, href: place.website, external: true, d: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
+  ].filter(Boolean) as { label: string; value: string; href?: string; external?: boolean; d: string }[];
+
+  const Icon = ({ d: path, className = "h-5 w-5" }: { d: string; className?: string }) => (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
 
   return (
     <main>
-      <AppHeader label={section.name} title={place.name}>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {place.authorityPick && <PickBadge label={t.pick} />}
-          {place.type && <span className="text-sm text-mute">{place.type}</span>}
-        </div>
-      </AppHeader>
-
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-12">
-        <Link href={back} className="text-[0.75rem] font-semibold tracking-[0.18em] text-tika uppercase">
-          ← {section.name}
+      <AppHeader label={section.name} />
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+        <Link href={back} className="inline-flex items-center gap-1 text-[0.875rem] text-mute hover:text-ink">
+          <span aria-hidden="true">‹</span> {section.name}
         </Link>
 
+        {/* The place's banner, in its section's colours. */}
+        <div className="world-card relative mt-3 grid aspect-[16/10] place-items-center overflow-hidden rounded-2xl" style={look.style}>
+          <span className="font-serif text-[7rem] leading-none italic opacity-60" aria-hidden="true">
+            {place.name.charAt(0)}
+          </span>
+          {place.authorityPick && (
+            <span className="absolute top-3 left-3">
+              <PickBadge label={t.pick} />
+            </span>
+          )}
+          {look.deva && (
+            <span lang="ne" className="font-deva absolute right-4 bottom-3 text-[1.5rem] opacity-70" aria-hidden="true">
+              {look.deva}
+            </span>
+          )}
+        </div>
+
+        <h1 className="mt-5 font-serif text-[2rem] leading-tight">{place.name}</h1>
+        {place.type && <p className="mt-0.5 text-mute">{place.type}</p>}
+
+        {actions.length > 0 && (
+          <div className={`mt-5 grid gap-2 ${actions.length === 3 ? "grid-cols-3" : actions.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+            {actions.map((x, i) => (
+              <a
+                key={x.label}
+                href={x.href}
+                {...(x.external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[0.8125rem] font-medium transition-colors ${i === 0 ? "bg-tika text-paper hover:opacity-90" : "bg-gold-pale text-ink hover:bg-line"}`}
+              >
+                <Icon d={x.d} className="h-[18px] w-[18px]" />
+                {x.label}
+              </a>
+            ))}
+          </div>
+        )}
+
         {place.authorityNote && (
-          <section aria-labelledby="note-h" className="mt-6 border-l-2 border-tika pl-4">
-            <h2 id="note-h" className="text-[0.625rem] font-semibold tracking-[0.24em] text-tika uppercase">
+          <section aria-labelledby="note-h" className="ed-card ed-stat-feature mt-5 p-5">
+            <h2 id="note-h" className="ed-kicker text-tika">
               {d.authorityNote}
             </h2>
-            <p className="mt-1 font-serif text-[1.125rem] italic">{place.authorityNote}</p>
+            <p className="relative mt-2 pl-6 font-serif text-[1.125rem] leading-snug italic">
+              <span className="ed-quote" aria-hidden="true">
+                “
+              </span>
+              {place.authorityNote}
+            </p>
           </section>
         )}
 
-        {hasDetails ? (
-          <dl className="mt-6 grid grid-cols-[7.5rem_1fr] gap-y-3 border-y border-line py-5">
-            {place.address && (
-              <>
-                <dt className="text-sm text-mute">{d.address}</dt>
-                <dd>{place.address}</dd>
-              </>
-            )}
-            {place.phone && (
-              <>
-                <dt className="text-sm text-mute">{d.phone}</dt>
-                <dd>
-                  <a href={`tel:${place.phone.replace(/[^\d+]/g, "")}`} className="link">
-                    {place.phone}
-                  </a>
-                </dd>
-              </>
-            )}
-            {place.openingHours && (
-              <>
-                <dt className="text-sm text-mute">{d.hours}</dt>
-                <dd className="text-[0.9375rem]">{place.openingHours}</dd>
-              </>
-            )}
-            {place.website && (
-              <>
-                <dt className="text-sm text-mute">{d.website}</dt>
-                <dd className="break-all">
-                  <a href={place.website} target="_blank" rel="noopener noreferrer nofollow" className="link">
-                    {place.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
-                  </a>
-                </dd>
-              </>
-            )}
+        {rows.length ? (
+          <dl className="ed-card mt-5 divide-y divide-line">
+            {rows.map((r) => (
+              <div key={r.label} className="flex gap-3.5 px-4 py-3.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-pale text-tika">
+                  <Icon d={r.d} className="h-[18px] w-[18px]" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-[0.75rem] text-mute">{r.label}</dt>
+                  <dd className="mt-0.5 text-[0.9375rem] break-words">
+                    {r.href ? (
+                      <a href={r.href} {...(r.external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})} className="hover:text-tika">
+                        {r.value}
+                      </a>
+                    ) : (
+                      r.value
+                    )}
+                  </dd>
+                </div>
+              </div>
+            ))}
           </dl>
         ) : (
-          <p className="mt-6 border-y border-line py-5 text-mute">{d.noDetails}</p>
+          <p className="ed-card mt-5 p-5 text-center text-mute">{d.noDetails}</p>
         )}
         {/* Places Authority listed itself have no OpenStreetMap credit or link. */}
         {place.osmUrl && <OsmAttribution osmUrl={place.osmUrl} className="mt-3" />}
