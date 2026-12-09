@@ -791,12 +791,19 @@ html:has(.editorial) :is(h1, h2, h3),
 html:has(.app-shell) :is(h1, h2, h3) {
   font-weight: 400;
 }
-/* The brand name is set in the serif, in ink, rather than the gold gradient. */
-html:has(.editorial) .wordmark-gradient,
-html:has(.app-shell) .wordmark-gradient {
-  background: none;
-  color: var(--color-ink);
-  -webkit-text-fill-color: currentColor;
+/* The brand name keeps the website's brown-to-gold gradient (.wordmark-gradient). On the
+   charcoal theme it uses the gradient's light end, gold-pale to gold, so it stays readable. */
+html[data-app-theme="dark"]:has(.app-shell) .wordmark-gradient {
+  background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* The membership card stays light in both themes, so its wordmark keeps the full gradient. */
+html[data-app-theme="dark"]:has(.app-shell) :is(.member-card, .app-intro-card) .wordmark-gradient {
+  background: linear-gradient(90deg, #3b1a12 0%, #6b3a10 35%, #a06a18 65%, #c8962a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 /* Primary buttons carry the accent; outline and light buttons stay neutral. */
 html:has(.editorial) .btn:not(.btn-alt, .btn-light),
@@ -1292,7 +1299,13 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
   line-height: 1;
   letter-spacing: 0.3em;
   padding-left: 0.3em; /* balances the tracking after the last letter */
-  color: var(--color-ink);
+}
+/* Each letter takes its step of the website's wordmark gradient (components/AppIntro.tsx). */
+.ai-word span {
+  color: var(--ai-light);
+}
+html[data-app-theme="dark"]:has(.app-shell) .ai-word span {
+  color: var(--ai-dark);
 }
 .ai-word span {
   display: inline-block;

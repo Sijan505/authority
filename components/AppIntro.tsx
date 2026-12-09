@@ -2,6 +2,20 @@ import { LOGO_PATH } from "@/components/Decor";
 import { copy } from "@/content/copy";
 import type { CardData } from "@/lib/member-card";
 
+// The website's wordmark gradient (globals.css .wordmark-gradient), and its light end for dark mode.
+const LIGHT = ["#3b1a12", "#6b3a10", "#a06a18", "#c8962a"];
+const DARK = ["#efdfb2", "#c8962a"];
+
+/** The colour at position t (0–1) along a gradient of evenly spaced stops. */
+function along(stops: string[], t: number) {
+  const x = Math.min(0.9999, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.floor(x);
+  const f = x - i;
+  const hex = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const [a, b] = [hex(stops[i]), hex(stops[i + 1])];
+  return `#${a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, "0")).join("")}`;
+}
+
 // Plays once per app session: hidden before first paint if it already ran. A tap skips it.
 const skipIfSeen = `try{var k="authority-app-intro",el=document.getElementById("app-intro");if(sessionStorage.getItem(k)){el.hidden=true}else{sessionStorage.setItem(k,"1");el.addEventListener("pointerdown",function(){el.hidden=true})}}catch(e){}`;
 
@@ -29,7 +43,16 @@ export function AppIntro({ card }: { card: CardData | null }) {
           </div>
           <p className="ai-word font-serif">
             {word.split("").map((ch, i) => (
-              <span key={i} style={{ animationDelay: `${0.55 + i * 0.045}s` }}>
+              <span
+                key={i}
+                style={
+                  {
+                    animationDelay: `${0.55 + i * 0.045}s`,
+                    "--ai-light": along(LIGHT, i / Math.max(1, word.length - 1)),
+                    "--ai-dark": along(DARK, i / Math.max(1, word.length - 1)),
+                  } as React.CSSProperties
+                }
+              >
                 {ch}
               </span>
             ))}
