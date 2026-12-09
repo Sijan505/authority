@@ -4,7 +4,7 @@ import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
 import { MemberCard } from "@/components/MemberCard";
-import { CoverStory, EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
+import { CoverStory, EditorialArticleCard, FacultyPanel, StatCard } from "@/components/editorial";
 import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
@@ -161,17 +161,11 @@ export default async function AppHome() {
         </nav>
 
         <div className="mb-10">
-          <StatRow>
+          {/* Membership and days left live in Account. */}
+          <div className="grid grid-cols-2 gap-3">
             <StatCard label={ed.statNew} value={stats.newThisMonth} hint={ed.statNewHint(null)} href="/app/discover" />
             <StatCard label={ed.statOwn} value={stats.ownArticles} hint={ed.statOwnHint} href="/dashboard/articles" />
-            <StatCard
-              label={ed.statPlan}
-              value={member ? ed.planMember : viewer.isAdmin ? ed.planAdmin : ed.planContributor}
-              hint={member && viewer.daysLeft !== null ? ed.planDaysLeft(viewer.daysLeft) : undefined}
-              href="/app/account"
-              feature
-            />
-          </StatRow>
+          </div>
         </div>
 
         {!viewer && (

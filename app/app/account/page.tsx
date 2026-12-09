@@ -96,6 +96,29 @@ export default async function AccountPage() {
           </div>
         )}
 
+        {/* Membership status and days left (moved here from Home). */}
+        <Group id="membership" title={t.membership}>
+          <Link href="/dashboard/membership" className="ed-card ed-stat ed-stat-feature ed-lift flex items-center justify-between gap-4 p-5">
+            <span className="min-w-0">
+              <span className="ed-kicker block">{t.membership}</span>
+              <span className="mt-2 block font-serif text-[1.75rem] leading-none">{member ? a.tierMember : viewer.isAdmin ? copy.editorial.planAdmin : t.none}</span>
+              <span className="mt-2 block text-[0.875rem] text-mute">
+                {member && viewer.daysLeft !== null ? (
+                  <>
+                    <span className={viewer.showRenewal ? "font-medium text-tika" : "font-medium text-ink"}>{copy.editorial.planDaysLeft(viewer.daysLeft)}</span>
+                    {viewer.proExpiresAt && <> · {t.expires} {formatDate(viewer.proExpiresAt)}</>}
+                  </>
+                ) : (
+                  copy.editorial.planUpgrade
+                )}
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-tika px-3.5 py-1.5 text-[0.8125rem] font-medium text-paper">
+              {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : copy.app.join.cta}
+            </span>
+          </Link>
+        </Group>
+
         {card && (
           <Group id="card" title={a.card.heading}>
             <MemberCard card={card} />

@@ -659,6 +659,8 @@ export const copy = {
       citySave: "Save city",
       number: "Member number",
       showQr: "Show QR code to scan",
+      renew: "Renew",
+      manage: "Manage",
       details: "Your details",
       preferences: "Preferences",
       more: "More",
