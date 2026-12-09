@@ -1466,3 +1466,201 @@ html:has(.app-shell) .input {
   --color-paper: #1d1b18;
   color: #f7f2e8;
 }
+
+/* ---------- Admin: a clean, calm workspace (app/admin/layout.tsx wraps pages in .admin-shell) ----------
+   Styling only. Neutral stone surfaces, soft hairlines and one quiet slate-blue accent,
+   so tables and forms are easy to scan for long sessions. */
+html:has(.admin-shell) {
+  --color-ivory: #f6f6f3;
+  --color-paper: #ffffff;
+  --color-ink: #1f2328;
+  --color-brown: #1f2328;
+  --color-mute: #5d636b; /* 6.1:1 on white */
+  --color-line: #e4e4df;
+  --color-tika: #2f5d73; /* slate blue, 7:1 on white */
+  --color-gold-dark: #2f5d73;
+  --color-gold: #9fb7c3;
+  --color-gold-pale: #eef2f4;
+  --accent: #2f5d73;
+  --color-error: #b42318;
+}
+html:has(.admin-shell) body {
+  background: var(--color-ivory);
+}
+html:has(.admin-shell) .site-header {
+  background: var(--color-paper);
+}
+/* The brand name keeps the website's gradient. */
+html:has(.admin-shell) .wordmark-gradient {
+  background: linear-gradient(90deg, #3b1a12 0%, #6b3a10 35%, #a06a18 65%, #c8962a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Section bar under the site header. */
+.admin-bar {
+  background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  backdrop-filter: saturate(1.2) blur(8px);
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-nav {
+  scrollbar-width: none;
+}
+.admin-nav::-webkit-scrollbar {
+  display: none;
+}
+.admin-nav-badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.admin-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 8px;
+  color: var(--color-mute);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+.admin-nav-link:hover {
+  background: var(--color-gold-pale);
+  color: var(--color-ink);
+}
+.admin-nav-link[aria-current="page"] {
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-weight: 500;
+}
+
+/* Type: calm sans headings at working sizes. */
+.admin-shell :is(h1, h2, h3) {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.admin-shell h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.admin-shell {
+  font-size: 0.9375rem;
+}
+
+/* Surfaces. */
+.admin-shell .card {
+  border-color: var(--color-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+
+/* Tables: muted small-caps header, light rows, hover highlight. */
+.admin-shell .table-admin {
+  font-size: 0.875rem;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.admin-shell .table-admin th {
+  background: #fafaf8;
+  color: var(--color-mute);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.7rem 0.9rem;
+  white-space: nowrap;
+}
+.admin-shell .table-admin td {
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-shell .table-admin tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-shell .table-admin tbody tr:hover td {
+  background: #fafaf8;
+}
+
+/* Buttons. */
+.admin-shell .btn {
+  border-radius: 8px;
+  background: var(--color-tika);
+  border-color: var(--color-tika);
+  color: #fff;
+}
+.admin-shell .btn:hover {
+  background: #244a5c;
+  border-color: #244a5c;
+}
+.admin-shell .btn-alt {
+  background: var(--color-paper);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+.admin-shell .btn-alt:hover {
+  background: var(--color-gold-pale);
+  border-color: #cfd6da;
+  color: var(--color-ink);
+}
+.admin-shell .btn-ghost {
+  border-radius: 8px;
+  background: var(--color-paper);
+  font-size: 0.875rem;
+}
+.admin-shell .btn-ghost:hover {
+  background: var(--color-gold-pale);
+  border-color: #cfd6da;
+}
+
+/* Form fields. */
+.admin-shell .label {
+  font-size: 0.875rem;
+}
+.admin-shell .hint {
+  font-size: 0.8125rem;
+}
+.admin-shell .input {
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  border-color: #d9d9d3;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.admin-shell .input:hover {
+  border-color: #c4c4bd;
+}
+.admin-shell .input:focus {
+  outline: none;
+  border-color: var(--color-tika);
+  box-shadow: 0 0 0 3px rgb(47 93 115 / 0.18);
+}
+.admin-shell .input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+.admin-shell .chip-face {
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+.admin-shell .link {
+  color: var(--color-tika);
+  text-decoration-color: rgb(47 93 115 / 0.35);
+}
+.admin-shell .link:hover {
+  text-decoration-color: var(--color-tika);
+}
