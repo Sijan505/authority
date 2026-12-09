@@ -65,73 +65,95 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
   }
 
   const tabLink = (key: Tab) => `/app/members${key === "all" ? "" : `?tab=${key}`}`;
+  const fieldLink = (id: string) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (id) params.set("field", id);
+    const qs = params.toString();
+    return `/app/members${qs ? `?${qs}` : ""}`;
+  };
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] transition-colors ${on ? "bg-ink text-ivory" : "bg-gold-pale text-ink hover:bg-line"}`;
 
   return (
     <main>
       <AppHeader label={t.members} title={t.members}>
-        <p className="mt-2 text-sm text-mute">{t.membersIntro}</p>
-        <nav aria-label={t.members} className="mt-5 flex gap-2">
+        <p className="mt-2 text-[0.875rem] text-mute">{t.membersIntro}</p>
+      </AppHeader>
+
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
+        {/* All / Requests / Connected as a sliding pill control. */}
+        <nav aria-label={t.members} className="grid grid-cols-3 gap-1 rounded-full bg-gold-pale p-1">
           {(["all", "requests", "connected"] as Tab[]).map((key) => (
             <Link
               key={key}
               href={tabLink(key)}
               aria-current={tab === key ? "page" : undefined}
-              className={`relative border px-3.5 py-1.5 text-[0.75rem] tracking-[0.12em] uppercase ${tab === key ? "border-ink bg-ink text-ivory" : "border-ink/25 text-mute hover:border-ink"}`}
+              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full text-sm transition-colors ${tab === key ? "bg-paper font-medium text-ink shadow-sm" : "text-mute hover:text-ink"}`}
             >
               {t.tabs[key]}
-              {key === "requests" && pendingIn > 0 && <span className="ml-1.5 font-semibold">{pendingIn}</span>}
+              {key === "requests" && pendingIn > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.6875rem] font-medium">{pendingIn}</span>
+              )}
             </Link>
           ))}
         </nav>
-      </AppHeader>
 
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
         {tab === "all" && (
-          <form className="mb-6 flex gap-2" role="search">
-            <label htmlFor="m-q" className="sr-only">
-              {t.search}
-            </label>
-            <input id="m-q" name="q" defaultValue={q} placeholder={t.search} className="min-h-11 min-w-0 flex-1 border border-ink/25 bg-paper/60 px-3 outline-none focus:border-ink" />
-            <label htmlFor="m-field" className="sr-only">
-              {t.allFields}
-            </label>
-            <select id="m-field" name="field" defaultValue={field} className="min-h-11 max-w-[9rem] border border-ink/25 bg-paper/60 px-2 text-sm">
-              <option value="">{t.allFields}</option>
+          <>
+            <form className="ig-input mt-4 flex items-center gap-2 rounded-full pr-1.5 pl-4" role="search">
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-mute" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5" />
+              </svg>
+              <label htmlFor="m-q" className="sr-only">
+                {t.search}
+              </label>
+              <input id="m-q" name="q" type="search" defaultValue={q} placeholder={t.search} className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-mute" />
+              {field && <input type="hidden" name="field" value={field} />}
+              <button type="submit" className="ig-send min-h-9 rounded-full px-3 text-sm">
+                {copy.articles.searchButton}
+              </button>
+            </form>
+            <nav aria-label={t.allFields} className="swipe-rail -mx-5 mt-3 flex gap-2 overflow-x-auto px-5">
+              <Link href={fieldLink("")} aria-current={field ? undefined : "page"} className={chip(!field)}>
+                {t.allFields}
+              </Link>
               {fields.map((f) => (
-                <option key={f.id} value={f.id}>
+                <Link key={f.id} href={fieldLink(f.id)} aria-current={field === f.id ? "page" : undefined} className={chip(field === f.id)}>
                   {f.name}
-                </option>
+                </Link>
               ))}
-            </select>
-            <button type="submit" className="btn btn-sm min-h-11">
-              {copy.articles.searchButton}
-            </button>
-          </form>
+            </nav>
+          </>
         )}
 
         {people.length === 0 ? (
-          <p className="text-mute">{tab === "all" ? t.noMembers : tab === "requests" ? t.noRequests : t.noConnections}</p>
+          <p className="ed-card mt-6 p-6 text-center text-mute">{tab === "all" ? t.noMembers : tab === "requests" ? t.noRequests : t.noConnections}</p>
         ) : (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="mt-5 grid grid-cols-2 gap-3">
             {people.map((p) => {
               const c = byOther.get(p.id) ?? null;
               const relation = relationOf(me, c);
               return (
-                <li key={p.id} className="flex items-center gap-3 py-4">
-                  <Link href={`/app/members/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                    <Avatar name={p.name} image={photoUrl(p)} size={48} />
-                    <span className="min-w-0">
-                      <span className="block truncate font-serif text-[1.125rem]">{p.name}</span>
-                      <span className="block truncate text-sm text-mute">{p.city}</span>
+                <li key={p.id} className="ed-card flex flex-col items-center p-4 text-center">
+                  <Link href={`/app/members/${p.id}`} className="flex w-full flex-col items-center">
+                    <span className={`block rounded-full p-[2.5px] ${relation === "received" ? "ig-ring" : "bg-line"}`}>
+                      <span className="block rounded-full bg-paper p-[2.5px]">
+                        <Avatar name={p.name} image={photoUrl(p)} size={76} />
+                      </span>
                     </span>
+                    <span className="mt-3 block w-full truncate font-medium">{p.name}</span>
+                    <span className="block h-5 w-full truncate text-[0.8125rem] text-mute">{p.city}</span>
                   </Link>
-                  {relation === "connected" ? (
-                    <Link href={`/app/messages/${p.id}`} className="btn btn-sm btn-alt">
-                      {t.message}
-                    </Link>
-                  ) : (
-                    <ConnectButton userId={p.id} relation={relation} connectionId={c?.id} />
-                  )}
+                  <div className="mt-3 w-full">
+                    {relation === "connected" ? (
+                      <Link href={`/app/messages/${p.id}`} className="btn btn-sm btn-alt w-full !rounded-lg">
+                        {t.message}
+                      </Link>
+                    ) : (
+                      <ConnectButton userId={p.id} relation={relation} connectionId={c?.id} full />
+                    )}
+                  </div>
                 </li>
               );
             })}

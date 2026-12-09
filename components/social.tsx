@@ -25,31 +25,34 @@ function Error({ state }: { state: ActionState }) {
   return !state.ok && state.message ? <p className="mt-1 text-sm text-error">{state.message}</p> : null;
 }
 
-/** Connect / Requested / Accept + Decline, depending on how the viewer relates to this member. */
+/** Connect / Requested / Accept + Decline, depending on how the viewer relates to this member. `full`: full-width buttons for profile cards. */
 export function ConnectButton({
   userId,
   relation,
   connectionId,
   size = "sm",
+  full = false,
 }: {
   userId: string;
   relation: "none" | "sent" | "received" | "connected";
   connectionId?: string;
   size?: "sm" | "lg";
+  full?: boolean;
 }) {
   const [cState, connectAction] = useActionState(connect, initial);
   const [rState, respondAction] = useActionState(respond, initial);
   const [dState, disconnectAction] = useActionState(disconnect, initial);
-  const btn = size === "lg" ? "btn" : "btn btn-sm";
+  const btn = `${size === "lg" ? "btn" : "btn btn-sm"} !rounded-lg ${full ? "w-full" : ""}`;
+  const form = full ? "w-full" : "";
 
   if (relation === "received" && connectionId) {
     return (
-      <form action={respondAction} className="flex flex-wrap gap-2">
+      <form action={respondAction} className={`flex gap-2 ${full ? "w-full" : "flex-wrap"}`}>
         <input type="hidden" name="connectionId" value={connectionId} />
-        <Submit className={btn} name="decision" value="accept">
+        <Submit className={`${btn} ${full ? "flex-1 !px-2" : ""}`} name="decision" value="accept">
           {t.accept}
         </Submit>
-        <Submit className={`${btn} btn-alt`} name="decision" value="decline">
+        <Submit className={`${btn} btn-alt ${full ? "flex-1 !px-2" : ""}`} name="decision" value="decline">
           {t.decline}
         </Submit>
         <Error state={rState} />
@@ -58,7 +61,7 @@ export function ConnectButton({
   }
   if (relation === "sent") {
     return (
-      <form action={disconnectAction}>
+      <form action={disconnectAction} className={form}>
         <input type="hidden" name="userId" value={userId} />
         <Submit className={`${btn} btn-alt`}>{t.requested}</Submit>
         <Error state={dState} />
@@ -67,7 +70,7 @@ export function ConnectButton({
   }
   if (relation === "connected") return null;
   return (
-    <form action={connectAction}>
+    <form action={connectAction} className={form}>
       <input type="hidden" name="userId" value={userId} />
       <Submit className={btn}>{t.connect}</Submit>
       <Error state={cState} />

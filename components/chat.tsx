@@ -66,3 +66,14 @@ export function RunTime({ at, mine, edited, seen, editedLabel, seenLabel }: { at
     </p>
   );
 }
+
+/** Instagram-style short age: "now", "5m", "2h", "3d", "2w", then the date. */
+export function chatAgo(d: Date, now = new Date()) {
+  const s = Math.max(0, (now.getTime() - d.getTime()) / 1000);
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)}d`;
+  if (s < 5 * 7 * 86_400) return `${Math.floor(s / (7 * 86_400))}w`;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: TZ });
+}
