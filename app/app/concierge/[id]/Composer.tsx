@@ -9,7 +9,7 @@ import type { ActionState } from "@/lib/validation";
 function Send() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className="btn min-h-11 px-5 disabled:opacity-60">
+    <button type="submit" disabled={pending} className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem] disabled:opacity-60">
       {copy.social.send}
     </button>
   );
@@ -25,9 +25,9 @@ export function ConciergeComposer({ requestId }: { requestId: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="app-composer fixed inset-x-0 z-30 border-t border-line bg-ivory px-4 py-3">
+    <form ref={formRef} action={action} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
       <input type="hidden" name="requestId" value={requestId} />
-      <div className="mx-auto flex max-w-xl items-end gap-2">
+      <div className="ig-input mx-auto flex max-w-xl items-end gap-1 rounded-[24px] py-1 pr-1 pl-4">
         <label htmlFor="c-reply" className="sr-only">
           {copy.app.concierge.replyLabel}
         </label>
@@ -44,7 +44,7 @@ export function ConciergeComposer({ requestId }: { requestId: string }) {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="max-h-32 min-h-11 flex-1 resize-none border border-ink/25 bg-paper/60 px-3 py-2.5 text-base outline-none focus:border-ink"
+          className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
         />
         <Send />
       </div>

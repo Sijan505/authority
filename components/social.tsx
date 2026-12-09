@@ -170,16 +170,19 @@ export function MessageMenu({
   mine,
   canCopy = true,
   canRemove = false,
+  readOnly = false,
   className = "",
   children,
 }: {
-  kind: "dm" | "group";
+  kind: "dm" | "group" | "concierge";
   messageId: string;
   body: string;
   sentAt: string;
   mine: boolean;
   canCopy?: boolean;
   canRemove?: boolean;
+  /** Copy only, no Edit / Unsend / Remove (Request Desk threads). `mine` then only sets the side. */
+  readOnly?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -213,7 +216,7 @@ export function MessageMenu({
   if (!mine && !canRemove && !canCopy) return <div className={className}>{children}</div>;
 
   const openMenu = () => {
-    setCanEdit(mine && Date.now() - Date.parse(sentAt) < MESSAGE_EDIT_MINUTES * 60_000);
+    setCanEdit(!readOnly && mine && Date.now() - Date.parse(sentAt) < MESSAGE_EDIT_MINUTES * 60_000);
     setError(null);
     navigator.vibrate?.(10);
     setOpen(true);
@@ -238,6 +241,7 @@ export function MessageMenu({
   };
   const unsend = () => {
     if (!window.confirm(t.unsendConfirm)) return;
+    if (kind === "concierge") return;
     run(() => unsendMessage({ kind, messageId }));
   };
   const remove = () => {
@@ -248,6 +252,7 @@ export function MessageMenu({
   };
   const save = (form: HTMLFormElement) => {
     const next = String(new FormData(form).get("body") ?? "").trim();
+    if (kind === "concierge") return;
     run(() => editMessage({ kind, messageId, body: next }), () => setEditing(false));
   };
 
@@ -356,12 +361,12 @@ export function MessageMenu({
                       {t.edit} <EditIcon />
                     </button>
                   )}
-                  {mine && (
+                  {mine && !readOnly && (
                     <button type="button" disabled={pending} onClick={unsend} className={`${item} text-error`}>
                       {t.unsend} <TrashIcon />
                     </button>
                   )}
-                  {!mine && canRemove && (
+                  {!mine && canRemove && !readOnly && (
                     <button type="button" disabled={pending} onClick={remove} className={`${item} text-error`}>
                       {copy.group.remove} <TrashIcon />
                     </button>
