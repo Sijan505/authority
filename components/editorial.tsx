@@ -157,6 +157,31 @@ export function EditorialArticleCard({ article, compact = false }: { article: Ed
   );
 }
 
+/** A picture tile for the Discover grid: tall field artwork, then the title, author and read time. */
+export function ExploreTile({ article }: { article: EditorialArticle }) {
+  return (
+    <article className="ed-card ed-lift group flex h-full flex-col overflow-hidden">
+      <Link href={`/articles/${article.slug}`} className="flex h-full flex-col" aria-label={article.title}>
+        <div className="relative">
+          <FieldArt slug={article.field.slug} name={article.field.name} className="aspect-[4/5]" />
+          <span className="absolute top-2.5 left-2.5">
+            <FieldTag slug={article.field.slug} name={article.field.name} />
+          </span>
+          <span className="absolute right-2.5 bottom-2.5 rounded-full bg-paper/85 px-2 py-0.5 text-[0.6875rem] text-ink tabular-nums backdrop-blur">
+            {t.readTime(article.minutes)}
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col p-3">
+          <h3 className="line-clamp-3 font-serif text-[1.0625rem] leading-snug group-hover:text-tika">{article.title}</h3>
+          <p className="mt-auto truncate pt-2 text-[0.75rem] text-mute">
+            {t.by} <span className="font-medium text-ink">{article.authorName}</span>
+          </p>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
 /** Faculty comments: the list for members, a locked prompt to upgrade for everyone else. */
 export function FacultyPanel({ comments, locked, upgradeHref = "/dashboard/membership" }: { comments: FacultyComment[]; locked: boolean; upgradeHref?: string }) {
   return (

@@ -16,10 +16,13 @@ export function readMinutes(body: string) {
 
 export type EditorialArticle = Awaited<ReturnType<typeof latestArticles>>[number];
 
-/** Latest published articles, optionally in one field, each with its read time. */
-export async function latestArticles({ fieldId, take }: { fieldId?: string; take: number }) {
+/** Latest published articles, optionally in one field or matching a search, each with its read time. */
+export async function latestArticles({ fieldId, take, q }: { fieldId?: string; take: number; q?: string }) {
+  const search = q
+    ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { excerpt: { contains: q, mode: "insensitive" as const } }, { authorName: { contains: q, mode: "insensitive" as const } }] }
+    : {};
   const rows = await db.article.findMany({
-    where: { ...publishedWhere(), ...(fieldId ? { fieldId } : {}) },
+    where: { ...publishedWhere(), ...(fieldId ? { fieldId } : {}), ...search },
     orderBy: { publishedAt: "desc" },
     take,
     select: { ...articleSummarySelect, body: true },

@@ -633,8 +633,14 @@ export const copy = {
     },
     discover: {
       heading: "Discover",
-      intro: "The latest from Authority. Members read the full piece for their own field.",
+      title: "Stories from every field",
+      intro: "The latest from Authority's writers, from every field.",
       empty: "No articles yet.",
+      search: "Search articles or writers",
+      results: (n: number, q: string) => `${n} result${n === 1 ? "" : "s"} for “${q}”.`,
+      clear: "Clear",
+      noResults: "Nothing matches that search.",
+      more: "More stories",
     },
     forum: { lockedHeading: "The forum is for members", lockedBody: "Share your point of view with members in your field once you join." },
     account: {
