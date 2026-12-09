@@ -634,25 +634,22 @@ html:has(.intro-wrap:not([hidden])) .hero-letter {
  * keep the approved values. The darker browns are shades of --color-brown, not new colours.
  */
 :root {
-  --brand-ivory: var(--color-ivory);
-  --brand-paper: var(--color-paper);
-  --brand-brown: var(--color-brown);
-  --brand-gold: var(--color-gold);
-  --brand-gold-pale: var(--color-gold-pale);
-  --brand-brown-raised: color-mix(in srgb, var(--color-brown) 90%, var(--color-gold));
-  --brand-brown-deep: color-mix(in srgb, var(--color-brown) 75%, black);
-  --brand-brown-deeper: color-mix(in srgb, var(--color-brown) 62%, black);
-  --brand-brown-darkest: color-mix(in srgb, var(--color-brown) 44%, black);
+  /* Fixed values, not var(--color-*): the editorial theme and dark mode redefine those tokens,
+     and the membership card and its QR must stay light (and scannable) in every theme. */
+  --brand-ivory: #fcfbf0;
+  --brand-paper: #fffef8;
+  --brand-brown: #3b1a12;
+  --brand-gold: #c8962a;
+  --brand-gold-pale: #efdfb2;
+  --brand-brown-raised: color-mix(in srgb, #3b1a12 90%, #c8962a);
+  --brand-brown-deep: color-mix(in srgb, #3b1a12 75%, black);
+  --brand-brown-deeper: color-mix(in srgb, #3b1a12 62%, black);
+  --brand-brown-darkest: color-mix(in srgb, #3b1a12 44%, black);
   /* The membership card's light surface, the same in both app themes. */
-  --card-surface: linear-gradient(
-    150deg,
-    var(--color-paper) 0%,
-    var(--color-ivory) 45%,
-    color-mix(in srgb, var(--color-gold-pale) 50%, var(--color-ivory)) 100%
-  );
+  --card-surface: linear-gradient(150deg, #ffffff 0%, #f6f4ef 45%, #ece7df 100%);
   --card-inset:
-    inset 0 0 0 4px color-mix(in srgb, var(--color-ivory) 90%, transparent),
-    inset 0 0 0 5px color-mix(in srgb, var(--color-gold) 25%, transparent);
+    inset 0 0 0 4px rgb(255 255 255 / 0.9),
+    inset 0 0 0 5px rgb(158 42 43 / 0.18);
 }
 /* App screens use their own header and the bottom tab bar, not the website's chrome. */
 html:has(.app-shell) .site-header,
@@ -904,6 +901,7 @@ html[data-app-theme="dark"]:has(.app-shell) {
   --accent: #e57a72;
   --tint: #2b2925;
   --ed-accent-strong: #f0958e;
+  --color-error: #f28b82;
   color-scheme: dark;
 }
 html:has(.editorial) body,
@@ -1195,4 +1193,33 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-art {
 }
 html[data-app-theme="dark"]:has(.app-shell) .ed-card {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+}
+
+/* The membership card (and the intro's copy of it) is a light card in both themes: its
+   text, rules and QR keep the light editorial colours even on the charcoal app. */
+.member-card,
+.app-intro-card {
+  --color-ivory: #f6f4ef;
+  --color-paper: #ffffff;
+  --color-ink: #1d1b18;
+  --color-brown: #1d1b18;
+  --color-mute: #635e57;
+  --color-line: #e3dfd6;
+  --color-tika: #9e2a2b;
+  --color-gold: #9e2a2b;
+  --color-gold-pale: #ece7df;
+  color: #1d1b18;
+}
+.member-card .card-rule,
+.app-intro-rule {
+  background: linear-gradient(90deg, #9e2a2b, rgb(158 42 43 / 0.12));
+}
+html:has(.app-shell) .member-card,
+html:has(.app-shell) .app-intro-card {
+  border-color: rgb(158 42 43 / 0.28);
+}
+html[data-app-theme="dark"]:has(.app-shell) .member-card {
+  box-shadow:
+    0 24px 50px -24px rgb(0 0 0 / 0.8),
+    var(--card-inset);
 }
