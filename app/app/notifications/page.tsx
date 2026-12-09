@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
+import { chatAgo } from "@/components/chat";
 import { Star } from "@/components/Decor";
 import { SignInButton } from "@/components/AuthButtons";
 import { PushToggle } from "@/components/PushToggle";
@@ -11,19 +12,49 @@ import { photoUrl } from "@/lib/photo";
 
 export const metadata = { title: "Notifications" };
 
-const isToday = (d: Date) => {
-  const fmt = (x: Date) => x.toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu" });
-  return fmt(d) === fmt(new Date());
+const dayKey = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: "Asia/Kathmandu" });
+const WEEK_MS = 7 * 86_400_000;
+
+// A small badge on each photo says what kind of notice it is.
+const BADGE: Record<string, { cls: string; d: string }> = {
+  message: { cls: "ig-mine", d: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" },
+  "connect.request": { cls: "bg-tika", d: "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" },
+  "connect.accepted": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
+  "concierge.reply": { cls: "bg-ink", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
+  "concierge.member_reply": { cls: "bg-ink", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
 };
 
-const ago = (d: Date) => {
-  const mins = Math.round((Date.now() - d.getTime()) / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kathmandu" });
-};
+function Badge({ type }: { type: string }) {
+  const b = BADGE[type];
+  if (!b) return null;
+  return (
+    <span className={`absolute -right-0.5 -bottom-0.5 grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-ivory text-white ${b.cls}`} aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={b.d} />
+      </svg>
+    </span>
+  );
+}
+
+/** The notice with the person's name in bold, Instagram-style. */
+function NoticeText({ name, type, text }: { name: string | null | undefined; type: string; text: string }) {
+  if (name && type === "message") {
+    return (
+      <>
+        <span className="font-medium">{name}</span> {text.charAt(0).toLowerCase() + text.slice(1)}
+      </>
+    );
+  }
+  if (name && text.startsWith(name)) {
+    return (
+      <>
+        <span className="font-medium">{name}</span>
+        {text.slice(name.length)}
+      </>
+    );
+  }
+  return <>{text}</>;
+}
 
 /** Recent notifications, newest first. Opening the screen marks them read. */
 export default async function NotificationsPage() {
@@ -48,53 +79,66 @@ export default async function NotificationsPage() {
   });
   await db.notification.updateMany({ where: { userId: viewer.user.id, readAt: null }, data: { readAt: new Date() } });
 
+  // Unread first ("New"), then today, this week and earlier.
+  const now = new Date();
+  const groups = [
+    { label: t.newLabel, list: items.filter((n) => !n.readAt) },
+    { label: t.today, list: items.filter((n) => n.readAt && dayKey(n.createdAt) === dayKey(now)) },
+    { label: t.thisWeek, list: items.filter((n) => n.readAt && dayKey(n.createdAt) !== dayKey(now) && now.getTime() - n.createdAt.getTime() < WEEK_MS) },
+    { label: t.earlier, list: items.filter((n) => n.readAt && now.getTime() - n.createdAt.getTime() >= WEEK_MS) },
+  ].filter((g) => g.list.length > 0);
+
   return (
     <main>
       <AppHeader label={t.notifications} title={t.notifications} />
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
         {items.length === 0 ? (
-          <div className="border border-line bg-paper/60 px-6 py-10 text-center">
-            <p className="font-serif text-[1.25rem] font-light">{t.noNotifications}</p>
+          <div className="ed-card px-6 py-12 text-center">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border-2 border-ink/80">
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+              </svg>
+            </span>
+            <p className="mt-4 font-serif text-[1.375rem]">{t.noNotifications}</p>
+            <p className="mt-1 text-[0.875rem] text-mute">{t.noNotificationsHint}</p>
           </div>
         ) : (
-          [
-            { label: t.today, list: items.filter((n) => isToday(n.createdAt)) },
-            { label: t.earlier, list: items.filter((n) => !isToday(n.createdAt)) },
-          ]
-            .filter((g) => g.list.length > 0)
-            .map((g) => (
-              <section key={g.label} className="mb-8">
-                <h2 className="mb-2 text-[0.6875rem] font-semibold tracking-[0.24em] text-mute uppercase">{g.label}</h2>
-                <ul className="overflow-hidden border border-line bg-paper/40">
-                  {g.list.map((n) => (
-                    <li key={n.id} className="border-b border-line last:border-b-0">
-                      <Link href={n.link} className={`flex items-start gap-3 px-4 py-4 transition-colors hover:bg-gold-pale/40 ${n.readAt ? "" : "bg-gold-pale/30"}`}>
-                        {n.actor ? (
-                          <Avatar name={n.actor.name} image={photoUrl(n.actor)} size={44} />
-                        ) : (
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gold/50 bg-ivory">
-                            <Star className="h-5 w-5 text-tika" />
-                          </span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className="text-[0.625rem] font-semibold tracking-[0.18em] text-tika uppercase">{t.noticeLabel[n.type] ?? "Authority"}</span>
-                            <span className="shrink-0 text-xs text-mute">{ago(n.createdAt)}</span>
-                          </span>
-                          <span className={`mt-1 block leading-snug ${n.readAt ? "text-ink/80" : "font-medium text-ink"}`}>
-                            {n.actor?.name && n.type === "message" ? <>{n.actor.name} · </> : null}
-                            {n.text}
-                          </span>
+          groups.map((g) => (
+            <section key={g.label} className="mb-6">
+              <h2 className="mb-1 px-1 font-medium">{g.label}</h2>
+              <ul>
+                {g.list.map((n) => {
+                  const action = n.type === "message" ? t.reply : n.type === "connect.request" ? t.view : t.openShort;
+                  return (
+                    <li key={n.id}>
+                      <Link href={n.link} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-gold-pale/50">
+                        <span className="relative shrink-0">
+                          {n.actor ? (
+                            <Avatar name={n.actor.name} image={photoUrl(n.actor)} size={48} />
+                          ) : (
+                            <span className="grid h-12 w-12 place-items-center rounded-full border border-gold/40 bg-gold-pale">
+                              <Star className="h-5 w-5 text-tika" />
+                            </span>
+                          )}
+                          <Badge type={n.type} />
                         </span>
-                        {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-tika" aria-label="new" />}
+                        <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug">
+                          <NoticeText name={n.actor?.name} type={n.type} text={n.text} />{" "}
+                          <span className="whitespace-nowrap text-mute">{chatAgo(n.createdAt)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-lg px-3 py-1.5 text-[0.8125rem] font-medium ${n.type === "connect.request" ? "bg-[#0095f6] text-white" : "bg-gold-pale text-ink"}`}>
+                          {action}
+                        </span>
+                        {!n.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-[#0095f6]" aria-label={t.newLabel} />}
                       </Link>
                     </li>
-                  ))}
-                </ul>
-              </section>
-            ))
+                  );
+                })}
+              </ul>
+            </section>
+          ))
         )}
-        <div className="ed-card mt-8 p-5">
+        <div className="ed-card mt-4 p-5">
           <PushToggle />
         </div>
       </div>
