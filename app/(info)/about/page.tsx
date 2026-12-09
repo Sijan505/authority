@@ -65,6 +65,27 @@ export default function AboutPage() {
         </div>
       </Section>
 
+      {/* The founding engineer: mirrored, with a square photo. */}
+      <Section id="team">
+        <div className="grid items-center gap-12 md:grid-cols-[1.1fr_1fr] md:gap-20">
+          <Reveal className="md:order-2">
+            <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden bg-gold-pale">
+              <Image src={a.engineer.photo} alt={a.engineer.name} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover" />
+            </div>
+          </Reveal>
+          <Reveal delay={150} className="md:order-1">
+            <Eyebrow>{a.engineer.eyebrow}</Eyebrow>
+            <h2 className="text-[clamp(2.5rem,6vw,4.5rem)] leading-[1] font-light">{a.engineer.name}</h2>
+            <ul className="mt-8 space-y-1 text-lg text-gold">
+              {a.engineer.details.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+            <Lede className="mt-10">{a.engineer.body}</Lede>
+          </Reveal>
+        </div>
+      </Section>
+
       <Section>
         <Heading eyebrow={a.future.eyebrow} title={a.future.heading} />
         <RuleGrid items={a.future.items.map((body) => ({ body }))} large />

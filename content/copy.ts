@@ -968,6 +968,14 @@ export const copy = {
       body: "Authority is being developed with a perspective shaped by Nepal and by international exposure.",
       photo: "/founder-satish.jpg",
     },
+    // The person behind the technology (photo from their GitHub profile, December 2026).
+    engineer: {
+      eyebrow: "The team",
+      name: "Sijan K.C",
+      details: ["Founding engineer, Authority", "Based in Chitwan, Nepal", "Built the website, app and database"],
+      body: "Sijan designed and built the technology behind Authority: this website, the members' app and the database that runs them both.",
+      photo: "/founder-sijan.jpg",
+    },
     future: {
       eyebrow: "The long game",
       heading: "Where we want to go.",
