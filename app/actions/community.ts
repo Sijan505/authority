@@ -56,6 +56,7 @@ export async function addPost(_prev: ActionState, formData: FormData): Promise<A
       data: { fieldId, userId: viewer.user.id, body: parsed.data.body, parentId: parsed.data.parentId ?? null },
     });
     revalidatePath("/dashboard/discussion");
+    revalidatePath("/app/forum");
     return { ok: true };
   });
 }

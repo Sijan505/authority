@@ -43,11 +43,38 @@ export function CommentForm({ articleId }: { articleId: string }) {
   );
 }
 
-export function PostForm({ parentId }: { parentId?: string }) {
+export function PostForm({ parentId, variant = "web" }: { parentId?: string; variant?: "web" | "app" }) {
   const [state, action] = useActionState(addPost, initial);
   const ref = useResetOnSuccess(state);
   const t = copy.discussion;
   const id = parentId ? `reply-${parentId}` : "post-body";
+
+  // The app's feed: a rounded box with a blue Post / Reply, like a social app.
+  if (variant === "app") {
+    return (
+      <form ref={ref} action={action} className={parentId ? "mt-2" : ""}>
+        {parentId && <input type="hidden" name="parentId" value={parentId} />}
+        <label htmlFor={id} className="sr-only">
+          {parentId ? t.replyLabel : t.label}
+        </label>
+        <div className={`ig-input flex items-end gap-1 py-1 pr-1 pl-4 ${parentId ? "rounded-[22px]" : "rounded-2xl"}`}>
+          <textarea
+            id={id}
+            name="body"
+            rows={parentId ? 1 : 2}
+            maxLength={2000}
+            required
+            placeholder={parentId ? t.replyLabel : t.placeholder}
+            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
+          />
+          <SubmitButton className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{parentId ? t.reply : t.submit}</SubmitButton>
+        </div>
+        <FieldError id={`${id}-e`} message={state.errors?.body} />
+        <FormMessage state={state.ok ? {} : state} />
+      </form>
+    );
+  }
+
   return (
     <form ref={ref} action={action} className={parentId ? "mt-3" : ""}>
       {parentId && <input type="hidden" name="parentId" value={parentId} />}

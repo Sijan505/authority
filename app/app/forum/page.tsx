@@ -1,43 +1,165 @@
 import Link from "next/link";
-import DiscussionPage from "@/app/dashboard/discussion/page";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
-import { FieldTheme } from "@/components/FieldTheme";
+import { Avatar } from "@/components/Avatar";
+import { chatAgo } from "@/components/chat";
+import { BlockButton, PostForm, ReportButton } from "@/components/community";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { hiddenUserIds, requireAppAccess } from "@/lib/access";
+import { db } from "@/lib/db";
+import { photoUrl } from "@/lib/photo";
 
 export const metadata = { title: "Forum" };
 
-/** The member's field discussion, inside the app. Members only (the discussion page checks again). */
+const userSelect = { id: true, name: true, image: true, photoUpdatedAt: true } as const;
+
+/**
+ * The member's field discussion as a social feed: a composer, then posts with the author's
+ * photo, a thread line down to the replies, Reply, and Report / Block under ⋯.
+ * Members only, scoped to their field, hiding members blocked either way.
+ */
 export default async function ForumPage() {
   const viewer = await requireAppAccess();
-  const t = copy.app.forum;
-  const member = viewer?.plan === "PRO" && viewer.onboarded;
+  const t = copy.discussion;
+  const member = viewer.plan === "PRO" && viewer.onboarded && !!viewer.user.fieldId;
 
-  return (
-    <main>
-      <AppHeader label={copy.app.tabs.forum} title={viewer?.user.field?.name ?? copy.discussion.heading} />
-      {member ? (
-        <FieldTheme slug={viewer.user.field?.slug}>
-          <DiscussionPage />
-        </FieldTheme>
-      ) : (
+  if (!member) {
+    const f = copy.app.forum;
+    return (
+      <main>
+        <AppHeader label={copy.app.tabs.forum} title={copy.discussion.heading} />
         <div className="mx-auto max-w-xl px-5 pt-8 pb-10">
-          <div className="app-panel border border-gold/40 bg-gold-pale/30 p-6 text-ink">
-            <h2 className="font-serif text-[1.5rem] font-light">{t.lockedHeading}</h2>
-            <p className="mt-2 opacity-80">{t.lockedBody}</p>
+          <div className="ed-card p-6 text-center">
+            <h2 className="font-serif text-[1.5rem]">{f.lockedHeading}</h2>
+            <p className="mx-auto mt-2 max-w-xs text-mute">{f.lockedBody}</p>
             <div className="mt-5">
               {viewer ? (
-                <Link href="/dashboard/membership" className="btn">
+                <Link href="/dashboard/membership" className="btn w-full !rounded-full">
                   {copy.app.join.cta}
                 </Link>
               ) : (
-                <SignInButton label={copy.app.guest.signIn} callbackUrl="/app/forum" className="btn" />
+                <SignInButton label={copy.app.guest.signIn} callbackUrl="/app/forum" className="btn w-full !rounded-full" />
               )}
             </div>
           </div>
         </div>
-      )}
+      </main>
+    );
+  }
+
+  const me = viewer.user.id;
+  const hidden = await hiddenUserIds(me);
+  const posts = await db.discussionPost.findMany({
+    where: { fieldId: viewer.user.fieldId!, parentId: null, userId: { notIn: hidden } },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    include: {
+      user: { select: userSelect },
+      replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, include: { user: { select: userSelect } } },
+    },
+  });
+
+  type Item = (typeof posts)[number] | (typeof posts)[number]["replies"][number];
+
+  /** One post or reply: name, time, body and the ⋯ menu. */
+  const Body = ({ item }: { item: Item }) => (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 truncate text-[0.9375rem]">
+          <Link href={`/app/members/${item.user.id}`} className="font-medium hover:underline">
+            {item.user.name}
+          </Link>{" "}
+          <span className="text-mute">· {chatAgo(item.createdAt)}</span>
+        </p>
+        {!item.removedAt && item.user.id !== me && (
+          <details className="relative shrink-0">
+            <summary aria-label={t.more} className="-mt-1 grid h-8 w-8 cursor-pointer list-none place-items-center rounded-full text-mute hover:bg-gold-pale [&::-webkit-details-marker]:hidden">
+              ⋯
+            </summary>
+            <div className="ed-card absolute right-0 z-10 mt-1 w-56 space-y-2 p-3 text-sm">
+              <ReportButton targetType="post" targetId={item.id} />
+              <BlockButton userId={item.user.id} />
+            </div>
+          </details>
+        )}
+      </div>
+      <p className={`mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-line ${item.removedAt ? "text-mute italic" : ""}`}>
+        {item.removedAt ? t.removed : item.body}
+      </p>
+    </>
+  );
+
+  return (
+    <main>
+      <AppHeader label={copy.app.tabs.forum} title={viewer.user.field?.name ?? t.heading}>
+        <p className="mt-2 text-[0.875rem] text-mute">{t.intro}</p>
+      </AppHeader>
+
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
+        <div className="ed-card flex gap-3 p-4">
+          <Avatar name={viewer.user.name} image={photoUrl(viewer.user)} size={40} />
+          <div className="min-w-0 flex-1">
+            <p className="mb-2 text-[0.875rem] font-medium">{viewer.user.name}</p>
+            <PostForm variant="app" />
+          </div>
+        </div>
+
+        {posts.length === 0 ? (
+          <div className="ed-card mt-5 p-8 text-center">
+            <p className="font-serif text-[1.25rem]">{t.empty}</p>
+          </div>
+        ) : (
+          <ul className="ed-card mt-5 divide-y divide-line">
+            {posts.map((p) => {
+              const threaded = p.replies.length > 0;
+              return (
+                <li key={p.id} className="p-4">
+                  <div className="flex gap-3">
+                    {/* The photo, with a thread line running down to the replies. */}
+                    <div className="flex flex-col items-center">
+                      <Link href={`/app/members/${p.user.id}`} aria-label={p.user.name ?? ""}>
+                        <Avatar name={p.user.name} image={photoUrl(p.user)} size={40} />
+                      </Link>
+                      {threaded && <span className="mt-2 w-0.5 flex-1 rounded-full bg-line" aria-hidden="true" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Body item={p} />
+                      {!p.removedAt && (
+                        <details className="group mt-2">
+                          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] text-mute hover:text-ink [&::-webkit-details-marker]:hidden">
+                            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" />
+                            </svg>
+                            {threaded ? t.replies(p.replies.length) : t.reply}
+                          </summary>
+                          <PostForm parentId={p.id} variant="app" />
+                        </details>
+                      )}
+                    </div>
+                  </div>
+
+                  {threaded && (
+                    <ul className="mt-3 space-y-3">
+                      {p.replies.map((r) => (
+                        <li key={r.id} className="flex gap-3">
+                          <div className="flex w-10 shrink-0 justify-center">
+                            <Link href={`/app/members/${r.user.id}`} aria-label={r.user.name ?? ""}>
+                              <Avatar name={r.user.name} image={photoUrl(r.user)} size={28} />
+                            </Link>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <Body item={r} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </main>
   );
 }
