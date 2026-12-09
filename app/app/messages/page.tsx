@@ -37,7 +37,7 @@ export default async function MessagesPage() {
   const ids = connections.map((c) => (c.requesterId === me ? c.addresseeId : c.requesterId)).filter((id) => !hidden.includes(id));
 
   const [people, unread, groupLast, groupNew] = await Promise.all([
-    db.user.findMany({ where: { id: { in: ids }, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true, field: { select: { name: true } } } }),
+    db.user.findMany({ where: { id: { in: ids }, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
     db.message.groupBy({ by: ["senderId"], where: { recipientId: me, readAt: null, senderId: { in: ids } }, _count: { _all: true } }),
     db.groupMessage.findFirst({
       where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
@@ -110,7 +110,7 @@ export default async function MessagesPage() {
                       </span>
                       <span className="flex items-center justify-between gap-2">
                         <span className={`truncate text-sm ${n ? "text-ink" : "text-mute"}`}>
-                          {p.last ? `${p.last.senderId === me ? `${t.you}: ` : ""}${p.last.body}` : p.field?.name}
+                          {p.last ? `${p.last.senderId === me ? `${t.you}: ` : ""}${p.last.body}` : t.write}
                         </span>
                         {n > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-gold px-1.5 text-[0.6875rem] font-semibold text-ink">{n}</span>}
                       </span>

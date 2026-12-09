@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
 import { AccessError, assertAdmin, assertPro, assertViewer } from "@/lib/access";
 import { runAction } from "@/lib/action";
@@ -11,6 +12,8 @@ import {
   conciergeEditSchema,
   conciergeMemberReplySchema,
   conciergeMessageEditSchema,
+  conciergeOwnEditSchema,
+  conciergeOwnRefSchema,
   conciergeReplySchema,
   conciergeSchema,
   fieldErrors,
@@ -65,6 +68,43 @@ export async function replyAsMember(_prev: ActionState, formData: FormData): Pro
     ]);
     await notifyAdmins(viewer.user.id, copy.social.notice.memberReply(viewer.user.name ?? "A member", request.category).text, requestId);
     refresh(requestId);
+    return { ok: true };
+  });
+}
+
+/** One of the member's own replies (never the team's), with its request. */
+async function ownConciergeMessage(messageId: string, userId: string) {
+  const m = await db.conciergeMessage.findUnique({ where: { id: messageId }, include: { request: { select: { id: true, userId: true } } } });
+  if (!m || m.fromTeam || m.request.userId !== userId) throw new AccessError(copy.errors.forbidden);
+  return m;
+}
+
+/** The member edits one of their own replies, within MESSAGE_EDIT_MINUTES of sending it. */
+export async function editMyConciergeMessage(input: { messageId: string; body: string }): Promise<ActionState> {
+  return runAction("message-edit", { max: 60, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const viewer = await assertViewer();
+    const parsed = conciergeOwnEditSchema.safeParse(input);
+    if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
+    const m = await ownConciergeMessage(parsed.data.messageId, viewer.user.id);
+    if (Date.now() - m.createdAt.getTime() > MESSAGE_EDIT_MINUTES * 60_000) return { message: copy.social.editExpired };
+    if (m.body === parsed.data.body) return { ok: true };
+    await db.conciergeMessage.update({ where: { id: m.id }, data: { body: parsed.data.body, editedAt: new Date() } });
+    refresh(m.request.id);
+    return { ok: true };
+  });
+}
+
+/** The member deletes one of their own replies. The request waits for the team unless the team now has the last word. */
+export async function deleteMyConciergeMessage(input: { messageId: string }): Promise<ActionState> {
+  return runAction("message-edit", { max: 60, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const viewer = await assertViewer();
+    const parsed = conciergeOwnRefSchema.safeParse(input);
+    if (!parsed.success) return { message: copy.errors.generic };
+    const m = await ownConciergeMessage(parsed.data.messageId, viewer.user.id);
+    await db.conciergeMessage.delete({ where: { id: m.id } });
+    const last = await db.conciergeMessage.findFirst({ where: { requestId: m.request.id }, orderBy: { createdAt: "desc" }, select: { fromTeam: true } });
+    await db.conciergeRequest.update({ where: { id: m.request.id }, data: { needsTeam: !last?.fromTeam } });
+    refresh(m.request.id);
     return { ok: true };
   });
 }

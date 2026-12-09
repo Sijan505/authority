@@ -34,7 +34,7 @@ export default async function GroupChatPage() {
     where: { OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
     orderBy: { createdAt: "desc" },
     take: 150,
-    include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true, field: { select: { name: true } } } } },
+    include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } } },
   });
   const messages = recent.reverse();
   const thread = layoutThread(messages.map((m) => ({ ...m, author: m.userId, joins: m.kind === "message" })));
@@ -84,7 +84,6 @@ export default async function GroupChatPage() {
                     {!mine && startsRun && (
                       <p className="mb-1 pl-11 text-[0.75rem] text-mute">
                         <span className="font-medium text-ink">{m.user.name}</span>
-                        {m.user.field && <> · {m.user.field.name}</>}
                       </p>
                     )}
                     <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>

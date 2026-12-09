@@ -28,7 +28,7 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
   }
   const me = viewer.user.id;
   const [person, connected, blocked] = await Promise.all([
-    db.user.findFirst({ where: { id, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true, field: { select: { name: true } } } }),
+    db.user.findFirst({ where: { id, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
     areConnected(me, id),
     blockedEitherWay(me, id),
   ]);
@@ -63,7 +63,6 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
             <Avatar name={person.name} image={photoUrl(person)} size={40} />
             <span className="min-w-0">
               <span className="block truncate font-serif text-[1.125rem]">{person.name}</span>
-              <span className="block truncate text-xs text-mute">{person.field?.name}</span>
             </span>
           </Link>
         </div>

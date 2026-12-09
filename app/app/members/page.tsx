@@ -122,7 +122,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
                     <Avatar name={p.name} image={photoUrl(p)} size={48} />
                     <span className="min-w-0">
                       <span className="block truncate font-serif text-[1.125rem]">{p.name}</span>
-                      <span className="block truncate text-sm text-mute">{[p.field?.name, p.city].filter(Boolean).join(" · ")}</span>
+                      <span className="block truncate text-sm text-mute">{p.city}</span>
                     </span>
                   </Link>
                   {relation === "connected" ? (

@@ -88,7 +88,7 @@ export default async function ConciergeThread({ params }: PageProps<"/app/concie
                 {!mine && startsRun && <p className="mb-1 pl-9 text-[0.75rem] font-medium text-tika">{t.team}</p>}
                 <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine && <span className="w-7 shrink-0">{endsRun && <TeamAvatar />}</span>}
-                  <MessageMenu kind="concierge" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} readOnly className="max-w-[75%]">
+                  <MessageMenu kind="concierge" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} readOnly={!mine} className="max-w-[75%]">
                     <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line`}>{m.body}</p>
                   </MessageMenu>
                 </div>

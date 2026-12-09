@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal, useFormStatus } from "react-dom";
+import { deleteMyConciergeMessage, editMyConciergeMessage } from "@/app/actions/concierge";
 import { connect, disconnect, editMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
@@ -181,7 +182,7 @@ export function MessageMenu({
   mine: boolean;
   canCopy?: boolean;
   canRemove?: boolean;
-  /** Copy only, no Edit / Unsend / Remove (Request Desk threads). `mine` then only sets the side. */
+  /** Copy only, no Edit / Unsend / Remove (e.g. the team's messages or the original request). `mine` then only sets the side. */
   readOnly?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -240,8 +241,12 @@ export function MessageMenu({
     if (ok) setCopied(true);
   };
   const unsend = () => {
+    if (kind === "concierge") {
+      if (!window.confirm(t.deleteConfirm)) return;
+      run(() => deleteMyConciergeMessage({ messageId }));
+      return;
+    }
     if (!window.confirm(t.unsendConfirm)) return;
-    if (kind === "concierge") return;
     run(() => unsendMessage({ kind, messageId }));
   };
   const remove = () => {
@@ -252,8 +257,7 @@ export function MessageMenu({
   };
   const save = (form: HTMLFormElement) => {
     const next = String(new FormData(form).get("body") ?? "").trim();
-    if (kind === "concierge") return;
-    run(() => editMessage({ kind, messageId, body: next }), () => setEditing(false));
+    run(() => (kind === "concierge" ? editMyConciergeMessage({ messageId, body: next }) : editMessage({ kind, messageId, body: next })), () => setEditing(false));
   };
 
   if (editing) {
@@ -363,7 +367,7 @@ export function MessageMenu({
                   )}
                   {mine && !readOnly && (
                     <button type="button" disabled={pending} onClick={unsend} className={`${item} text-error`}>
-                      {t.unsend} <TrashIcon />
+                      {kind === "concierge" ? t.delete : t.unsend} <TrashIcon />
                     </button>
                   )}
                   {!mine && canRemove && !readOnly && (

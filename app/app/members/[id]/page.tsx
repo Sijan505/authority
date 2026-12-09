@@ -62,7 +62,7 @@ export default async function MemberProfile({ params }: PageProps<"/app/members/
         <div className="-mt-10 flex flex-col items-center text-center">
           <Avatar name={person.name} image={photoUrl(person)} size={104} />
           <h1 className="mt-4 font-serif text-[2rem] leading-tight font-light">{person.name}</h1>
-          <p className="mt-1 text-mute">{[person.field?.name, person.city].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-mute">{person.city}</p>
           {since?.startsAt && (
             <p className="mt-2 text-[0.6875rem] tracking-[0.2em] text-tika uppercase">
               {t.memberSince} {formatDate(since.startsAt)}

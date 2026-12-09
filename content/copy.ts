@@ -460,6 +460,8 @@ export const copy = {
     edit: "Edit",
     unsend: "Unsend",
     unsendConfirm: "Unsend this message? It will be removed for everyone.",
+    delete: "Delete",
+    deleteConfirm: "Delete this message? The team won't see it any more.",
     save: "Save",
     cancel: "Cancel",
     edited: "Edited",
