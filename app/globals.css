@@ -680,128 +680,6 @@ body:has(.app-tabbar) .inq-prompt {
     );
 }
 
-/*
- * App intro (about 3.2s, once per app session), different from the website's curtain:
- *   0.0s  on soft ivory, the membership card rises and tilts into place
- *   0.5s  the star draws itself; 0.9s AUTHORITY settles and a gold rule draws
- *   1.35s the member's name and number appear
- *   1.8s  a gold light passes across the card
- *   2.5s  the card lifts away and the backdrop fades into the dashboard
- */
-.app-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2rem;
-  background: radial-gradient(120% 80% at 50% 35%, var(--color-paper) 0%, var(--color-ivory) 50%, color-mix(in srgb, var(--color-gold-pale) 70%, var(--color-ivory)) 100%);
-  perspective: 900px;
-  animation:
-    app-intro-out 0.6s ease-in 2.6s forwards,
-    intro-gone 0s linear 3.2s forwards;
-}
-.app-intro[hidden] {
-  display: none;
-}
-.app-intro-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: min(360px, 86vw);
-  aspect-ratio: 1.586;
-  padding: 1.25rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
-  background: var(--card-surface);
-  box-shadow:
-    0 40px 80px -30px color-mix(in srgb, var(--brand-brown) 45%, transparent),
-    var(--card-inset);
-  transform: translateY(55vh) rotateX(38deg) rotateZ(-7deg) scale(0.88);
-  animation:
-    app-card-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards,
-    app-card-out 0.7s cubic-bezier(0.7, 0, 0.84, 0) 2.5s forwards;
-}
-.app-intro-star path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: intro-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards;
-}
-.app-intro-word {
-  opacity: 0;
-  letter-spacing: 0.4em;
-  animation: app-word-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s forwards;
-}
-.app-intro-rule {
-  background: linear-gradient(90deg, var(--color-gold), color-mix(in srgb, var(--color-gold) 15%, transparent));
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: intro-draw-rule 0.8s cubic-bezier(0.65, 0, 0.35, 1) 1.1s forwards;
-}
-.app-intro-fade {
-  opacity: 0;
-  animation: intro-in 0.6s ease-out 1.2s forwards;
-}
-.app-intro-tagline {
-  color: var(--color-mute);
-  font-size: 1rem;
-  animation-delay: 1.5s;
-}
-/* Keeps the passing light inside the card's rounded corners without clipping its shadow. */
-.app-intro-sheen-clip {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  clip-path: inset(0 round 1rem);
-  pointer-events: none;
-}
-.app-intro-sheen {
-  position: absolute;
-  inset: -40% auto -40% -60%;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--brand-gold-pale) 85%, transparent), transparent);
-  transform: translateX(0) rotate(12deg);
-  mix-blend-mode: soft-light;
-  animation: app-sheen 0.9s ease-in-out 1.8s forwards;
-  pointer-events: none;
-}
-@keyframes app-card-in {
-  to {
-    transform: none;
-  }
-}
-@keyframes app-card-out {
-  to {
-    transform: translateY(-40px) scale(1.06);
-    opacity: 0;
-  }
-}
-@keyframes app-word-in {
-  to {
-    opacity: 1;
-    letter-spacing: 0.24em;
-  }
-}
-@keyframes app-sheen {
-  to {
-    transform: translateX(420%) rotate(12deg);
-  }
-}
-@keyframes app-intro-out {
-  to {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-intro {
-    display: none;
-  }
-}
 /* The wordmark on the app's brown header: the light end of the brand gradient. */
 .app-wordmark {
   background: linear-gradient(90deg, var(--brand-gold-pale) 0%, var(--brand-gold) 100%);
@@ -1028,14 +906,6 @@ html[data-app-theme="dark"]:has(.app-shell) .world-card {
 }
 html[data-app-theme="dark"]:has(.app-shell) .app-tile-art {
   background: linear-gradient(160deg, #2b2925 0%, #191816 100%);
-}
-html[data-app-theme="dark"]:has(.app-shell) .app-intro {
-  background: radial-gradient(120% 80% at 50% 35%, #2b2925 0%, #191816 55%, #121110 100%);
-}
-html[data-app-theme="dark"]:has(.app-shell) .app-intro-card {
-  box-shadow:
-    0 40px 80px -30px rgb(0 0 0 / 0.7),
-    var(--card-inset);
 }
 
 /* ---------- Editorial details: masthead, stats, artwork, cards, faculty panel ---------- */
@@ -1350,4 +1220,176 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
 /* Account: the ring around your profile photo, like a story ring. */
 .ig-ring {
   background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+}
+
+/*
+ * ---------- App intro (components/AppIntro.tsx), about 2.4s, once per session ----------
+ *   0.00s the star draws itself in the accent; 0.45s a soft ripple pulses out of it
+ *   0.55s AUTHORITY rises letter by letter, blurred to sharp, tracking settling in
+ *   1.05s a red rule draws; 1.15s the welcome and member number fade up
+ *   1.75s the whole screen closes into a circle around the star, revealing the app
+ * Works on the light paper and the charcoal theme; a tap skips it.
+ */
+.ai-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(70% 50% at 50% 42%, color-mix(in srgb, var(--color-tika) 9%, transparent), transparent 70%),
+    var(--color-ivory);
+  clip-path: circle(150% at 50% 42%);
+  animation:
+    ai-close 0.65s cubic-bezier(0.7, 0, 0.3, 1) 1.75s forwards,
+    intro-gone 0s linear 2.45s forwards;
+}
+.ai-root[hidden] {
+  display: none;
+}
+.ai-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -8vh;
+  animation: ai-stage-out 0.6s cubic-bezier(0.7, 0, 0.3, 1) 1.7s forwards;
+}
+.ai-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+}
+.ai-star {
+  width: 4.25rem;
+  height: 4.25rem;
+  color: var(--color-tika);
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-tika) 35%, transparent));
+}
+.ai-star path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    intro-draw 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards,
+    ai-fill 0.4s ease-out 0.7s forwards;
+}
+.ai-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-tika) 45%, transparent);
+  opacity: 0;
+  animation: ai-ripple 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s forwards;
+}
+.ai-ripple-2 {
+  animation-delay: 0.65s;
+}
+.ai-word {
+  margin-top: 1.5rem;
+  display: flex;
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  padding-left: 0.3em; /* balances the tracking after the last letter */
+  color: var(--color-ink);
+}
+.ai-word span {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(14px);
+  animation: ai-letter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.ai-rule {
+  display: block;
+  margin-top: 1.1rem;
+  width: 3.5rem;
+  height: 1px;
+  background: var(--color-tika);
+  transform: scaleX(0);
+  animation: intro-draw-rule 0.6s cubic-bezier(0.65, 0, 0.35, 1) 1.05s forwards;
+}
+.ai-greet {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  color: var(--color-ink);
+  opacity: 0;
+  animation: ai-up 0.55s ease-out 1.15s forwards;
+}
+.ai-sub {
+  margin-top: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-tika);
+  opacity: 0;
+  animation: ai-up 0.55s ease-out 1.25s forwards;
+}
+@keyframes ai-fill {
+  to {
+    fill: color-mix(in srgb, var(--color-tika) 14%, transparent);
+  }
+}
+@keyframes ai-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes ai-letter {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes ai-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ai-stage-out {
+  to {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+@keyframes ai-close {
+  to {
+    clip-path: circle(0% at 50% 42%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-root {
+    display: none;
+  }
+}
+
+/* ---------- Tab loading skeleton (app/app/loading.tsx) ---------- */
+.sk {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--color-gold-pale) 0%, color-mix(in srgb, var(--color-gold-pale) 45%, var(--color-paper)) 50%, var(--color-gold-pale) 100%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.1s linear infinite;
+}
+@keyframes sk-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
 }

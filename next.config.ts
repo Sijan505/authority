@@ -55,6 +55,10 @@ const nextConfig: NextConfig = {
   // Almost every page depends on the signed-in member, so pages render per request.
   cacheComponents: false,
   experimental: {
+    // Keep pages the member just saw in the phone's memory for 30s, so going back to a tab
+    // is instant. Saving anything (server actions) and the chat screens' live refresh still
+    // fetch fresh data.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       // Payment screenshots are capped at 2 MB in lib/validation.ts; leave room for form overhead.
       bodySizeLimit: "2.5mb",
