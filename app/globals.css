@@ -1406,3 +1406,9 @@ html[data-app-theme="dark"]:has(.app-shell) .ai-word span {
     animation: none;
   }
 }
+
+/* Form fields in the app and member dashboard: soft rounded corners like the rest of the theme. */
+html:has(.editorial) .input,
+html:has(.app-shell) .input {
+  border-radius: 10px;
+}

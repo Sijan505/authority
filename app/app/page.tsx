@@ -4,7 +4,7 @@ import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
 import { MemberCard } from "@/components/MemberCard";
-import { EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
+import { CoverStory, EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
 import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
@@ -33,18 +33,30 @@ const RADAR = fieldConfig("business");
 
 const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kathmandu" });
 
-/** A numbered section title with a hairline, like a magazine's contents. */
-function SectionTitle({ n, children, id }: { n: number; children: React.ReactNode; id?: string }) {
+/** A section heading in the serif, with an optional "See all"-style link on the right. */
+function SectionTitle({ children, id, action }: { children: React.ReactNode; id?: string; action?: { href: string; label: string } }) {
   return (
-    <div className="mb-5 flex items-center gap-3">
-      <span className="font-serif text-[0.9375rem] text-tika tabular-nums">{String(n).padStart(2, "0")}</span>
-      <h2 id={id} className="text-[0.6875rem] font-semibold tracking-[0.28em] whitespace-nowrap uppercase">
+    <div className="mb-4 flex items-baseline justify-between gap-3">
+      <h2 id={id} className="font-serif text-[1.5rem] leading-tight">
         {children}
       </h2>
-      <span className="h-px flex-1 bg-line" aria-hidden="true" />
+      {action && (
+        <Link href={action.href} className="shrink-0 text-[0.875rem] font-medium text-tika hover:underline">
+          {action.label}
+        </Link>
+      )}
     </div>
   );
 }
+
+// Round shortcuts under the greeting, like a row of stories.
+const SHORTCUTS = [
+  { href: "/app/discover", key: "discover", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" },
+  { href: "/app/forum", key: "forum", d: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" },
+  { href: "/app/concierge", key: "concierge", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
+  { href: "/app/members", key: "members", d: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M15 14.5a5.5 5.5 0 0 1 6.5 5.5" },
+  { href: "/app/messages", key: "messages", d: "M3.5 12a8.5 8.5 0 1 1 3.6 6.9L3.5 20l1.1-3.4A8.4 8.4 0 0 1 3.5 12z" },
+] as const;
 
 function StarMark({ className }: { className: string }) {
   return (
@@ -76,7 +88,6 @@ export default async function AppHome() {
   const tier = !viewer ? a.tierGuest : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
   const e = copy.home.issue.event;
-  let section = 0;
 
   const right = (
     <div className="flex shrink-0 items-center gap-2">
@@ -109,24 +120,38 @@ export default async function AppHome() {
   return (
     <main>
       <AppHeader label={a.dashboard} right={right}>
-        <p className="mt-6 text-[0.6875rem] tracking-[0.22em] text-mute uppercase">{today()}</p>
-        <h1 className="mt-2 font-serif text-[2.125rem] leading-[1.08] font-light">
+        <p className="ed-kicker mt-6">{today()}</p>
+        <h1 className="mt-2 font-serif text-[2.375rem] leading-[1.05] tracking-[-0.01em]">
           {a.greetingPart(partOfDay())}
           {first && (
             <>
-              ,<br />
-              <em className="text-tika">{first}</em>
+              , <em className="text-tika">{first}</em>
             </>
           )}
         </h1>
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-[0.625rem] font-semibold tracking-[0.18em] uppercase">
-          <span className="rounded-full border border-tika/60 px-2.5 py-1 text-tika">{tier}</span>
-          {number && <span className="rounded-full border border-line px-2.5 py-1 text-mute">{a.memberNo(number)}</span>}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium">
+          <span className={`rounded-full px-2.5 py-1 ${member ? "bg-tika text-paper" : "bg-gold-pale text-mute"}`}>{tier}</span>
+          {number && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-ink">{a.memberNo(number)}</span>}
         </div>
       </AppHeader>
 
-      <div className="mx-auto max-w-xl px-5 pt-8 pb-12">
-        <div className="mb-12">
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+        <nav aria-label={a.dashboard} className="swipe-rail -mx-5 mb-6 flex justify-between gap-3 overflow-x-auto px-5">
+          {SHORTCUTS.map((sc) => (
+            <Link key={sc.key} href={sc.href} className="group flex w-16 shrink-0 flex-col items-center gap-1.5">
+              <span className="block rounded-full p-[2.5px] ig-ring">
+                <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-ivory bg-paper text-ink transition-colors group-hover:text-tika">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={sc.d} />
+                  </svg>
+                </span>
+              </span>
+              <span className="w-full truncate text-center text-[0.75rem]">{a.tabs[sc.key]}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mb-10">
           <StatRow>
             <StatCard label={ed.statNew} value={stats.newThisMonth} hint={ed.statNewHint(null)} href="/app/discover" />
             <StatCard label={ed.statOwn} value={stats.ownArticles} hint={ed.statOwnHint} href="/dashboard/articles" />
@@ -141,7 +166,7 @@ export default async function AppHome() {
         </div>
 
         {!viewer && (
-          <section className="mb-10 border border-gold/50 bg-paper/70 p-6">
+          <section className="ed-card mb-10 p-6">
             <p className="text-[0.625rem] font-semibold tracking-[0.24em] text-tika uppercase">{a.guest.kicker}</p>
             <h2 className="mt-2 font-serif text-[1.75rem] leading-tight font-light">{a.guest.heading}</h2>
             <p className="mt-2 text-mute">{a.guest.body}</p>
@@ -153,32 +178,30 @@ export default async function AppHome() {
         )}
 
         {card && (
-          <section aria-labelledby="card-h" className="mb-12">
-            <SectionTitle n={++section} id="card-h">
+          <section aria-labelledby="card-h" className="mb-10">
+            <SectionTitle id="card-h" action={card.qr ? { href: "/app/account#card", label: a.showQr } : undefined}>
               {a.card.heading}
             </SectionTitle>
             <Link href="/app/account#card" className="block" aria-label={a.card.heading}>
               <MemberCard card={card} />
             </Link>
-            <p className="mt-3 text-center text-sm text-mute">{card.qr ? a.card.hint : a.card.notMember}</p>
+            {!card.qr && <p className="mt-3 text-center text-sm text-mute">{a.card.notMember}</p>}
           </section>
         )}
 
         {viewer && !member && (
-          <section className="app-panel mb-12 border border-gold/40 bg-gold-pale/30 p-6 text-ink">
-            <h2 className="font-serif text-[1.5rem] font-light">{a.join.heading}</h2>
-            <p className="mt-2 opacity-80">{a.join.body}</p>
-            <Link href="/dashboard/membership" className="btn mt-5">
+          <section className="ed-card ed-stat-feature mb-10 p-6">
+            <h2 className="font-serif text-[1.5rem]">{a.join.heading}</h2>
+            <p className="mt-2 text-mute">{a.join.body}</p>
+            <Link href="/dashboard/membership" className="btn mt-5 w-full !rounded-full">
               {a.join.cta}
             </Link>
           </section>
         )}
 
-        <section aria-labelledby="worlds-h" className="mb-12">
-          <SectionTitle n={++section} id="worlds-h">
-            {a.forYou}
-          </SectionTitle>
-          <p className="-mt-2 mb-5 font-serif text-[1.25rem] leading-snug font-light italic">{a.prompt}</p>
+        <section aria-labelledby="worlds-h" className="mb-10">
+          <SectionTitle id="worlds-h">{a.forYou}</SectionTitle>
+          <p className="-mt-2 mb-4 text-[0.9375rem] text-mute">{a.prompt}</p>
           <SwipeRail label={a.forYou}>
             {a.tiles.map((tile, i) => {
               const c = WORLD_COLOURS[tile.key];
@@ -197,7 +220,7 @@ export default async function AppHome() {
                           ? "/dashboard/membership"
                           : "/app/account"
                   }
-                  className="world-card group relative flex aspect-[4/5] w-[78%] max-w-[320px] shrink-0 snap-start flex-col justify-between overflow-hidden p-5"
+                  className="world-card group relative flex aspect-[4/5] w-[78%] max-w-[320px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-5"
                   style={{ "--tile-accent": c.accent, "--tile-tint": c.tint } as React.CSSProperties}
                 >
                   <div className="flex items-center justify-between text-[0.625rem] font-semibold tracking-[0.24em] uppercase">
@@ -233,54 +256,56 @@ export default async function AppHome() {
           </SwipeRail>
         </section>
 
-        <section aria-labelledby="read-h" className="mb-12">
-          <SectionTitle n={++section} id="read-h">
+        <section aria-labelledby="read-h" className="mb-10">
+          <SectionTitle id="read-h" action={{ href: "/app/discover", label: a.seeAll }}>
             {a.readHeading}
           </SectionTitle>
-          {/* The fields, as a strip: the phone's version of the dashboard's sidebar. */}
-          <nav aria-label={ed.fields} className="swipe-rail -mx-5 mb-5 flex gap-2 overflow-x-auto px-5">
+          <nav aria-label={ed.fields} className="swipe-rail -mx-5 mb-4 flex gap-2 overflow-x-auto px-5">
             {fields.map((f) => (
               <Link
                 key={f.id}
                 href={`/app/discover?field=${f.slug}`}
-                className="field-tag py-1"
-                style={{ "--tag": fieldConfig(f.slug).accent } as React.CSSProperties}
+                className="flex shrink-0 items-center gap-1.5 rounded-full bg-gold-pale px-3.5 py-1.5 text-[0.8125rem] text-ink transition-colors hover:bg-line"
               >
+                <span className="ed-dot" style={{ "--tag": fieldConfig(f.slug).accent } as React.CSSProperties} aria-hidden="true" />
                 {f.name}
               </Link>
             ))}
           </nav>
           {reading.length ? (
-            <ul className="space-y-3">
-              {reading.map((x) => (
-                <li key={x.id}>
-                  <EditorialArticleCard article={x} compact />
-                </li>
+            <div className="space-y-3">
+              <CoverStory article={reading[0]} />
+              {reading.slice(1).map((x) => (
+                <EditorialArticleCard key={x.id} article={x} compact />
               ))}
-            </ul>
+            </div>
           ) : (
-            <p className="text-mute">{ed.noArticles}</p>
+            <p className="ed-card p-6 text-center text-mute">{ed.noArticles}</p>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[0.875rem]">
-            <Link href="/app/discover" className="text-tika hover:underline">
-              {ed.seeAll}
-            </Link>
-            <Link href="/app/forum" className="text-mute hover:text-ink">
-              {a.tabs.forum} →
-            </Link>
-          </div>
-          <div className="mt-8">
+          <Link href="/app/forum" className="ed-card ed-lift mt-3 flex items-center gap-3 p-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold-pale text-tika">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{a.tabs.forum}</span>
+              <span className="block truncate text-[0.8125rem] text-mute">{a.forumBody}</span>
+            </span>
+            <span className="text-mute" aria-hidden="true">
+              ›
+            </span>
+          </Link>
+          <div className="mt-6">
             <FacultyPanel comments={comments} locked={false} />
           </div>
         </section>
 
         <section aria-labelledby="radar-h">
-          <SectionTitle n={++section} id="radar-h">
-            {a.radar}
-          </SectionTitle>
-          <details className="app-panel group overflow-hidden border border-gold/40 bg-paper/70 text-ink">
+          <SectionTitle id="radar-h">{a.radar}</SectionTitle>
+          <details className="ed-card group overflow-hidden">
             <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <div className="world-card relative grid h-36 place-items-center" style={{ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint } as React.CSSProperties}>
+              <div className="world-card relative grid h-40 place-items-center" style={{ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint } as React.CSSProperties}>
                 <StarMark className="h-14 w-14" />
                 <span className="absolute top-4 left-4 text-[0.625rem] font-semibold tracking-[0.24em] uppercase">{e.label}</span>
               </div>

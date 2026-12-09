@@ -30,19 +30,27 @@ export default async function EditMyArticle({ params }: PageProps<"/dashboard/ar
       }
     : { title: "", excerpt: "", body: "", fieldId: viewer.user.fieldId ?? fields[0]?.id ?? "", tags: "", published: false };
 
+  const byline = viewer.user.name?.trim() || viewer.user.email.split("@")[0];
+
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link href="/dashboard/articles" className="link text-sm">
-        ← My articles
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 lg:py-12">
+      <Link href="/dashboard/articles" className="inline-flex items-center gap-1 text-[0.875rem] text-mute hover:text-ink">
+        <span aria-hidden="true">‹</span> My articles
       </Link>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <h1 className="text-4xl font-medium text-brown">{article ? "Edit article" : "Write an article"}</h1>
-        {article && <DeleteMyArticleButton id={article.id} title={article.title} className="btn btn-sm" />}
-      </div>
-      <p className="mt-2 text-sm">Your byline: {viewer.user.name?.trim() || viewer.user.email.split("@")[0]}</p>
-      <div className="mt-8">
-        <MyArticleForm values={values} fields={fields.map((f) => ({ value: f.id, label: f.name }))} />
-      </div>
+      <header className="ed-masthead flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="ed-kicker">{article ? (article.status === "PUBLISHED" ? "Published" : "Draft") : "New article"}</p>
+          <h1 className="mt-2 font-serif text-[2.25rem] leading-[1.05] sm:text-[2.75rem]">{article ? "Edit article" : "Write an article"}</h1>
+          <p className="mt-3 flex items-center gap-2 text-[0.875rem] text-mute">
+            <span className="ed-initial" aria-hidden="true">
+              {byline.charAt(0)}
+            </span>
+            Your byline: <span className="font-medium text-ink">{byline}</span>
+          </p>
+        </div>
+        {article && <DeleteMyArticleButton id={article.id} title={article.title} className="btn btn-alt btn-sm !rounded-full text-error" />}
+      </header>
+      <MyArticleForm values={values} fields={fields.map((f) => ({ value: f.id, label: f.name }))} />
     </main>
   );
 }

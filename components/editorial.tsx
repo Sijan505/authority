@@ -58,7 +58,7 @@ export function StatRow({ children }: { children: React.ReactNode }) {
 }
 
 /** Artwork in the field's colours: a tinted panel with the field's initial set large in the serif. */
-function FieldArt({ slug, name, className = "", size = "lg" }: { slug: string; name: string; className?: string; size?: "sm" | "lg" | "xl" }) {
+export function FieldArt({ slug, name, className = "", size = "lg" }: { slug: string; name: string; className?: string; size?: "sm" | "lg" | "xl" }) {
   const letter = { sm: "text-[2.75rem]", lg: "text-[5.5rem]", xl: "text-[9rem]" }[size];
   return (
     <div className={`ed-art ${className}`} style={fieldVars(slug)} aria-hidden="true">
