@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
-import { EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
+import { CoverStory, EditorialArticleCard, FacultyPanel, Masthead, StatCard, StatRow } from "@/components/editorial";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
 import { requireOnboarded, type Viewer } from "@/lib/access";
@@ -42,26 +42,22 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   ]);
   const f = field ? fieldConfig(field.slug) : null;
   const first = firstName(viewer.user.name);
+  const [cover, ...rest] = articles;
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-8 lg:py-12">
       <Notices viewer={viewer} pro={pro} />
 
-      <header>
-        <p className="text-[0.875rem] text-mute">{today()}</p>
-        <h1 className="mt-1 font-serif text-[2.25rem] leading-tight sm:text-[2.75rem]">
-          {copy.app.greetingPart(partOfDay())}
-          {first && <>, {first}</>}
-        </h1>
+      <Masthead date={today()} greeting={copy.app.greetingPart(partOfDay())} name={first || undefined}>
         {f && field && (
-          <p className="mt-2 max-w-2xl text-mute">
+          <p className="mt-3 max-w-2xl text-mute">
             <span className="field-tag mr-2 align-middle" style={{ "--tag": f.accent } as React.CSSProperties}>
               {field.name}
             </span>
             {f.heroText}
           </p>
         )}
-      </header>
+      </Masthead>
 
       <StatRow>
         <StatCard label={e.statNew} value={stats.newThisMonth} hint={e.statNewHint(field?.name ?? null)} />
@@ -71,6 +67,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           value={member ? e.planMember : e.planContributor}
           hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : <span className="text-tika">{e.planUpgrade}</span>}
           href="/dashboard/membership"
+          feature
         />
       </StatRow>
 
@@ -78,21 +75,26 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <div className="space-y-12">
           <section aria-labelledby="latest-h">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="latest-h" className="font-serif text-[1.75rem]">
+              <h2 id="latest-h" className="font-serif text-[2rem] leading-tight">
                 {field ? e.latestIn(field.name) : e.latest}
               </h2>
               <Link href="/dashboard/articles/new" className="btn btn-sm">
                 {e.write}
               </Link>
             </div>
-            {articles.length ? (
-              <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-                {articles.map((a) => (
-                  <li key={a.id}>
-                    <EditorialArticleCard article={a} />
-                  </li>
-                ))}
-              </ul>
+            {cover ? (
+              <div className="mt-5 space-y-5">
+                <CoverStory article={cover} />
+                {rest.length > 0 && (
+                  <ul className="grid gap-5 sm:grid-cols-2">
+                    {rest.map((a) => (
+                      <li key={a.id}>
+                        <EditorialArticleCard article={a} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ) : (
               <p className="mt-4 text-mute">{e.noArticles}</p>
             )}
@@ -100,7 +102,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
           {member && ownField && viewer.user.field && (
             <section aria-labelledby="offers-h">
-              <h2 id="offers-h" className="font-serif text-[1.75rem]">
+              <h2 id="offers-h" className="font-serif text-[2rem] leading-tight">
                 {fieldConfig(viewer.user.field.slug).offersTitle}
               </h2>
               <p className="mt-1 text-mute">{fieldConfig(viewer.user.field.slug).offersIntro}</p>

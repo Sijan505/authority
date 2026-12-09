@@ -135,6 +135,7 @@ export default async function AppHome() {
               value={member ? ed.planMember : viewer.isAdmin ? ed.planAdmin : ed.planContributor}
               hint={member && viewer.daysLeft !== null ? ed.planDaysLeft(viewer.daysLeft) : undefined}
               href="/app/account"
+              feature
             />
           </StatRow>
         </div>
