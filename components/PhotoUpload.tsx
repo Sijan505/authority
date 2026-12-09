@@ -209,7 +209,20 @@ function Adjuster({ source, onCancel, onDone }: { source: HTMLCanvasElement; onC
 }
 
 /** Change, adjust or remove the member's photo. */
-export function PhotoUpload({ name, current, hasUploaded }: { name: string | null; current: string | null; hasUploaded: boolean }) {
+export function PhotoUpload({
+  name,
+  current,
+  hasUploaded,
+  variant = "row",
+  children,
+}: {
+  name: string | null;
+  current: string | null;
+  hasUploaded: boolean;
+  /** "profile": a large centred photo with a camera button, for the top of Account. `children` sit under it. */
+  variant?: "row" | "profile";
+  children?: React.ReactNode;
+}) {
   const [upState, upload] = useActionState(uploadPhoto, {} as ActionState);
   const [rmState, remove] = useActionState(removePhoto, {} as ActionState);
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
@@ -237,6 +250,54 @@ export function PhotoUpload({ name, current, hasUploaded }: { name: string | nul
     fd.set("photo", new File([blob], "photo.jpg", { type: "image/jpeg" }));
     start(() => upload(fd));
   };
+
+  const message = (
+    <p className={`text-[0.8125rem] ${error || (state.message && !state.ok) ? "text-error" : "text-mute"}`} aria-live="polite">
+      {error ?? state.message ?? ""}
+    </p>
+  );
+
+  if (variant === "profile") {
+    return (
+      <div className="flex flex-col items-center text-center">
+        <input type="file" accept="image/*" onChange={onPick} className="sr-only" id="photo-input" />
+        <div className="relative">
+          <span className="block rounded-full p-[3px] ig-ring">
+            <span className="block rounded-full bg-ivory p-[3px]">
+              <Avatar name={name} image={preview ?? current} size={104} />
+            </span>
+          </span>
+          <label
+            htmlFor="photo-input"
+            aria-label={current || preview ? t.change : t.add}
+            className={`absolute right-0.5 bottom-0.5 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-2 border-ivory bg-tika text-paper shadow-md ${pending ? "pointer-events-none opacity-60" : ""}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+            </svg>
+          </label>
+        </div>
+        {children}
+        <div className="mt-3 flex items-center gap-3 text-[0.8125rem]">
+          <label htmlFor="photo-input" className={`cursor-pointer font-medium text-tika ${pending ? "pointer-events-none opacity-60" : ""}`}>
+            {pending ? t.saving : current || preview ? t.change : t.add}
+          </label>
+          {hasUploaded && !preview && (
+            <>
+              <span className="text-line" aria-hidden="true">
+                |
+              </span>
+              <button type="button" className="text-mute hover:text-ink" disabled={pending} onClick={() => start(() => remove())}>
+                {t.remove}
+              </button>
+            </>
+          )}
+        </div>
+        {message}
+        {source && <Adjuster source={source} onCancel={() => setSource(null)} onDone={onDone} />}
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-5">

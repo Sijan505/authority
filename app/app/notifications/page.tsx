@@ -94,7 +94,7 @@ export default async function NotificationsPage() {
               </section>
             ))
         )}
-        <div className="mt-8">
+        <div className="ed-card mt-8 p-5">
           <PushToggle />
         </div>
       </div>

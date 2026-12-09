@@ -68,16 +68,16 @@ export function PushToggle() {
 
   if (state === "loading") return null;
   return (
-    <section className="border border-ink p-5">
-      <h2 className="font-serif text-[1.25rem] font-light">{t.heading}</h2>
-      <p className="mt-1 text-sm text-mute">{state === "on" ? t.enabled : state === "denied" ? t.denied : state === "unsupported" ? t.unsupported : t.body}</p>
+    <section>
+      <h2 className="font-medium">{t.heading}</h2>
+      <p className="mt-0.5 text-[0.8125rem] text-mute">{state === "on" ? t.enabled : state === "denied" ? t.denied : state === "unsupported" ? t.unsupported : t.body}</p>
       {state === "off" && (
-        <button type="button" onClick={turnOn} disabled={busy} className="btn mt-4 w-full">
+        <button type="button" onClick={turnOn} disabled={busy} className="btn btn-sm mt-3 w-full !rounded-full">
           {t.on}
         </button>
       )}
       {state === "on" && (
-        <button type="button" onClick={turnOff} disabled={busy} className="btn btn-alt mt-4 w-full">
+        <button type="button" onClick={turnOff} disabled={busy} className="btn btn-alt btn-sm mt-3 w-full !rounded-full">
           {t.off}
         </button>
       )}

@@ -65,11 +65,11 @@ export function ThemeSwitch() {
   return (
     <fieldset>
       <legend className="sr-only">{t.heading}</legend>
-      <div className="grid grid-cols-3 border border-ink/25">
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-gold-pale p-1">
         {options.map((o) => (
           <label
             key={o.value}
-            className={`flex min-h-11 cursor-pointer items-center justify-center border-r border-ink/25 text-sm last:border-r-0 ${choice === o.value ? "bg-ink text-ivory" : "hover:bg-gold-pale/40"}`}
+            className={`flex min-h-10 cursor-pointer items-center justify-center rounded-full text-sm transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-tika ${choice === o.value ? "bg-paper font-medium text-ink shadow-sm" : "text-mute hover:text-ink"}`}
           >
             <input type="radio" name="app-theme" value={o.value} checked={choice === o.value} onChange={() => pick(o.value)} className="sr-only" />
             {o.label}

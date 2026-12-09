@@ -1346,3 +1346,8 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
     animation: none;
   }
 }
+
+/* Account: the ring around your profile photo, like a story ring. */
+.ig-ring {
+  background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+}
