@@ -4,7 +4,6 @@ import { Star } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
 import { InstallApp } from "@/components/InstallApp";
 import { MobileMenu } from "@/components/MobileMenu";
-import { site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
 
@@ -67,43 +66,5 @@ export async function SiteHeader() {
         </MobileMenu>
       </div>
     </header>
-  );
-}
-
-export function SiteFooter() {
-  return (
-    <footer className="site-footer mt-auto border-t border-line py-12 text-[0.9375rem] text-mute">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-6 px-6">
-        <span className="flex items-center gap-2.5">
-          <Star className="h-5 w-5" />
-          <span>
-            <span className="tracking-[0.2em] text-ink">{copy.brand.wordmark}</span>. {copy.brand.tagline}
-          </span>
-        </span>
-        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center sm:[&_a]:min-h-0">
-          <li>
-            <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
-              {site.instagramHandle}
-            </a>
-          </li>
-          <li>
-            <Link href="/contact" className="hover:text-ink">
-              {copy.home.join.contact}
-            </Link>
-          </li>
-          <li>
-            <InstallApp className="inline-flex min-h-11 items-center hover:text-ink sm:min-h-0" />
-          </li>
-          <li>
-            <Link href="/privacy" className="hover:text-ink">
-              {copy.footer.privacy}
-            </Link>
-          </li>
-          <li>
-            <span>{copy.footer.rights}</span>
-          </li>
-        </ul>
-      </div>
-    </footer>
   );
 }

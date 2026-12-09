@@ -4,7 +4,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { Analytics } from "@/components/Analytics";
 import { AppTabBar } from "@/components/AppTabBar";
 import { InquiryForm } from "@/components/Inquiry";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { SiteHeader } from "@/components/SiteChrome";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { copy } from "@/content/copy";
 import { siteUrl } from "@/lib/site-url";
@@ -57,7 +57,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div id="main" className="flex-1">
           {children}
         </div>
-        <SiteFooter />
         <AppTabBar />
         <UpdateBanner version={process.env.VERCEL_DEPLOYMENT_ID ?? "dev"} />
         <InquiryForm />

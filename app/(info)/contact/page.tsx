@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Container, PageHeading } from "@/components/Decor";
 import { site } from "@/config/site";
 import { copy } from "@/content/copy";
@@ -21,6 +22,14 @@ export default function ContactPage() {
           </a>
         </li>
       </ul>
+      {/* The site's only footer line: the website has no footer on other pages. */}
+      <p className="mt-16 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-line pt-6 text-[0.875rem] text-mute">
+        <span>{copy.footer.rights}</span>
+        <span aria-hidden="true">·</span>
+        <Link href="/privacy" className="hover:text-ink">
+          {copy.footer.privacy}
+        </Link>
+      </p>
     </Container>
   );
 }

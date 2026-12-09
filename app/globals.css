@@ -652,8 +652,7 @@ html:has(.intro-wrap:not([hidden])) .hero-letter {
     inset 0 0 0 5px rgb(158 42 43 / 0.18);
 }
 /* App screens use their own header and the bottom tab bar, not the website's chrome. */
-html:has(.app-shell) .site-header,
-html:has(.app-shell) .site-footer {
+html:has(.app-shell) .site-header {
   display: none;
 }
 .app-tabbar {
