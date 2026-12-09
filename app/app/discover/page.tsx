@@ -1,7 +1,7 @@
 import { ArticleCard } from "@/components/ArticleCard";
 import { AppHeader } from "@/components/AppHeader";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { articleSummarySelect, publishedWhere } from "@/lib/queries";
 
@@ -9,7 +9,7 @@ export const metadata = { title: "Discover" };
 
 /** Article previews, the member's own field first. Full pieces stay members-only on the article page. */
 export default async function DiscoverPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.app.discover;
   const articles = await db.article.findMany({
     where: publishedWhere(),

@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 
-/** Public article fields. Never includes `body`: full bodies are fetched only after an access check. */
+/** Article fields for lists and cards. Leaves out `body`, which only the article page loads. */
 export const articleSummarySelect = {
   id: true,
   slug: true,

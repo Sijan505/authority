@@ -5,7 +5,7 @@ import { Star } from "@/components/Decor";
 import { SignInButton } from "@/components/AuthButtons";
 import { PushToggle } from "@/components/PushToggle";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 
@@ -27,7 +27,7 @@ const ago = (d: Date) => {
 
 /** Recent notifications, newest first. Opening the screen marks them read. */
 export default async function NotificationsPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.social;
   if (!viewer) {
     return (

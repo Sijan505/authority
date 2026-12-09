@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { LOGO_PATH } from "@/components/Decor";
 import { LiveRefresh, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { ConciergeComposer } from "./Composer";
 
@@ -22,7 +22,7 @@ const tone: Record<string, string> = {
 /** One Request Desk request as a conversation between the member and the team. */
 export default async function ConciergeThread({ params }: PageProps<"/app/concierge/[id]">) {
   const { id } = await params;
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   if (!viewer) redirect("/app/concierge");
   const t = copy.app.concierge;
 

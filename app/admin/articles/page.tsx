@@ -9,7 +9,7 @@ export default async function AdminArticles() {
   await requireAdmin();
   const articles = await db.article.findMany({
     orderBy: { updatedAt: "desc" },
-    select: { id: true, title: true, slug: true, status: true, publishedAt: true, tags: true, field: { select: { name: true } } },
+    select: { id: true, title: true, slug: true, status: true, publishedAt: true, tags: true, authorName: true, author: { select: { email: true } }, field: { select: { name: true } } },
   });
 
   return (
@@ -25,6 +25,7 @@ export default async function AdminArticles() {
           <thead>
             <tr>
               <th scope="col">Title</th>
+              <th scope="col">Author</th>
               <th scope="col">Field</th>
               <th scope="col">Status</th>
               <th scope="col">Published</th>
@@ -41,6 +42,11 @@ export default async function AdminArticles() {
                     {a.title}
                   </Link>
                   {a.tags.length > 0 && <p className="text-sm">{a.tags.join(", ")}</p>}
+                </td>
+                <td>
+                  {a.authorName}
+                  {/* Contributor articles carry the writer's account; admin-written ones don't. */}
+                  {a.author && <p className="text-sm">Contributor · {a.author.email}</p>}
                 </td>
                 <td>{a.field.name}</td>
                 <td>{a.status === "PUBLISHED" ? "Published" : "Draft"}</td>

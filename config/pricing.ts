@@ -18,7 +18,7 @@ export const packages: Record<PackageId, { name: string; features: string[] }> =
   PRO: {
     name: "Member",
     features: [
-      "Full articles from your field",
+      "The Authority app on your phone",
       "Your field's home page and partner venue offers",
       "Comment on articles in your field",
       "Share your point of view in your field's discussion feed",

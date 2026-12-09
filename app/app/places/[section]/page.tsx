@@ -7,7 +7,7 @@ import { LocationSync } from "@/components/LocationSync";
 import { OsmAttribution, PickBadge, PlacesNotice } from "@/components/places";
 import { browseCities, distanceOptions, sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { type ListItem, formatDistance, parseFilters, resolveCity } from "@/lib/places/logic";
 import { listSection } from "@/lib/places/service";
 
@@ -25,7 +25,7 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
   if (!section) notFound();
   const sp = await searchParams;
   const t = copy.places;
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
 
   const header = (
     <AppHeader label={section.kicker} title={section.name}>

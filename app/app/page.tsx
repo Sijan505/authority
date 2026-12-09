@@ -8,7 +8,7 @@ import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { firstName, memberNumber, partOfDay } from "@/lib/app";
 import { db } from "@/lib/db";
 import { cardFor } from "@/lib/member-card";
@@ -53,7 +53,7 @@ function StarMark({ className }: { className: string }) {
 
 /** The app's home: greeting, membership card, the five worlds, reading, and what's coming up. */
 export default async function AppHome() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const a = copy.app;
   const member = viewer?.plan === "PRO";
   const [number, unread, card] = await Promise.all([

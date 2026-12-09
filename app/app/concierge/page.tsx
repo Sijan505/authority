@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
 import { conciergeCategories } from "@/config/site";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { ConciergeForm } from "./ConciergeForm";
 
@@ -19,7 +19,7 @@ const tone: Record<string, string> = {
 
 /** The Request Desk: members send a request; the team's reply and status show below. */
 export default async function ConciergePage({ searchParams }: PageProps<"/app/concierge">) {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.app.concierge;
   const member = viewer?.plan === "PRO";
   const { c } = await searchParams;

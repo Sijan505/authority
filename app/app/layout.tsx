@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { AppGate } from "@/components/AppGate";
 import { AppIntro } from "@/components/AppIntro";
-import { getViewer } from "@/lib/access";
+import { canOpenApp, getViewer } from "@/lib/access";
 import { themeScript } from "@/lib/app-theme";
 import { cardFor } from "@/lib/member-card";
 
@@ -11,14 +12,23 @@ export const viewport: Viewport = { themeColor: "#fcfbf0", viewportFit: "cover" 
 
 /** The installed app: its own header per screen, the bottom tab bar (root layout) and its own intro. */
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
-  const card = await cardFor(await getViewer());
+  const viewer = await getViewer();
+  // Anyone can install the app, but it only opens for members an admin has verified (and admins).
+  const open = canOpenApp(viewer);
+  const card = open ? await cardFor(viewer) : null;
 
   return (
     <div className="app-shell min-h-svh bg-ivory">
       {/* Light or dark, before anything is drawn (components/AppTheme.tsx). */}
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      <AppIntro card={card} />
-      {children}
+      {open ? (
+        <>
+          <AppIntro card={card} />
+          {children}
+        </>
+      ) : (
+        <AppGate viewer={viewer} />
+      )}
     </div>
   );
 }

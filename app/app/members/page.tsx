@@ -4,7 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { ConnectButton } from "@/components/social";
 import { MembersLocked } from "@/components/MembersLocked";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, blockedIds, relationOf } from "@/lib/social";
@@ -15,7 +15,7 @@ type Tab = "all" | "requests" | "connected";
 
 /** Find members across every field, answer requests, and see connections. Members only. */
 export default async function MembersPage({ searchParams }: PageProps<"/app/members">) {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.social;
   const sp = await searchParams;
   const tab: Tab = sp.tab === "requests" || sp.tab === "connected" ? sp.tab : "all";

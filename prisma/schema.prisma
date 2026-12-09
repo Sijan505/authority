@@ -120,6 +120,7 @@ model User {
   causedNotifications Notification[]     @relation("NotificationActor")
   pushSubscriptions   PushSubscription[]
   groupMessages       GroupMessage[]
+  articles            Article[]          @relation("ArticleAuthor")
 
   @@index([fieldId])
   @@map("users")
@@ -215,6 +216,7 @@ model Article {
   body        String
   fieldId     String        @map("field_id")
   authorName  String        @map("author_name")
+  authorId    String?       @map("author_id") // the contributor who wrote it; null for articles written by admins
   tags        String[]
   status      ArticleStatus @default(DRAFT)
   publishedAt DateTime?     @map("published_at")
@@ -222,9 +224,11 @@ model Article {
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
   field    Field     @relation(fields: [fieldId], references: [id])
+  author   User?     @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   comments Comment[]
 
   @@index([fieldId, status, publishedAt])
+  @@index([authorId])
   @@map("articles")
 }
 

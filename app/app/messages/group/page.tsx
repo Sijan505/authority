@@ -4,7 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { MembersLocked } from "@/components/MembersLocked";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { blockedIds } from "@/lib/social";
@@ -20,7 +20,7 @@ const day = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: 
  * people the viewer blocked, or who blocked them, are left out; join notices stay.
  */
 export default async function GroupChatPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.group;
   if (viewer?.plan !== "PRO") {
     return (

@@ -10,7 +10,7 @@ import { PushToggle } from "@/components/PushToggle";
 import { ThemeSwitch } from "@/components/AppTheme";
 import { cities, site } from "@/config/site";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
@@ -19,7 +19,7 @@ export const metadata = { title: "Account" };
 
 /** Profile, membership status and the links that live on the website. */
 export default async function AccountPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.app.account;
   const [number, card] = await Promise.all([memberNumber(viewer), cardFor(viewer)]);
   const a = copy.app;

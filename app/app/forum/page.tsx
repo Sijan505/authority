@@ -4,13 +4,13 @@ import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
 import { FieldTheme } from "@/components/FieldTheme";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 
 export const metadata = { title: "Forum" };
 
 /** The member's field discussion, inside the app. Members only (the discussion page checks again). */
 export default async function ForumPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.app.forum;
   const member = viewer?.plan === "PRO" && viewer.onboarded;
 

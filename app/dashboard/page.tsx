@@ -27,6 +27,15 @@ export default async function DashboardPage() {
           <h1 className="mt-2 text-4xl font-medium text-brown md:text-5xl">{f.heroTitle}</h1>
           <p className="mx-auto mt-3 max-w-xl text-lg">{f.heroText}</p>
         </header>
+        <div className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-2xl font-medium text-brown">{t.contributorHeading}</p>
+            <p>{t.contributorBody}</p>
+          </div>
+          <Link href="/dashboard/articles/new" className="btn btn-sm shrink-0">
+            {t.contributorCta}
+          </Link>
+        </div>
         <Notices viewer={viewer} pro={pro} />
       </main>
     );

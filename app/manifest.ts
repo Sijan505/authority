@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import { copy } from "@/content/copy";
 
 /**
- * Makes the site installable as an app ("Install app" in Chrome on Android, "Add to
- * Home Screen" on iPhone). It opens full screen, without the browser bar. The same
- * manifest is what a Play Store wrapper (Trusted Web Activity) reads later.
+ * The installable app ("Install app" in Chrome on Android, "Add to Home Screen" on
+ * iPhone), opening full screen without the browser bar. Anyone can install it; only
+ * admin-verified members get past the gate in app/app/layout.tsx. The same manifest
+ * is what a Play Store wrapper (Trusted Web Activity) reads later.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

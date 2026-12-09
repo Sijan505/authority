@@ -114,7 +114,7 @@ type ArticleValues = {
   published: boolean;
 };
 
-function Text({
+export function Text({
   name,
   label,
   defaultValue,
@@ -155,7 +155,7 @@ function Text({
   );
 }
 
-function FieldSelect({ fields, defaultValue, error }: { fields: Option[]; defaultValue: string; error?: string }) {
+export function FieldSelect({ fields, defaultValue, error }: { fields: Option[]; defaultValue: string; error?: string }) {
   return (
     <div>
       <label htmlFor="f-fieldId" className="label">
@@ -189,7 +189,7 @@ export function ArticleForm({ values, fields }: { values: ArticleValues; fields:
       <Text name="excerpt" label="Excerpt (public)" rows={3} defaultValue={values.excerpt} error={e.excerpt} />
       <Text
         name="body"
-        label="Body (members only)"
+        label="Body"
         rows={16}
         defaultValue={values.body}
         error={e.body}
@@ -244,7 +244,7 @@ export function OfferForm({ values, fields }: { values: OfferValues; fields: Opt
   );
 }
 
-type DeleteProps = { id: string; title: string; className?: string };
+export type DeleteProps = { id: string; title: string; className?: string };
 
 export function DeleteArticleButton(props: DeleteProps) {
   return (
@@ -261,7 +261,7 @@ export function DeleteOfferButton(props: DeleteProps) {
 }
 
 /** Delete button that asks for confirmation before submitting. */
-function ConfirmDeleteButton({
+export function ConfirmDeleteButton({
   id,
   action,
   message,

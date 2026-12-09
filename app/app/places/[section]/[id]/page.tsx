@@ -5,7 +5,7 @@ import { SignInButton } from "@/components/AuthButtons";
 import { OsmAttribution, PickBadge } from "@/components/places";
 import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { resolveCity } from "@/lib/places/logic";
 import { isPlaceId } from "@/lib/places/osm";
 import { placeDetail } from "@/lib/places/service";
@@ -19,7 +19,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/ap
   if (!section || !isPlaceId(id)) notFound();
   const sp = await searchParams;
   const t = copy.places;
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
 
   if (!viewer || viewer.suspended) {
     return (

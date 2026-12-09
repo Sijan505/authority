@@ -8,6 +8,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const t = copy.dashboard;
   const links = [
     { href: "/dashboard", label: t.home },
+    { href: "/dashboard/articles", label: t.myArticles },
     { href: "/dashboard/membership", label: t.membership },
     // Members only.
     ...(viewer.plan === "PRO"

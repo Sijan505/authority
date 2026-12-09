@@ -7,7 +7,7 @@ import { BlockButton } from "@/components/community";
 import { MembersLocked } from "@/components/MembersLocked";
 import { ConnectButton, DisconnectButton } from "@/components/social";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, blockedEitherWay, connectionBetween, relationOf } from "@/lib/social";
@@ -17,7 +17,7 @@ export const metadata = { title: "Member" };
 /** One member's profile, with connect / message / block. Only active members, never blocked ones. */
 export default async function MemberProfile({ params }: PageProps<"/app/members/[id]">) {
   const { id } = await params;
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.social;
   if (viewer?.plan !== "PRO") {
     return (

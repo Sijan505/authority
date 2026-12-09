@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FieldTag, formatDate } from "@/components/ArticleCard";
-import { SignInButton } from "@/components/AuthButtons";
 import { BlockButton, CommentForm, ReportButton, ShareLinks } from "@/components/community";
 import { FieldTheme } from "@/components/FieldTheme";
 import { copy } from "@/content/copy";
-import { canReadField, canUsePro, getViewer, hiddenUserIds, type Viewer } from "@/lib/access";
+import { canUsePro, getViewer, hiddenUserIds, type Viewer } from "@/lib/access";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site-url";
 import { articleSummarySelect, publishedWhere } from "@/lib/queries";
 
 async function findArticle(slug: string, viewer: Viewer | null) {
   return db.article.findFirst({
-    // Admins can preview drafts; everyone else sees published articles only.
-    where: viewer?.isAdmin ? { slug } : { slug, ...publishedWhere() },
+    // Admins can preview any draft and authors their own; everyone else sees published articles only.
+    where: viewer?.isAdmin
+      ? { slug }
+      : viewer
+        ? { slug, OR: [publishedWhere(), { authorId: viewer.user.id }] }
+        : { slug, ...publishedWhere() },
     select: articleSummarySelect,
   });
 }
@@ -31,14 +34,11 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
   const article = await findArticle(slug, viewer);
   if (!article) notFound();
 
-  const canRead = canReadField(viewer, article.fieldId);
   const pro = canUsePro(viewer, article.fieldId);
   const t = copy.articles;
 
-  // The body is only loaded from the database after the access check passes.
-  const body = canRead
-    ? (await db.article.findUniqueOrThrow({ where: { id: article.id }, select: { body: true } })).body
-    : null;
+  // Every article is free to read, signed in or not.
+  const { body } = await db.article.findUniqueOrThrow({ where: { id: article.id }, select: { body: true } });
 
   const url = `${siteUrl()}/articles/${article.slug}`;
 
@@ -60,17 +60,13 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
 
         <p className="mt-8 text-xl leading-relaxed italic">{article.excerpt}</p>
 
-        {body ? (
-          <div className="mt-6 space-y-5 text-lg leading-relaxed">
-            {body.split(/\n\s*\n/).map((para, i) => (
-              <p key={i} className="whitespace-pre-line">
-                {para}
-              </p>
-            ))}
-          </div>
-        ) : (
-          <Locked viewer={viewer} />
-        )}
+        <div className="mt-6 space-y-5 text-lg leading-relaxed">
+          {body.split(/\n\s*\n/).map((para, i) => (
+            <p key={i} className="whitespace-pre-line">
+              {para}
+            </p>
+          ))}
+        </div>
 
         {article.tags.length > 0 && (
           <ul className="mt-8 flex flex-wrap gap-2 text-sm">
@@ -86,52 +82,23 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
           <ShareLinks url={url} title={article.title} />
         </div>
 
-        {canRead && (
-          <section aria-labelledby="comments-h" className="mt-12 border-t border-gold/30 pt-8">
-            <h2 id="comments-h" className="text-3xl font-medium text-brown">
-              {copy.comments.heading}
-            </h2>
-            {pro && viewer ? (
-              <Comments articleId={article.id} viewer={viewer} />
-            ) : (
-              <p className="mt-3">
-                {copy.comments.proOnly}{" "}
-                <Link href="/dashboard/membership" className="link">
-                  {copy.dashboard.upgradeCta}
-                </Link>
-              </p>
-            )}
-          </section>
-        )}
+        <section aria-labelledby="comments-h" className="mt-12 border-t border-gold/30 pt-8">
+          <h2 id="comments-h" className="text-3xl font-medium text-brown">
+            {copy.comments.heading}
+          </h2>
+          {pro && viewer ? (
+            <Comments articleId={article.id} viewer={viewer} />
+          ) : (
+            <p className="mt-3">
+              {copy.comments.proOnly}{" "}
+              <Link href="/dashboard/membership" className="link">
+                {copy.dashboard.upgradeCta}
+              </Link>
+            </p>
+          )}
+        </section>
       </main>
     </FieldTheme>
-  );
-}
-
-function Locked({ viewer }: { viewer: Viewer | null }) {
-  const t = copy.articles;
-  const message = !viewer ? t.lockedSignedOut : !viewer.onboarded ? t.lockedOnboarding : viewer.plan ? t.lockedOtherField : t.lockedNotMember;
-  const action = !viewer
-    ? null
-    : !viewer.onboarded
-      ? { href: "/onboarding", label: t.onboardingCta }
-      : viewer.plan
-        ? { href: "/dashboard", label: copy.nav.dashboard }
-        : { href: "/dashboard/membership", label: t.memberCta };
-  return (
-    <div className="card mt-8 text-center">
-      <h2 className="text-2xl font-medium text-brown">{t.lockedHeading}</h2>
-      <p className="mt-2">{message}</p>
-      <div className="mt-5">
-        {action ? (
-          <Link href={action.href} className="btn btn-sm">
-            {action.label}
-          </Link>
-        ) : (
-          <SignInButton label={t.signInCta} callbackUrl="/dashboard/membership" className="btn btn-sm" />
-        )}
-      </div>
-    </div>
   );
 }
 

@@ -5,7 +5,7 @@ import { MembersLocked } from "@/components/MembersLocked";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { AppHeader } from "@/components/AppHeader";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, areConnected, blockedEitherWay } from "@/lib/social";
@@ -18,7 +18,7 @@ const day = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: 
 /** A private conversation with one connected member. Opening it marks their messages read. */
 export default async function ConversationPage({ params }: PageProps<"/app/messages/[id]">) {
   const { id } = await params;
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.social;
   if (viewer?.plan !== "PRO") {
     return (

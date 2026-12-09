@@ -4,7 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { MembersLocked } from "@/components/MembersLocked";
 import { LiveRefresh } from "@/components/social";
 import { copy } from "@/content/copy";
-import { getViewer } from "@/lib/access";
+import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { groupUnread } from "@/lib/group";
@@ -21,7 +21,7 @@ const when = (d: Date) => {
 
 /** Conversations with connected members, latest first, with unread counts. */
 export default async function MessagesPage() {
-  const viewer = await getViewer();
+  const viewer = await requireAppAccess();
   const t = copy.social;
   if (viewer?.plan !== "PRO") {
     return (
