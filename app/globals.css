@@ -1487,8 +1487,70 @@ html:has(.admin-shell) {
 html:has(.admin-shell) body {
   background: var(--color-ivory);
 }
+/* The console has its own sidebar, so the website header steps aside on wide screens. */
+@media (min-width: 1024px) {
+  html:has(.admin-shell) .site-header {
+    display: none;
+  }
+}
 html:has(.admin-shell) .site-header {
   background: var(--color-paper);
+}
+
+/* Fixed sidebar (components/AdminNav.tsx). */
+.admin-side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: 15rem;
+  flex-direction: column;
+  background: var(--color-paper);
+  border-right: 1px solid var(--color-line);
+}
+.admin-side-title {
+  padding: 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a9097;
+}
+.admin-side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  color: var(--color-mute);
+  font-size: 0.875rem;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+.admin-side-link:hover {
+  background: var(--color-gold-pale);
+  color: var(--color-ink);
+}
+.admin-side-link[aria-current="page"] {
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-weight: 500;
+  box-shadow: inset 2px 0 0 var(--color-tika);
+}
+
+/* Page titles get a quiet rule under the header row. */
+.admin-main > :first-child:is(header, div):has(> h1),
+.admin-main > h1:first-child {
+  padding-bottom: 1.25rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+/* Stat figures in cards read as dashboard numbers. */
+.admin-shell .card .text-4xl {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 /* The brand name keeps the website's gradient. */
 html:has(.admin-shell) .wordmark-gradient {

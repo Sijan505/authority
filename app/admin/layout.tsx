@@ -1,33 +1,68 @@
 import type { Metadata } from "next";
-import { AdminNav } from "@/components/AdminNav";
+import Link from "next/link";
+import { AdminNav, type AdminGroup } from "@/components/AdminNav";
+import { SignOutButton } from "@/components/AuthButtons";
+import { Avatar } from "@/components/Avatar";
 import { copy } from "@/content/copy";
 import { requireAdmin } from "@/lib/access";
+import { photoUrl } from "@/lib/photo";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  await requireAdmin();
+  const viewer = await requireAdmin();
   const n = copy.admin.nav;
-  const links: [string, string][] = [
-    ["/admin", n.dashboard],
-    ["/admin/inquiries", n.inquiries],
-    ["/admin/requests", n.requests],
-    ["/admin/payments", n.payments],
-    ["/admin/revenue", n.revenue],
-    ["/admin/shareholders", n.shareholders],
-    ["/admin/articles", n.articles],
-    ["/admin/offers", n.offers],
-    ["/admin/members", n.members],
-    ["/admin/places", n.places],
-    ["/admin/moderation", n.moderation],
+  // The same pages as before, grouped for the sidebar.
+  const groups: AdminGroup[] = [
+    { title: "Overview", links: [{ href: "/admin", label: n.dashboard, icon: "dashboard" }] },
+    {
+      title: "People",
+      links: [
+        { href: "/admin/inquiries", label: n.inquiries, icon: "inquiries" },
+        { href: "/admin/requests", label: n.requests, icon: "requests" },
+        { href: "/admin/members", label: n.members, icon: "members" },
+      ],
+    },
+    {
+      title: "Money",
+      links: [
+        { href: "/admin/payments", label: n.payments, icon: "payments" },
+        { href: "/admin/revenue", label: n.revenue, icon: "revenue" },
+        { href: "/admin/shareholders", label: n.shareholders, icon: "shareholders" },
+      ],
+    },
+    {
+      title: "Content",
+      links: [
+        { href: "/admin/articles", label: n.articles, icon: "articles" },
+        { href: "/admin/offers", label: n.offers, icon: "offers" },
+        { href: "/admin/places", label: n.places, icon: "places" },
+        { href: "/admin/moderation", label: n.moderation, icon: "moderation" },
+      ],
+    },
   ];
+
+  const footer = (
+    <div className="flex items-center gap-2.5">
+      <Avatar name={viewer.user.name} image={photoUrl(viewer.user)} size={32} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[0.8125rem] font-medium">{viewer.user.name ?? viewer.user.email}</p>
+        <div className="flex gap-3 text-[0.75rem] text-mute">
+          <Link href="/" className="hover:text-ink">
+            Website
+          </Link>
+          <SignOutButton className="hover:text-ink" />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="admin-shell">
-      <div className="admin-bar sticky top-16 z-40">
-        {/* One row; on phones it scrolls sideways instead of wrapping into a cramped block. */}
-        <AdminNav links={links} label="Admin" />
+      <AdminNav groups={groups} footer={footer} />
+      <div className="lg:pl-60">
+        <main className="admin-main mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">{children}</main>
       </div>
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">{children}</main>
     </div>
   );
 }
