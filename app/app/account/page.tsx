@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
 import { AppHeader } from "@/components/AppHeader";
 import { CityForm } from "@/components/CityForm";
-import { SignInButton, SignOutButton } from "@/components/AuthButtons";
+import { SignOutButton } from "@/components/AuthButtons";
 import { InstallApp } from "@/components/InstallApp";
 import { MemberCard } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -40,7 +40,7 @@ function RowIcon({ d }: { d: string }) {
 /** A small heading above a grouped card, like a phone's settings screen. */
 function Group({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={id ? `${id}-h` : undefined} className="mt-8 scroll-mt-6">
+    <section id={id} aria-labelledby={id ? `${id}-h` : undefined} className="mt-8 scroll-mt-20">
       <h2 id={id ? `${id}-h` : undefined} className="ed-kicker mb-2 px-1">
         {title}
       </h2>
@@ -68,56 +68,72 @@ export default async function AccountPage() {
   ].filter((l) => l.show);
 
   const details = [
-    { label: t.membership, value: member ? a.tierMember : t.none },
-    ...(number ? [{ label: a.account.number, value: `No. ${number}` }] : []),
-    ...(viewer.proExpiresAt ? [{ label: t.expires, value: formatDate(viewer.proExpiresAt) }] : []),
     { label: t.field, value: viewer.user.field?.name ?? "—" },
+    { label: t.city, value: viewer.user.city ?? "—" },
     { label: "Email", value: viewer.user.email },
   ];
+  // Share of the membership period left, for the bar on the cover (a year unless under a month is left).
+  const left = viewer.daysLeft ?? 0;
+  const progress = member ? Math.max(4, Math.min(100, Math.round((left / (left <= 31 ? 31 : 365)) * 100))) : 0;
 
   return (
     <main>
       <AppHeader label={t.heading} />
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-12">
-        {viewer ? (
+      <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+        {/* The cover: photo, name and membership with days left, on the dark card used on Home. */}
+        <section aria-label={t.heading} className="home-hero acct-cover relative overflow-hidden rounded-[28px] px-5 pt-7 pb-5">
           <PhotoUpload name={viewer.user.name} current={photoUrl(viewer.user)} hasUploaded={!!viewer.user.photoUpdatedAt} variant="profile">
-            <h1 className="mt-4 font-serif text-[1.875rem] leading-tight">{viewer.user.name ?? a.guest.heading}</h1>
-            <p className="mt-0.5 text-[0.875rem] text-mute">{viewer.user.email}</p>
+            <h1 className="mt-4 font-serif text-[2rem] leading-tight">{viewer.user.name ?? a.guest.heading}</h1>
+            <p className="mt-0.5 max-w-full truncate text-[0.875rem] text-mute">{viewer.user.email}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[0.75rem] font-medium">
-              <span className={`rounded-full px-2.5 py-1 ${member ? "bg-tika text-paper" : "bg-gold-pale text-mute"}`}>{member ? a.tierMember : t.none}</span>
-              {number && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-ink">{a.memberNo(number)}</span>}
-              {viewer.isAdmin && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-ink">{copy.nav.admin}</span>}
+              <span className={`rounded-full px-2.5 py-1 ${member ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/10"}`}>{member ? a.tierMember : t.none}</span>
+              {number && <span className="rounded-full bg-white/10 px-2.5 py-1">{a.memberNo(number)}</span>}
+              {viewer.user.field && <span className="rounded-full bg-white/10 px-2.5 py-1">{viewer.user.field.name}</span>}
+              {viewer.isAdmin && <span className="rounded-full bg-white/10 px-2.5 py-1">{copy.nav.admin}</span>}
             </div>
           </PhotoUpload>
-        ) : (
-          <div className="ed-card p-6 text-center">
-            <p>{t.signedOut}</p>
-            <SignInButton label={a.guest.signIn} callbackUrl="/app" className="btn mt-4 w-full !rounded-full" />
-          </div>
-        )}
 
-        {/* Membership status and days left (moved here from Home). */}
-        <Group id="membership" title={t.membership}>
-          <Link href="/dashboard/membership" className="ed-card ed-stat ed-stat-feature ed-lift flex items-center justify-between gap-4 p-5">
-            <span className="min-w-0">
-              <span className="ed-kicker block">{t.membership}</span>
-              <span className="mt-2 block font-serif text-[1.75rem] leading-none">{member ? a.tierMember : viewer.isAdmin ? copy.editorial.planAdmin : t.none}</span>
-              <span className="mt-2 block text-[0.875rem] text-mute">
-                {member && viewer.daysLeft !== null ? (
-                  <>
-                    <span className={viewer.showRenewal ? "font-medium text-tika" : "font-medium text-ink"}>{copy.editorial.planDaysLeft(viewer.daysLeft)}</span>
-                    {viewer.proExpiresAt && <> · {t.expires} {formatDate(viewer.proExpiresAt)}</>}
-                  </>
-                ) : (
-                  copy.editorial.planUpgrade
-                )}
+          {/* Membership: days left, a bar for the time remaining and the next step. */}
+          <Link href="/dashboard/membership" id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-[0.6875rem] font-medium tracking-[0.18em] text-mute uppercase">{t.membership}</span>
+                <span className="mt-1 block font-serif text-[1.25rem] leading-tight">
+                  {member && viewer.daysLeft !== null ? copy.editorial.planDaysLeft(viewer.daysLeft) : viewer.isAdmin && !member ? copy.editorial.planAdmin : copy.editorial.planUpgrade}
+                </span>
+              </span>
+              <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium ${viewer.showRenewal || !member ? "bg-[#e57a72] text-[#1d1b18]" : "bg-white/15"}`}>
+                {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : copy.app.join.cta}
               </span>
             </span>
-            <span className="shrink-0 rounded-full bg-tika px-3.5 py-1.5 text-[0.8125rem] font-medium text-paper">
-              {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : copy.app.join.cta}
-            </span>
+            {member && (
+              <>
+                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span className={`block h-full rounded-full ${viewer.showRenewal ? "bg-[#e57a72]" : "bg-[#e2b65a]"}`} style={{ width: `${progress}%` }} />
+                </span>
+                {viewer.proExpiresAt && (
+                  <span className="mt-2 block text-[0.8125rem] text-mute">
+                    {t.expires} {formatDate(viewer.proExpiresAt)}
+                  </span>
+                )}
+              </>
+            )}
           </Link>
-        </Group>
+        </section>
+
+        {/* Shortcuts to the screens people open most from here. */}
+        <nav aria-label={a.account.more} className="mt-5 grid grid-cols-3 gap-3">
+          {[
+            card ? { href: "#card", label: a.account.cardShort, d: "M3.5 6h17v12h-17zM3.5 10h17M7 14.5h4" } : { href: "/dashboard/membership", label: t.links.membership, d: ICONS.membership },
+            { href: "/dashboard", label: t.links.field, d: ICONS.field },
+            { href: "/app/notifications", label: a.account.alertsShort, d: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" },
+          ].map((x) => (
+            <Link key={x.href} href={x.href} className="ed-card ed-lift flex flex-col items-center gap-2 px-2 py-4 text-center">
+              <RowIcon d={x.d} />
+              <span className="text-[0.8125rem] leading-tight font-medium">{x.label}</span>
+            </Link>
+          ))}
+        </nav>
 
         {card && (
           <Group id="card" title={a.card.heading}>

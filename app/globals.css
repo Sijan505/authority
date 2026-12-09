@@ -1454,3 +1454,15 @@ html:has(.app-shell) .input {
     transition: none;
   }
 }
+
+/* Account cover (app/app/account/page.tsx): the profile photo block on the dark card.
+   Re-points the theme tokens inside it so PhotoUpload's links, ring and camera button read on charcoal. */
+.acct-cover {
+  --color-ivory: #1f1e1b;
+  --color-ink: #f7f2e8;
+  --color-mute: rgb(233 220 192 / 0.75);
+  --color-line: rgb(255 255 255 / 0.2);
+  --color-tika: #e9c46a;
+  --color-paper: #1d1b18;
+  color: #f7f2e8;
+}

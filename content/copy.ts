@@ -661,6 +661,8 @@ export const copy = {
       showQr: "Show QR code to scan",
       renew: "Renew",
       manage: "Manage",
+      cardShort: "My card",
+      alertsShort: "Notifications",
       details: "Your details",
       preferences: "Preferences",
       more: "More",
