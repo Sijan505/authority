@@ -1001,6 +1001,13 @@ export const copy = {
   contact: {
     heading: "Contact the team",
     body: "For membership, the Founder Circle, partnerships and press, email the team or message us on Instagram.",
+    kicker: "Get in touch",
+    emailLabel: "Email",
+    instagramLabel: "Instagram",
+    topicsHeading: "Write to us about",
+    topics: ["Membership", "The Founder Circle", "Partnerships", "Press"],
+    joinHeading: "Not a member yet?",
+    joinBody: "Register your interest and we'll be in touch when invitations open.",
   },
 
   privacy: {
