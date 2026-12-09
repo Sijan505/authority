@@ -7,8 +7,8 @@ import { cardFor } from "@/lib/member-card";
 
 export const metadata: Metadata = { title: { default: "App", template: "%s · Authority" } };
 
-// The app is ivory like the website, so the phone's status bar matches it.
-export const viewport: Viewport = { themeColor: "#fcfbf0", viewportFit: "cover" };
+// The status bar matches the app's editorial paper (lib/app-theme.ts for dark).
+export const viewport: Viewport = { themeColor: "#f6f4ef", viewportFit: "cover" };
 
 /** The installed app: its own header per screen, the bottom tab bar (root layout) and its own intro. */
 export default async function AppLayout({ children }: LayoutProps<"/app">) {

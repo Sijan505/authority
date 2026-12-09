@@ -4,6 +4,7 @@ import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
 import { MemberCard } from "@/components/MemberCard";
+import { EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
 import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
@@ -11,8 +12,10 @@ import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { firstName, memberNumber, partOfDay } from "@/lib/app";
 import { db } from "@/lib/db";
+import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
+import { listFields } from "@/lib/queries";
 
 export const metadata = { title: "Home" };
 
@@ -56,11 +59,19 @@ export default async function AppHome() {
   const viewer = await requireAppAccess();
   const a = copy.app;
   const member = viewer?.plan === "PRO";
-  const [number, unread, card] = await Promise.all([
+  const ed = copy.editorial;
+  const [number, unread, card, stats, latest, comments, fields] = await Promise.all([
     memberNumber(viewer),
     viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null } }) : 0,
     cardFor(viewer),
+    viewerStats(viewer),
+    latestArticles({ take: 12 }),
+    facultyComments({ take: 3 }),
+    listFields(),
   ]);
+  // The member's own field first, then the rest, newest first.
+  const own = viewer.user.fieldId;
+  const reading = [...latest.filter((x) => x.fieldId === own), ...latest.filter((x) => x.fieldId !== own)].slice(0, 3);
   const avatar = viewer ? photoUrl(viewer.user) : null;
   const tier = !viewer ? a.tierGuest : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
@@ -115,6 +126,19 @@ export default async function AppHome() {
       </AppHeader>
 
       <div className="mx-auto max-w-xl px-5 pt-8 pb-12">
+        <div className="mb-12">
+          <StatRow>
+            <StatCard label={ed.statNew} value={stats.newThisMonth} hint={ed.statNewHint(null)} href="/app/discover" />
+            <StatCard label={ed.statOwn} value={stats.ownArticles} hint={ed.statOwnHint} href="/dashboard/articles" />
+            <StatCard
+              label={ed.statPlan}
+              value={member ? ed.planMember : viewer.isAdmin ? ed.planAdmin : ed.planContributor}
+              hint={member && viewer.daysLeft !== null ? ed.planDaysLeft(viewer.daysLeft) : undefined}
+              href="/app/account"
+            />
+          </StatRow>
+        </div>
+
         {!viewer && (
           <section className="mb-10 border border-gold/50 bg-paper/70 p-6">
             <p className="text-[0.625rem] font-semibold tracking-[0.24em] text-tika uppercase">{a.guest.kicker}</p>
@@ -212,21 +236,40 @@ export default async function AppHome() {
           <SectionTitle n={++section} id="read-h">
             {a.readHeading}
           </SectionTitle>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { href: "/app/discover", label: a.tabs.discover, body: a.readBody, icon: <path d="M5 4.5h9.5l4.5 4.5v10.5H5zM14.5 4.5V9H19M8 12.5h8M8 15.5h6" /> },
-              { href: "/app/forum", label: a.tabs.forum, body: a.forumBody, icon: <path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" /> },
-            ].map((l) => (
-              <Link key={l.href} href={l.href} className="group flex flex-col justify-between gap-6 border border-line bg-paper/70 p-4 transition-colors hover:border-tika">
-                <svg viewBox="0 0 24 24" className="h-6 w-6 text-tika" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  {l.icon}
-                </svg>
-                <span>
-                  <span className="block font-serif text-[1.25rem] leading-tight">{l.label}</span>
-                  <span className="mt-1 block text-[0.8125rem] text-mute">{l.body}</span>
-                </span>
+          {/* The fields, as a strip: the phone's version of the dashboard's sidebar. */}
+          <nav aria-label={ed.fields} className="swipe-rail -mx-5 mb-5 flex gap-2 overflow-x-auto px-5">
+            {fields.map((f) => (
+              <Link
+                key={f.id}
+                href={`/app/discover?field=${f.slug}`}
+                className="field-tag py-1"
+                style={{ "--tag": fieldConfig(f.slug).accent } as React.CSSProperties}
+              >
+                {f.name}
               </Link>
             ))}
+          </nav>
+          {reading.length ? (
+            <ul className="space-y-3">
+              {reading.map((x) => (
+                <li key={x.id}>
+                  <EditorialArticleCard article={x} compact />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-mute">{ed.noArticles}</p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[0.875rem]">
+            <Link href="/app/discover" className="text-tika hover:underline">
+              {ed.seeAll}
+            </Link>
+            <Link href="/app/forum" className="text-mute hover:text-ink">
+              {a.tabs.forum} →
+            </Link>
+          </div>
+          <div className="mt-8">
+            <FacultyPanel comments={comments} locked={false} />
           </div>
         </section>
 

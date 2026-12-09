@@ -14,13 +14,10 @@ export function formatDate(d: Date | null) {
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
 }
 
+/** A field's small, quiet tag: its own colour, tinted for light and dark backgrounds (.field-tag). */
 export function FieldTag({ slug, name }: { slug: string; name: string }) {
-  const f = fieldConfig(slug);
   return (
-    <span
-      className="inline-block rounded-full border px-2.5 py-0.5 text-sm"
-      style={{ color: f.accent, borderColor: `${f.accent}66` }}
-    >
+    <span className="field-tag" style={{ "--tag": fieldConfig(slug).accent } as React.CSSProperties}>
       {name}
     </span>
   );

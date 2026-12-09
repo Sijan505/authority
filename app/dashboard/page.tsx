@@ -1,167 +1,139 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArticleCard, formatDate } from "@/components/ArticleCard";
-import { Placeholder } from "@/components/Decor";
+import { formatDate } from "@/components/ArticleCard";
+import { EditorialArticleCard, FacultyPanel, StatCard, StatRow } from "@/components/editorial";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
 import { requireOnboarded, type Viewer } from "@/lib/access";
+import { firstName, partOfDay } from "@/lib/app";
 import { db } from "@/lib/db";
+import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { proStatus, type ProStatus } from "@/lib/membership";
-import { articleSummarySelect, liveOffersWhere, publishedWhere } from "@/lib/queries";
+import { liveOffersWhere } from "@/lib/queries";
 
 export const metadata: Metadata = { title: copy.dashboard.home };
 
-export default async function DashboardPage() {
+const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kathmandu" });
+
+/**
+ * The member dashboard: a greeting, three stat cards, the latest articles (all fields, or the
+ * one picked in the sidebar) and the faculty comments panel. Every article is open to read;
+ * faculty comments are for members (and admins), so contributors see a locked prompt to join.
+ */
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const viewer = await requireOnboarded();
   const t = copy.dashboard;
+  const e = copy.editorial;
+  const member = viewer.plan === "PRO";
+  const unlocked = member || viewer.isAdmin;
 
-  const f = fieldConfig(viewer.user.field?.slug);
+  const slug = (await searchParams).field;
+  const field = typeof slug === "string" ? await db.field.findUnique({ where: { slug } }) : null;
+  const fieldId = field?.id;
+  const ownField = !!viewer.user.fieldId && (!field || field.id === viewer.user.fieldId);
 
-  // Field content is for paying members (and admins). Everyone else sees how to join.
-  if (viewer.plan !== "PRO" && !viewer.isAdmin) {
-    const pro = await proStatus(viewer.user.id, false);
-    return (
-      <main className="mx-auto max-w-3xl space-y-10 px-4 py-12 sm:px-6">
-        <header className="text-center">
-          <p className="text-sm uppercase tracking-[0.25em] accent-text">{f.name}</p>
-          <h1 className="mt-2 text-4xl font-medium text-brown md:text-5xl">{f.heroTitle}</h1>
-          <p className="mx-auto mt-3 max-w-xl text-lg">{f.heroText}</p>
-        </header>
-        <div className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-2xl font-medium text-brown">{t.contributorHeading}</p>
-            <p>{t.contributorBody}</p>
-          </div>
-          <Link href="/dashboard/articles/new" className="btn btn-sm shrink-0">
-            {t.contributorCta}
-          </Link>
-        </div>
-        <Notices viewer={viewer} pro={pro} />
-      </main>
-    );
-  }
-
-  // Everything below is scoped to the member's own field.
-  const fieldId = viewer.user.fieldId!;
-  const [articles, offers, pro] = await Promise.all([
-    db.article.findMany({
-      where: { ...publishedWhere(), fieldId },
-      orderBy: { publishedAt: "desc" },
-      take: 13,
-      select: articleSummarySelect,
-    }),
-    db.offer.findMany({ where: liveOffersWhere(fieldId), orderBy: [{ venue: "asc" }, { createdAt: "desc" }] }),
-    proStatus(viewer.user.id, viewer.plan === "PRO"),
+  const [articles, comments, stats, offers, pro] = await Promise.all([
+    latestArticles({ fieldId, take: 12 }),
+    unlocked ? facultyComments({ fieldId, take: 6 }) : Promise.resolve([]),
+    viewerStats(viewer, fieldId),
+    // Partner offers stay with the member's own field.
+    member && ownField ? db.offer.findMany({ where: liveOffersWhere(viewer.user.fieldId!), orderBy: [{ venue: "asc" }, { createdAt: "desc" }] }) : Promise.resolve([]),
+    proStatus(viewer.user.id, member),
   ]);
-  const [featured, ...rest] = articles;
+  const f = field ? fieldConfig(field.slug) : null;
+  const first = firstName(viewer.user.name);
 
-  const venues = Object.entries(
-    offers.reduce<Record<string, typeof offers>>((acc, o) => {
-      (acc[o.venue] ??= []).push(o);
-      return acc;
-    }, {}),
-  );
+  return (
+    <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-8 lg:py-12">
+      <Notices viewer={viewer} pro={pro} />
 
-  const blocks = {
-    featured: featured && (
-      <section key="featured" aria-labelledby="featured-h" className="grid items-center gap-8 md:grid-cols-2">
-        <Placeholder label={`Image: ${f.name}`} className="aspect-[4/3] rounded-sm" />
-        <div>
-          <p className="text-sm uppercase tracking-[0.2em] accent-text">{f.featuredLabel}</p>
-          <h2 id="featured-h" className="mt-2 text-3xl leading-tight font-medium text-brown md:text-4xl">
-            <Link href={`/articles/${featured.slug}`} className="hover:underline hover:underline-offset-4">
-              {featured.title}
-            </Link>
-          </h2>
-          <p className="mt-3 text-lg">{featured.excerpt}</p>
-          <p className="mt-2 text-sm">
-            {featured.authorName} · {formatDate(featured.publishedAt)}
+      <header>
+        <p className="text-[0.875rem] text-mute">{today()}</p>
+        <h1 className="mt-1 font-serif text-[2.25rem] leading-tight sm:text-[2.75rem]">
+          {copy.app.greetingPart(partOfDay())}
+          {first && <>, {first}</>}
+        </h1>
+        {f && field && (
+          <p className="mt-2 max-w-2xl text-mute">
+            <span className="field-tag mr-2 align-middle" style={{ "--tag": f.accent } as React.CSSProperties}>
+              {field.name}
+            </span>
+            {f.heroText}
           </p>
-        </div>
-      </section>
-    ),
-    articles: (rest.length > 0 || !featured) && (
-      <section key="articles" aria-labelledby="articles-h">
-        <h2 id="articles-h" className="text-3xl font-medium text-brown">
-          {t.articles}
-        </h2>
-        {rest.length ? (
-          <ul className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((a) => (
-              <li key={a.id}>
-                <ArticleCard article={a} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4">{t.noArticles}</p>
         )}
-      </section>
-    ),
-    offers: (
-      <section key="offers" aria-labelledby="offers-h">
-        <h2 id="offers-h" className="text-3xl font-medium text-brown">
-          {f.offersTitle}
-        </h2>
-        <p className="mt-2">{f.offersIntro}</p>
-        {offers.length ? (
-          <ul className="mt-6 divide-y divide-gold/30 border-y border-gold/30">
-            {offers.map((o) => (
-              <li key={o.id} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-                <span>
-                  <strong className="text-brown">{o.name}</strong> · {o.venue}
-                </span>
-                <span className="accent-text">{o.discountText}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 italic">{t.noOffers}</p>
-        )}
-      </section>
-    ),
-    venues: venues.length > 0 && (
-      <section key="venues" aria-labelledby="venues-h">
-        <h2 id="venues-h" className="text-3xl font-medium text-brown">
-          {t.venues}
-        </h2>
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {venues.map(([venue, list]) => (
-            <li key={venue} className="card border-t-4" style={{ borderTopColor: "var(--accent)" }}>
-              <h3 className="text-2xl font-medium text-brown">{venue}</h3>
-              <ul className="mt-3 space-y-3">
-                {list.map((o) => (
-                  <li key={o.id}>
-                    <p className="text-lg font-semibold accent-text">{o.discountText}</p>
-                    <p className="text-sm">
-                      {o.name}
-                      {o.validUntil && (
-                        <>
-                          {" "}
-                          · {t.valid} {t.until} {formatDate(o.validUntil)}
-                        </>
-                      )}
-                    </p>
+      </header>
+
+      <StatRow>
+        <StatCard label={e.statNew} value={stats.newThisMonth} hint={e.statNewHint(field?.name ?? null)} />
+        <StatCard label={e.statOwn} value={stats.ownArticles} hint={e.statOwnHint} href="/dashboard/articles" />
+        <StatCard
+          label={e.statPlan}
+          value={member ? e.planMember : e.planContributor}
+          hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : <span className="text-tika">{e.planUpgrade}</span>}
+          href="/dashboard/membership"
+        />
+      </StatRow>
+
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-12">
+          <section aria-labelledby="latest-h">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 id="latest-h" className="font-serif text-[1.75rem]">
+                {field ? e.latestIn(field.name) : e.latest}
+              </h2>
+              <Link href="/dashboard/articles/new" className="btn btn-sm">
+                {e.write}
+              </Link>
+            </div>
+            {articles.length ? (
+              <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                {articles.map((a) => (
+                  <li key={a.id}>
+                    <EditorialArticleCard article={a} />
                   </li>
                 ))}
               </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ),
-  };
+            ) : (
+              <p className="mt-4 text-mute">{e.noArticles}</p>
+            )}
+          </section>
 
-  return (
-    <main className="mx-auto max-w-6xl space-y-16 px-4 py-12 sm:px-6">
-      <Notices viewer={viewer} pro={pro} />
-      <header className="text-center">
-        <p className="text-sm uppercase tracking-[0.25em] accent-text">{f.name}</p>
-        <h1 className="mt-2 text-5xl font-medium text-brown md:text-6xl">{f.heroTitle}</h1>
-        <p className="mx-auto mt-3 max-w-xl text-xl">{f.heroText}</p>
-        <div className="mx-auto mt-6 h-px w-24" style={{ background: "var(--accent)" }} role="presentation" />
-      </header>
-      {f.layout.map((key) => blocks[key])}
+          {member && ownField && viewer.user.field && (
+            <section aria-labelledby="offers-h">
+              <h2 id="offers-h" className="font-serif text-[1.75rem]">
+                {fieldConfig(viewer.user.field.slug).offersTitle}
+              </h2>
+              <p className="mt-1 text-mute">{fieldConfig(viewer.user.field.slug).offersIntro}</p>
+              {offers.length ? (
+                <ul className="ed-card mt-5 divide-y divide-line">
+                  {offers.map((o) => (
+                    <li key={o.id} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+                      <span>
+                        <span className="font-medium">{o.name}</span> <span className="text-mute">· {o.venue}</span>
+                      </span>
+                      <span className="text-tika">
+                        {o.discountText}
+                        {o.validUntil && (
+                          <span className="text-[0.8125rem] text-mute">
+                            {" "}
+                            · {t.until} {formatDate(o.validUntil)}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-mute">{t.noOffers}</p>
+              )}
+            </section>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <FacultyPanel comments={comments} locked={!unlocked} />
+        </aside>
+      </div>
     </main>
   );
 }
@@ -175,6 +147,7 @@ function Notices({ viewer, pro }: { viewer: Viewer; pro: ProStatus }) {
     rejected: [t.rejectedHeading, t.rejectedBody],
     expired: [t.expiredHeading, t.expiredBody],
   }[pro.state as "pending" | "rejected" | "expired"];
+  if (!status && !(viewer.showRenewal && viewer.daysLeft !== null)) return null;
   return (
     <div className="space-y-4">
       {status && (
@@ -198,17 +171,6 @@ function Notices({ viewer, pro }: { viewer: Viewer; pro: ProStatus }) {
           </div>
           <Link href="/dashboard/membership" className="btn btn-accent btn-sm shrink-0">
             {t.renewCta}
-          </Link>
-        </div>
-      )}
-      {!member && pro.state !== "pending" && (
-        <div className="card flex flex-col gap-3 border-2 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--accent)" }}>
-          <div>
-            <p className="text-2xl font-medium text-brown">{t.upgradeHeading}</p>
-            <p>{t.upgradeBody}</p>
-          </div>
-          <Link href="/dashboard/membership" className="btn btn-accent shrink-0">
-            {t.upgradeCta}
           </Link>
         </div>
       )}

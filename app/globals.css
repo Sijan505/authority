@@ -838,65 +838,6 @@ body:has(.app-tabbar) .inq-prompt {
   bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
-/*
- * ---------- App dark mode ----------
- * The app's previous look: brand-brown header, tab bar, panels, tiles and intro, with
- * ivory content. Chosen in Account → Appearance (components/AppTheme.tsx), which sets
- * <html data-app-theme="dark">. Inside the brown areas the colour tokens are flipped,
- * so every utility (text, borders, buttons) turns light-on-brown with no extra classes.
- */
-html[data-app-theme="dark"] .app-header,
-html[data-app-theme="dark"] .app-tabbar,
-html[data-app-theme="dark"] .app-panel {
-  --color-ivory: var(--brand-brown);
-  --color-paper: var(--brand-brown-raised);
-  --color-ink: var(--brand-ivory);
-  --color-brown: var(--brand-ivory);
-  --color-mute: color-mix(in srgb, var(--brand-ivory) 72%, transparent);
-  --color-line: color-mix(in srgb, var(--brand-gold-pale) 18%, transparent);
-  --color-tika: var(--brand-gold);
-  --color-gold-pale: color-mix(in srgb, var(--brand-gold-pale) 12%, transparent);
-  color: var(--brand-ivory);
-}
-html[data-app-theme="dark"] .app-header {
-  background: var(--brand-brown);
-  border-color: transparent;
-}
-html[data-app-theme="dark"] .app-header .wordmark-gradient {
-  background: linear-gradient(90deg, var(--brand-gold-pale) 0%, var(--brand-gold) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-html[data-app-theme="dark"] .app-tabbar {
-  background: var(--brand-brown);
-  border-color: color-mix(in srgb, var(--brand-gold) 25%, transparent);
-}
-/* Badge numbers stay dark on gold. */
-html[data-app-theme="dark"] .app-tabbar .bg-gold {
-  color: var(--brand-brown);
-}
-html[data-app-theme="dark"] .app-panel {
-  background: var(--brand-brown);
-  border-color: transparent;
-}
-html[data-app-theme="dark"] .app-tile-art {
-  --color-tika: var(--brand-gold);
-  background:
-    radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--brand-gold) 35%, transparent), transparent 60%),
-    linear-gradient(160deg, var(--brand-brown-raised) 0%, var(--brand-brown) 55%, var(--brand-brown-deep) 100%);
-}
-html[data-app-theme="dark"] .app-intro {
-  background: radial-gradient(120% 80% at 50% 35%, var(--brand-brown-raised) 0%, var(--brand-brown) 55%, var(--brand-brown-deeper) 100%);
-}
-html[data-app-theme="dark"] .app-intro-card {
-  box-shadow:
-    0 40px 80px -30px rgb(0 0 0 / 0.7),
-    var(--card-inset);
-}
-html[data-app-theme="dark"] .app-intro-tagline {
-  color: color-mix(in srgb, var(--brand-gold-pale) 75%, transparent);
-}
-
 /* ---------- App home: editorial world cards (app/app/page.tsx) ---------- */
 /* Each card sets --tile-accent and --tile-tint from the website's field palette. */
 .world-card {
@@ -919,11 +860,182 @@ html[data-app-theme="dark"] .app-intro-tagline {
 .swipe-rail::-webkit-scrollbar {
   display: none;
 }
-/* Dark mode: deep versions of each world's colour, with the light tint as type. */
-html[data-app-theme="dark"] .world-card {
-  color: var(--tile-tint);
-  background:
-    radial-gradient(120% 80% at 90% 0%, color-mix(in srgb, var(--brand-gold) 28%, transparent), transparent 55%),
-    linear-gradient(165deg, var(--tile-accent) 0%, color-mix(in srgb, var(--tile-accent) 55%, var(--brand-brown-darkest)) 100%);
-  border-color: color-mix(in srgb, var(--brand-gold) 25%, transparent);
+
+/*
+ * ---------- Warm editorial theme (app and member dashboard) ----------
+ * A magazine, not a SaaS tool: neutral paper, near-black ink, one deep red accent for active
+ * states and primary buttons, serif titles over a clean sans, two weights (regular, medium).
+ * Pages opt in by containing .editorial (app/dashboard/layout.tsx) or .app-shell (the app).
+ * Every --color-* token is redefined, so existing utilities (bg-ivory, text-tika, border-line…)
+ * follow without per-page changes; the website's own pages keep the cream-and-gold palette.
+ */
+html:has(.editorial),
+html:has(.app-shell) {
+  --color-ivory: #f6f4ef; /* page */
+  --color-paper: #ffffff; /* cards */
+  --color-ink: #1d1b18;
+  --color-brown: #1d1b18;
+  --color-mute: #635e57; /* 5.9:1 on the page */
+  --color-line: #e3dfd6;
+  --color-tika: #9e2a2b; /* the accent: deep red, 7.6:1 on cards */
+  --color-gold-dark: #9e2a2b;
+  --color-gold: #9e2a2b;
+  --color-gold-pale: #ece7df;
+  --accent: #9e2a2b;
+  --tint: #ece7df;
+  /* Two weights only: light becomes regular, semibold and bold become medium. */
+  --font-weight-light: 400;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --ed-accent-strong: #7f1f21; /* hover on primary buttons */
+}
+/* Dark charcoal, the app's Account → Appearance → Dark (components/AppTheme.tsx). */
+html[data-app-theme="dark"]:has(.app-shell) {
+  --color-ivory: #191816;
+  --color-paper: #23221f;
+  --color-ink: #ece8e1;
+  --color-brown: #ece8e1;
+  --color-mute: #a39d93; /* 6.4:1 on cards */
+  --color-line: #36332e;
+  --color-tika: #e57a72; /* the same red, lifted for charcoal: 5.6:1 on cards */
+  --color-gold-dark: #e57a72;
+  --color-gold: #e57a72;
+  --color-gold-pale: #2b2925;
+  --accent: #e57a72;
+  --tint: #2b2925;
+  --ed-accent-strong: #f0958e;
+  color-scheme: dark;
+}
+html:has(.editorial) body,
+html:has(.app-shell) body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+}
+html:has(.editorial) :is(h1, h2, h3),
+html:has(.app-shell) :is(h1, h2, h3) {
+  font-weight: 400;
+}
+/* The brand name is set in the serif, in ink, rather than the gold gradient. */
+html:has(.editorial) .wordmark-gradient,
+html:has(.app-shell) .wordmark-gradient {
+  background: none;
+  color: var(--color-ink);
+  -webkit-text-fill-color: currentColor;
+}
+/* Primary buttons carry the accent; outline and light buttons stay neutral. */
+html:has(.editorial) .btn:not(.btn-alt, .btn-light),
+html:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
+  background: var(--color-tika);
+  border-color: var(--color-tika);
+  color: #fff;
+  border-radius: 6px;
+}
+html[data-app-theme="dark"]:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
+  color: #1d1b18;
+}
+html:has(.editorial) .btn:not(.btn-alt, .btn-light):hover,
+html:has(.app-shell) .btn:not(.btn-alt, .btn-light):hover {
+  background: var(--ed-accent-strong);
+  border-color: var(--ed-accent-strong);
+}
+html:has(.editorial) .btn-alt,
+html:has(.app-shell) .btn-alt {
+  border-radius: 6px;
+}
+/* Badges sit on the accent, so their numbers are light (dark on the lifted red in dark mode). */
+html:has(.editorial) .bg-gold,
+html:has(.app-shell) .bg-gold {
+  color: #fff;
+}
+html[data-app-theme="dark"]:has(.app-shell) .bg-gold {
+  color: #1d1b18;
+}
+html:has(.app-shell) .app-header {
+  background: var(--color-ivory);
+}
+html[data-app-theme="dark"]:has(.app-shell) .app-tabbar {
+  background: color-mix(in srgb, var(--color-ivory) 95%, transparent);
+}
+html:has(.editorial) .card,
+html:has(.app-shell) .card {
+  border-radius: 10px;
+}
+
+/* Raised editorial surfaces: stat cards, article cards, the faculty panel. */
+.ed-card {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+/* The dashboard's field sidebar: the active field is marked in the accent. */
+.ed-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  color: var(--color-mute);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  &:hover {
+    color: var(--color-ink);
+    background: var(--color-gold-pale);
+  }
+  &[aria-current="page"] {
+    color: var(--color-tika);
+    background: color-mix(in srgb, var(--color-tika) 8%, transparent);
+    font-weight: 500;
+  }
+}
+.ed-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--tag);
+  flex-shrink: 0;
+}
+html[data-app-theme="dark"]:has(.app-shell) .ed-dot {
+  background: color-mix(in srgb, var(--tag) 45%, #f3eee6);
+}
+
+/*
+ * Field tags: each field keeps its own colour (content/fields.ts sets --tag), kept quiet as
+ * a pale tint with the colour as text. On charcoal the colour is lifted towards ivory so the
+ * text stays readable (at least 4.5:1) on both backgrounds.
+ */
+.field-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 9%, transparent);
+  white-space: nowrap;
+}
+html[data-app-theme="dark"]:has(.app-shell) .field-tag {
+  color: color-mix(in srgb, var(--tag) 35%, #f3eee6);
+  background: color-mix(in srgb, var(--tag) 28%, transparent);
+}
+
+/* App dark mode: world cards and the intro in charcoal, keeping each world's colour. */
+html[data-app-theme="dark"]:has(.app-shell) .world-card {
+  color: color-mix(in srgb, var(--tile-tint) 85%, white);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 70%, #191816) 0%, color-mix(in srgb, var(--tile-accent) 35%, #141311) 100%);
+  border-color: color-mix(in srgb, var(--tile-tint) 14%, transparent);
+  box-shadow: none;
+}
+html[data-app-theme="dark"]:has(.app-shell) .app-tile-art {
+  background: linear-gradient(160deg, #2b2925 0%, #191816 100%);
+}
+html[data-app-theme="dark"]:has(.app-shell) .app-intro {
+  background: radial-gradient(120% 80% at 50% 35%, #2b2925 0%, #191816 55%, #121110 100%);
+}
+html[data-app-theme="dark"]:has(.app-shell) .app-intro-card {
+  box-shadow:
+    0 40px 80px -30px rgb(0 0 0 / 0.7),
+    var(--card-inset);
 }
