@@ -119,23 +119,32 @@ export default async function AppHome() {
 
   return (
     <main>
-      <AppHeader label={a.dashboard} right={right}>
-        <p className="ed-kicker mt-6">{today()}</p>
-        <h1 className="mt-2 font-serif text-[2.375rem] leading-[1.05] tracking-[-0.01em]">
-          {a.greetingPart(partOfDay())}
-          {first && (
-            <>
-              , <em className="text-tika">{first}</em>
-            </>
-          )}
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium">
-          <span className={`rounded-full px-2.5 py-1 ${member ? "bg-tika text-paper" : "bg-gold-pale text-mute"}`}>{tier}</span>
-          {number && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-ink">{a.memberNo(number)}</span>}
-        </div>
-      </AppHeader>
+      <AppHeader label={a.dashboard} right={right} />
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
+        {/* The cover: a dark card with the greeting, glowing red and gold, and the member's card tilted into it. */}
+        <section aria-labelledby="hello-h" className="home-hero relative mb-6 overflow-hidden rounded-[28px] px-5 pt-6 pb-5">
+          <p className="text-[0.6875rem] font-medium tracking-[0.2em] text-[#e9dcc0]/70 uppercase">{today()}</p>
+          <h1 id="hello-h" className="mt-2 font-serif text-[2.5rem] leading-[1.02] tracking-[-0.01em] text-[#f7f2e8]">
+            {a.greetingPart(partOfDay())}
+            {first && (
+              <>
+                ,<br />
+                <em className="home-hero-name">{first}</em>
+              </>
+            )}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium">
+            <span className={`rounded-full px-2.5 py-1 ${member ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/10 text-[#f7f2e8]"}`}>{tier}</span>
+            {number && <span className="rounded-full bg-white/10 px-2.5 py-1 text-[#f7f2e8]">{a.memberNo(number)}</span>}
+          </div>
+          {card && (
+            <Link href="/app/account#card" aria-label={a.card.heading} className="home-hero-card mx-auto mt-6 block max-w-[300px]">
+              <MemberCard card={card} />
+            </Link>
+          )}
+        </section>
+
         <nav aria-label={a.dashboard} className="mb-6 grid grid-cols-5 gap-1">
           {SHORTCUTS.map((sc) => (
             <Link key={sc.key} href={sc.href} className="group flex min-w-0 flex-col items-center gap-1.5">
@@ -177,17 +186,6 @@ export default async function AppHome() {
           </section>
         )}
 
-        {card && (
-          <section aria-labelledby="card-h" className="mb-10">
-            <SectionTitle id="card-h" action={card.qr ? { href: "/app/account#card", label: a.showQr } : undefined}>
-              {a.card.heading}
-            </SectionTitle>
-            <Link href="/app/account#card" className="block" aria-label={a.card.heading}>
-              <MemberCard card={card} />
-            </Link>
-            {!card.qr && <p className="mt-3 text-center text-sm text-mute">{a.card.notMember}</p>}
-          </section>
-        )}
 
         {viewer && !member && (
           <section className="ed-card ed-stat-feature mb-10 p-6">

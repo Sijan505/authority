@@ -1412,3 +1412,46 @@ html:has(.editorial) .input,
 html:has(.app-shell) .input {
   border-radius: 10px;
 }
+
+/* ---------- App home: the cover card (app/app/page.tsx) ---------- */
+/* Always dark, in light and dark themes: charcoal with a red glow and a gold light. */
+.home-hero {
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgb(226 182 90 / 0.28), transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, rgb(158 42 43 / 0.55), transparent 65%),
+    linear-gradient(160deg, #2a2825 0%, #1b1a17 55%, #141311 100%);
+  box-shadow: 0 24px 48px -28px rgb(20 19 17 / 0.7);
+}
+/* The fine grid of lines from the field artwork, very faint. */
+.home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 24px);
+  pointer-events: none;
+}
+.home-hero > * {
+  position: relative;
+}
+/* The name in the website's gold, as a gradient. */
+.home-hero-name {
+  background: linear-gradient(90deg, #f6e7bd 0%, #e2b65a 60%, #c8962a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* The membership card tilts into the cover and straightens on touch. */
+.home-hero-card {
+  transform: rotate(-4deg) translateY(4px);
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.45));
+}
+.home-hero-card:hover,
+.home-hero-card:active {
+  transform: rotate(0deg) translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-card {
+    transition: none;
+  }
+}
