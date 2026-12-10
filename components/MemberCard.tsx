@@ -11,8 +11,8 @@ const validThru = (d: Date) => {
 const cardNumber = (n: number) => String(n).padStart(6, "0").replace(/^(\d{3})(\d+)$/, "$1 $2");
 
 /**
- * The face of the Authority membership card, a landscape card in deep brown with fine gold
- * pinstripes: star and wordmark, a "Pro member" badge, the member's name, number, valid-thru
+ * The face of the Authority membership card, a landscape card on the theme's cream paper with
+ * fine gold pinstripes: star and wordmark, a "Pro member" badge, the member's name, number, valid-thru
  * date and field, and the QR a partner venue scans. Sizes follow the card's width (cqw), so it
  * reads the same on Home, Account and in the intro. `intro` adds the intro's animation hooks
  * (globals.css, "App intro").
