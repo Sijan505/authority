@@ -121,6 +121,8 @@ model User {
   pushSubscriptions   PushSubscription[]
   groupMessages       GroupMessage[]
   articles            Article[]          @relation("ArticleAuthor")
+  placesAdded         Place[]            @relation("PlaceAdder")
+  placePhotos         PlacePhoto[]
 
   @@index([fieldId])
   @@map("users")
@@ -587,12 +589,35 @@ model Place {
   featuredRank  Int?         @map("featured_rank") // order among the featured picks (0 first)
   authorityNote String?      @map("authority_note")
   isHidden      Boolean      @default(false) @map("is_hidden") // hidden here and everywhere else this place appears
+  addedById     String?      @map("added_by_id") // a member's own pick (ID starts with "m-")
+  description   String? // the member's words on why it's their pick
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  addedBy User?        @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
+  photos  PlacePhoto[]
 
   @@unique([osmId, section, city])
   @@index([section, city])
   @@index([osmId])
   @@index([cachedAt])
+  @@index([addedById])
   @@map("places")
+}
+
+// A photo of a place (its food, rooms or clothes), added by a member. JPEG, at most 1280px on its
+// long side, shrunk on the phone. Left out of queries by default (lib/db.ts).
+model PlacePhoto {
+  id        String   @id @default(cuid())
+  placeId   String   @map("place_id")
+  userId    String   @map("user_id")
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([placeId])
+  @@index([userId])
+  @@map("place_photos")
 }

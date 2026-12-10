@@ -5,7 +5,12 @@
 // Overpass usage policy: keep requests modest and identify the client. We sync each
 // section and city at most about once a week, so a handful of requests a day.
 
-import { type BrowseCity, type SectionConfig, SYNC_MAX_PLACES, cityCentres } from "@/config/places";
+import {
+  type BrowseCity,
+  type SectionConfig,
+  SYNC_MAX_PLACES,
+  cityCentres,
+} from "@/config/places";
 
 /** Public Overpass servers, asked at the same time; the first good answer is used. */
 const ENDPOINTS = [
@@ -54,7 +59,8 @@ export type PlaceRecord = {
 const PREFIX = { node: "n", way: "w", relation: "r" } as const;
 const TYPE = { n: "node", w: "way", r: "relation" } as const;
 
-export const osmIdOf = (el: Pick<OsmElement, "type" | "id">) => `${PREFIX[el.type]}${el.id}`;
+export const osmIdOf = (el: Pick<OsmElement, "type" | "id">) =>
+  `${PREFIX[el.type]}${el.id}`;
 
 /** True for IDs like n123, w456, r789. */
 export function isOsmId(id: unknown): id is string {
@@ -66,17 +72,33 @@ export function isOsmId(id: unknown): id is string {
  * a-chitwan-bajeko-machha-mahal. They have no OpenStreetMap link, credit or position.
  */
 export function isListedId(id: unknown): id is string {
-  return typeof id === "string" && /^a-[a-z0-9]+(?:-[a-z0-9]+){0,15}$/.test(id) && id.length <= 90;
+  return (
+    typeof id === "string" &&
+    /^a-[a-z0-9]+(?:-[a-z0-9]+){0,15}$/.test(id) &&
+    id.length <= 90
+  );
 }
 
-/** Any ID a stored place can have: OpenStreetMap or Authority-listed. */
-export const isPlaceId = (id: unknown): id is string => isOsmId(id) || isListedId(id);
+/** A place a member added as their own pick: m-kathmandu-cafe-name. */
+export function isMemberId(id: unknown): id is string {
+  return (
+    typeof id === "string" &&
+    /^m-[a-z0-9]+(?:-[a-z0-9]+){0,15}$/.test(id) &&
+    id.length <= 90
+  );
+}
+
+/** Any ID a stored place can have: OpenStreetMap, Authority-listed or member-added. */
+export const isPlaceId = (id: unknown): id is string =>
+  isOsmId(id) || isListedId(id) || isMemberId(id);
 
 /** Accepts n123, node/123 or an openstreetmap.org link and returns n123, or null. */
 export function parseOsmRef(input: string): string | null {
   const s = input.trim();
   if (/^[nwr][1-9]\d{0,14}$/.test(s)) return s;
-  const m = s.match(/(?:^|openstreetmap\.org\/)(node|way|relation)\/(\d{1,15})(?:$|[/?#])/);
+  const m = s.match(
+    /(?:^|openstreetmap\.org\/)(node|way|relation)\/(\d{1,15})(?:$|[/?#])/,
+  );
   return m ? `${PREFIX[m[1] as keyof typeof PREFIX]}${m[2]}` : null;
 }
 
@@ -89,13 +111,18 @@ export function sectionQuery(section: SectionConfig, city: BrowseCity) {
   const c = cityCentres[city];
   // One clause per tag key (amenity~"^(cafe|restaurant)$"), which Overpass answers faster.
   const byKey = new Map<string, string[]>();
-  for (const [k, v] of section.categories.flatMap((cat) => cat.osm)) byKey.set(k, [...(byKey.get(k) ?? []), v]);
-  const parts = [...byKey].map(([k, vs]) => `nwr["${k}"~"^(${vs.join("|")})$"]["name"](around:${c.radiusMeters},${c.lat},${c.lng});`);
+  for (const [k, v] of section.categories.flatMap((cat) => cat.osm))
+    byKey.set(k, [...(byKey.get(k) ?? []), v]);
+  const parts = [...byKey].map(
+    ([k, vs]) =>
+      `nwr["${k}"~"^(${vs.join("|")})$"]["name"](around:${c.radiusMeters},${c.lat},${c.lng});`,
+  );
   return `[out:json][timeout:45];(${parts.join("")});out center tags ${SYNC_MAX_PLACES * 3};`;
 }
 
 export function elementQuery(osmId: string) {
-  if (!isOsmId(osmId)) throw new OsmError("bad-id", "That isn't an OpenStreetMap ID.");
+  if (!isOsmId(osmId))
+    throw new OsmError("bad-id", "That isn't an OpenStreetMap ID.");
   return `[out:json][timeout:25];${TYPE[osmId[0] as keyof typeof TYPE]}(${osmId.slice(1)});out center tags;`;
 }
 
@@ -103,25 +130,47 @@ export function elementQuery(osmId: string) {
 export function elementsQuery(osmIds: string[]) {
   const ids = osmIds.filter(isOsmId);
   const parts = (["n", "w", "r"] as const)
-    .map((p) => [TYPE[p], ids.filter((id) => id[0] === p).map((id) => id.slice(1))] as const)
+    .map(
+      (p) =>
+        [
+          TYPE[p],
+          ids.filter((id) => id[0] === p).map((id) => id.slice(1)),
+        ] as const,
+    )
     .filter(([, list]) => list.length)
     .map(([type, list]) => `${type}(id:${list.join(",")});`);
   return `[out:json][timeout:45];(${parts.join("")});out center tags;`;
 }
 
-async function ask(endpoint: string, query: string, signal: AbortSignal): Promise<OsmElement[]> {
+async function ask(
+  endpoint: string,
+  query: string,
+  signal: AbortSignal,
+): Promise<OsmElement[]> {
   const host = new URL(endpoint).host;
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT, Accept: "application/json" },
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
     body: new URLSearchParams({ data: query }).toString(),
     cache: "no-store",
     signal,
   });
   if (!res.ok) throw new Error(`${host} ${res.status}`);
-  const data = (await res.json()) as { elements?: OsmElement[]; remark?: string };
+  const data = (await res.json()) as {
+    elements?: OsmElement[];
+    remark?: string;
+  };
   // Overpass reports its own timeouts as a "remark" on an otherwise empty 200.
-  if (!data.elements?.length && data.remark && /timed out|out of memory|runtime error/i.test(data.remark)) throw new Error(`${host} ${data.remark.slice(0, 80)}`);
+  if (
+    !data.elements?.length &&
+    data.remark &&
+    /timed out|out of memory|runtime error/i.test(data.remark)
+  )
+    throw new Error(`${host} ${data.remark.slice(0, 80)}`);
   return data.elements ?? [];
 }
 
@@ -130,7 +179,10 @@ async function ask(endpoint: string, query: string, signal: AbortSignal): Promis
  * wins (the others are cancelled); if all fail, it retries with backoff, but never past
  * `budgetMs`, so it always finishes inside a serverless function's time limit.
  */
-export async function overpass(query: string, opts: { backoffMs?: number[]; budgetMs?: number } = {}): Promise<OsmElement[]> {
+export async function overpass(
+  query: string,
+  opts: { backoffMs?: number[]; budgetMs?: number } = {},
+): Promise<OsmElement[]> {
   const deadline = Date.now() + (opts.budgetMs ?? 200_000);
   const errors: string[] = [];
   for (const wait of opts.backoffMs ?? BACKOFF_MS) {
@@ -141,18 +193,34 @@ export async function overpass(query: string, opts: { backoffMs?: number[]; budg
     const remaining = deadline - Date.now();
     if (remaining < 15_000) break;
     const round = new AbortController();
-    const timer = setTimeout(() => round.abort(), Math.min(TIMEOUT_MS, remaining));
+    const timer = setTimeout(
+      () => round.abort(),
+      Math.min(TIMEOUT_MS, remaining),
+    );
     try {
-      return await Promise.any(ENDPOINTS.map((e) => ask(e, query, round.signal)));
+      return await Promise.any(
+        ENDPOINTS.map((e) => ask(e, query, round.signal)),
+      );
     } catch (err) {
       const reasons = err instanceof AggregateError ? err.errors : [err];
-      errors.push(...reasons.map((e) => (e instanceof Error ? (e.name === "AbortError" ? "timeout" : e.message) : "error")));
+      errors.push(
+        ...reasons.map((e) =>
+          e instanceof Error
+            ? e.name === "AbortError"
+              ? "timeout"
+              : e.message
+            : "error",
+        ),
+      );
     } finally {
       clearTimeout(timer);
       round.abort(); // cancel the slower servers once one has answered
     }
   }
-  throw new OsmError("unavailable", `OpenStreetMap (Overpass) isn't responding (${errors.slice(-3).join("; ") || "out of time"}).`);
+  throw new OsmError(
+    "unavailable",
+    `OpenStreetMap (Overpass) isn't responding (${errors.slice(-3).join("; ") || "out of time"}).`,
+  );
 }
 
 const tidy = (v: string | undefined) => v?.trim().replace(/\s+/g, " ") || null;
@@ -163,7 +231,9 @@ export function safeUrl(v: string | undefined): string | null {
   if (!raw) return null;
   try {
     const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }
@@ -176,36 +246,73 @@ export function safePhone(v: string | undefined): string | null {
 
 function address(t: Record<string, string>) {
   if (t["addr:full"]) return tidy(t["addr:full"]);
-  const street = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
-  const parts = [street, t["addr:suburb"] ?? t["addr:neighbourhood"], t["addr:city"] ?? t["addr:place"]].map(tidy).filter(Boolean);
+  const street = [t["addr:housenumber"], t["addr:street"]]
+    .filter(Boolean)
+    .join(" ");
+  const parts = [
+    street,
+    t["addr:suburb"] ?? t["addr:neighbourhood"],
+    t["addr:city"] ?? t["addr:place"],
+  ]
+    .map(tidy)
+    .filter(Boolean);
   return parts.length ? [...new Set(parts)].join(", ") : null;
 }
 
-const pretty = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+const pretty = (v: string) =>
+  v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
 /** The section category an element belongs to, by its tags. */
-export function categoryOf(section: SectionConfig, tags: Record<string, string>) {
-  return section.categories.find((c) => c.osm.some(([k, v]) => tags[k] === v)) ?? null;
+export function categoryOf(
+  section: SectionConfig,
+  tags: Record<string, string>,
+) {
+  return (
+    section.categories.find((c) => c.osm.some(([k, v]) => tags[k] === v)) ??
+    null
+  );
 }
 
 /** Converts an Overpass element into a stored place, or null if it has no name or position. */
-export function toRecord(section: SectionConfig, el: OsmElement): PlaceRecord | null {
+export function toRecord(
+  section: SectionConfig,
+  el: OsmElement,
+): PlaceRecord | null {
   const t = el.tags ?? {};
   const name = tidy(t["name:en"] ?? t.name);
   const lat = el.lat ?? el.center?.lat;
   const lng = el.lon ?? el.center?.lon;
   if (!name || lat === undefined || lng === undefined) return null;
   const cat = categoryOf(section, t);
-  const cuisine = t.cuisine ? t.cuisine.split(";").slice(0, 2).map((c) => pretty(c.trim())).join(", ") : null;
+  const cuisine = t.cuisine
+    ? t.cuisine
+        .split(";")
+        .slice(0, 2)
+        .map((c) => pretty(c.trim()))
+        .join(", ")
+    : null;
   return {
     osmId: osmIdOf(el),
     name: name.slice(0, 200),
     category: cat?.key ?? null,
     // Picks may sit outside the section's tags (a sports shop in Kapas): label them by their own tag.
-    typeLabel: [cat?.label ?? (t.shop ?? t.amenity ?? t.tourism ? pretty(t.shop ?? t.amenity ?? t.tourism) : null), cuisine].filter(Boolean).join(" · ") || null,
+    typeLabel:
+      [
+        cat?.label ??
+          ((t.shop ?? t.amenity ?? t.tourism)
+            ? pretty(t.shop ?? t.amenity ?? t.tourism)
+            : null),
+        cuisine,
+      ]
+        .filter(Boolean)
+        .join(" · ") || null,
     address: address(t)?.slice(0, 300) ?? null,
-    phone: safePhone(t.phone ?? t["contact:phone"] ?? t.mobile ?? t["contact:mobile"]),
-    website: safeUrl(t.website ?? t["contact:website"] ?? t.url)?.slice(0, 500) ?? null,
+    phone: safePhone(
+      t.phone ?? t["contact:phone"] ?? t.mobile ?? t["contact:mobile"],
+    ),
+    website:
+      safeUrl(t.website ?? t["contact:website"] ?? t.url)?.slice(0, 500) ??
+      null,
     openingHours: tidy(t.opening_hours)?.slice(0, 300) ?? null,
     lat,
     lng,

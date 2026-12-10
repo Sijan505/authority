@@ -7,7 +7,7 @@ import { assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { OsmError, isListedId, isOsmId, parseOsmRef, safePhone, safeUrl } from "@/lib/places/osm";
+import { OsmError, isListedId, isMemberId, isOsmId, parseOsmRef, safePhone, safeUrl } from "@/lib/places/osm";
 import { runSync } from "@/lib/places/service";
 import { syncOne } from "@/lib/places/sync";
 import { type ActionState, slugify } from "@/lib/validation";
@@ -100,8 +100,8 @@ export async function adminPlaceAction(_prev: ActionState, formData: FormData): 
       return done(`Added ${l.data.name} as an Authority pick.`);
     }
 
-    // Places added by hand (a-…) are managed by their ID, like any other pick.
-    const osmId = parseOsmRef(v.placeId) ?? (isListedId(v.placeId.trim()) ? v.placeId.trim() : null);
+    // Places added by hand (a-…) or by members (m-…) are managed by their ID, like any other pick.
+    const osmId = parseOsmRef(v.placeId) ?? (isListedId(v.placeId.trim()) || isMemberId(v.placeId.trim()) ? v.placeId.trim() : null);
     if (!osmId) return { message: "Paste an OpenStreetMap link (openstreetmap.org/node/…) or an ID like n123." };
     const key = { osmId_section_city: { osmId, ...where } };
     const target = { targetType: "place", targetId: osmId };

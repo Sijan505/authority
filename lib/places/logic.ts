@@ -1,7 +1,13 @@
 // Pure place-list logic: filters, distance, featured picks, hiding and the OpenStreetMap
 // attribution every list and page carries. No database or network here, so it is unit-tested directly.
 
-import { type BrowseCity, type SectionConfig, cityCentres, distanceOptions, isBrowseCity } from "@/config/places";
+import {
+  type BrowseCity,
+  type SectionConfig,
+  cityCentres,
+  distanceOptions,
+  isBrowseCity,
+} from "@/config/places";
 
 export type LatLng = { lat: number; lng: number };
 
@@ -19,11 +25,29 @@ export const OSM_ATTRIBUTION = {
 export type OsmAttributionData = typeof OSM_ATTRIBUTION;
 
 /** Places Authority verified itself (not from OpenStreetMap) carry this instead. */
-export const LISTED_ATTRIBUTION = { source: "Authority", text: "Verified by Authority", copyright: null, licenseUrl: null } as const;
-export type AttributionData = OsmAttributionData | typeof LISTED_ATTRIBUTION;
+export const LISTED_ATTRIBUTION = {
+  source: "Authority",
+  text: "Verified by Authority",
+  copyright: null,
+  licenseUrl: null,
+} as const;
+/** Places a member added as their own pick carry this. */
+export const MEMBER_ATTRIBUTION = {
+  source: "Member",
+  text: "Added by a member",
+  copyright: null,
+  licenseUrl: null,
+} as const;
+export type AttributionData =
+  OsmAttributionData | typeof LISTED_ATTRIBUTION | typeof MEMBER_ATTRIBUTION;
 
-/** Authority-listed IDs start with "a-"; OpenStreetMap IDs with n, w or r. */
-const attributionFor = (id: string): AttributionData => (id.startsWith("a-") ? LISTED_ATTRIBUTION : OSM_ATTRIBUTION);
+/** Authority-listed IDs start with "a-", member-added with "m-"; OpenStreetMap IDs with n, w or r. */
+const attributionFor = (id: string): AttributionData =>
+  id.startsWith("a-")
+    ? LISTED_ATTRIBUTION
+    : id.startsWith("m-")
+      ? MEMBER_ATTRIBUTION
+      : OSM_ATTRIBUTION;
 
 export type Origin = LatLng & { kind: "you" | "city-centre" };
 
@@ -48,6 +72,8 @@ export type StoredPlace = {
   isFeatured: boolean;
   featuredRank: number | null;
   authorityNote: string | null;
+  addedById?: string | null; // set on a member's own pick
+  description?: string | null; // the member's words
 };
 
 export type ListItem = {
@@ -60,17 +86,26 @@ export type ListItem = {
   distanceFrom: Origin["kind"];
   authorityPick: boolean;
   authorityNote: string | null;
+  memberPick: boolean;
+  memberNote: string | null;
 };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /** Reads list filters from search params, ignoring anything that isn't an offered option. */
-export function parseFilters(section: SectionConfig, sp: Record<string, string | string[] | undefined>): Filters {
+export function parseFilters(
+  section: SectionConfig,
+  sp: Record<string, string | string[] | undefined>,
+): Filters {
   const category = one(sp.category);
   const maxKm = Number(one(sp.maxKm));
   return {
-    category: section.categories.some((c) => c.key === category) ? category! : null,
-    maxKm: (distanceOptions as readonly number[]).includes(maxKm) ? maxKm : null,
+    category: section.categories.some((c) => c.key === category)
+      ? category!
+      : null,
+    maxKm: (distanceOptions as readonly number[]).includes(maxKm)
+      ? maxKm
+      : null,
     sort: one(sp.sort) === "distance" ? "distance" : "order",
   };
 }
@@ -79,7 +114,10 @@ export function parseFilters(section: SectionConfig, sp: Record<string, string |
  * The city whose places a user sees: the one they chose at onboarding. Users whose city is
  * "Other" (or who haven't chosen yet) pick one of the covered cities with ?city=.
  */
-export function resolveCity(userCity: string | null | undefined, requested: unknown): { city: BrowseCity | null; canPick: boolean } {
+export function resolveCity(
+  userCity: string | null | undefined,
+  requested: unknown,
+): { city: BrowseCity | null; canPick: boolean } {
   if (isBrowseCity(userCity)) return { city: userCity, canPick: false };
   return { city: isBrowseCity(requested) ? requested : null, canPick: true };
 }
@@ -88,11 +126,20 @@ export function resolveCity(userCity: string | null | undefined, requested: unkn
 export function parseLocationCookie(value: string | undefined): LatLng | null {
   if (!value) return null;
   const [lat, lng] = decodeURIComponent(value).split(",").map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lng) > 180
+  )
+    return null;
   return { lat, lng };
 }
 
-export function originFor(city: BrowseCity, userPosition: LatLng | null): Origin {
+export function originFor(
+  city: BrowseCity,
+  userPosition: LatLng | null,
+): Origin {
   if (userPosition) return { ...userPosition, kind: "you" };
   const c = cityCentres[city];
   return { lat: c.lat, lng: c.lng, kind: "city-centre" };
@@ -104,44 +151,89 @@ export function distanceKm(a: LatLng, b: LatLng) {
   const rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 export function formatDistance(km: number | null, from: Origin["kind"]) {
   if (km === null) return null;
-  const n = km < 1 ? `${Math.round(km * 1000)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+  const n =
+    km < 1
+      ? `${Math.round(km * 1000)} m`
+      : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
   return from === "you" ? `${n} away` : `${n} from city centre`;
 }
 
 /**
- * Builds a list of Authority picks (in admin order, or nearest first), without hidden places,
- * filtered by category and distance. The public lists show picks only; `includeAll` adds
- * the other stored places after the picks (nearest first), for admin use.
+ * Builds a list of Authority picks (in admin order, or nearest first), then members' own picks
+ * (in the order given, newest first from the database, or nearest first), without hidden places,
+ * filtered by category and distance. `includeAll` adds the other stored places after them
+ * (nearest first), for admin use.
  */
-export function buildList(input: { places: StoredPlace[]; hiddenIds: Set<string>; filters: Filters; origin: Origin; limit?: number; includeAll?: boolean }): ListItem[] {
-  const { places, hiddenIds, filters, origin, limit = 100, includeAll = false } = input;
+export function buildList(input: {
+  places: StoredPlace[];
+  hiddenIds: Set<string>;
+  filters: Filters;
+  origin: Origin;
+  limit?: number;
+  includeAll?: boolean;
+}): ListItem[] {
+  const {
+    places,
+    hiddenIds,
+    filters,
+    origin,
+    limit = 100,
+    includeAll = false,
+  } = input;
   const toItem = (p: StoredPlace): ListItem => ({
     attribution: attributionFor(p.osmId),
     placeId: p.osmId,
     name: p.name,
     type: p.typeLabel,
     category: p.category,
-    distanceKm: p.lat !== null && p.lng !== null ? Math.round(distanceKm(origin, { lat: p.lat, lng: p.lng }) * 10) / 10 : null,
+    distanceKm:
+      p.lat !== null && p.lng !== null
+        ? Math.round(distanceKm(origin, { lat: p.lat, lng: p.lng }) * 10) / 10
+        : null,
     distanceFrom: origin.kind,
     authorityPick: p.isFeatured,
     authorityNote: p.isFeatured ? p.authorityNote : null,
+    memberPick: !p.isFeatured && !!p.addedById,
+    memberNote: !p.isFeatured && p.addedById ? (p.description ?? null) : null,
   });
-  const passes = (i: ListItem) => (!filters.category || i.category === filters.category) && (filters.maxKm === null || (i.distanceKm !== null && i.distanceKm <= filters.maxKm));
+  const passes = (i: ListItem) =>
+    (!filters.category || i.category === filters.category) &&
+    (filters.maxKm === null ||
+      (i.distanceKm !== null && i.distanceKm <= filters.maxKm));
 
   const seen = new Set<string>();
-  const items = places.filter((p) => !hiddenIds.has(p.osmId) && !seen.has(p.osmId) && !!seen.add(p.osmId)).map(toItem).filter(passes);
+  const items = places
+    .filter(
+      (p) =>
+        !hiddenIds.has(p.osmId) && !seen.has(p.osmId) && !!seen.add(p.osmId),
+    )
+    .map(toItem)
+    .filter(passes);
   const rank = new Map(places.map((p) => [p.osmId, p.featuredRank ?? 0]));
 
-  const nearest = (a: ListItem, b: ListItem) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
-  const picks = items.filter((i) => i.authorityPick).sort(filters.sort === "distance" ? nearest : (a, b) => rank.get(a.placeId)! - rank.get(b.placeId)!);
-  const rest = includeAll ? items.filter((i) => !i.authorityPick).sort(nearest) : [];
-  return [...picks, ...rest].slice(0, limit);
+  const nearest = (a: ListItem, b: ListItem) =>
+    (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
+  const picks = items
+    .filter((i) => i.authorityPick)
+    .sort(
+      filters.sort === "distance"
+        ? nearest
+        : (a, b) => rank.get(a.placeId)! - rank.get(b.placeId)!,
+    );
+  const members = items.filter((i) => i.memberPick);
+  if (filters.sort === "distance") members.sort(nearest);
+  const rest = includeAll
+    ? items.filter((i) => !i.authorityPick && !i.memberPick).sort(nearest)
+    : [];
+  return [...picks, ...members, ...rest].slice(0, limit);
 }
 
 export type PublicDetail = {
@@ -159,7 +251,10 @@ export type PublicDetail = {
 };
 
 /** The detail page and API payload, carrying its attribution (OpenStreetMap, or Authority). */
-export function toPublicDetail(place: StoredPlace, osmUrl: string | null): PublicDetail {
+export function toPublicDetail(
+  place: StoredPlace,
+  osmUrl: string | null,
+): PublicDetail {
   return {
     attribution: attributionFor(place.osmId),
     placeId: place.osmId,

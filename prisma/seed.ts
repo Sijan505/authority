@@ -4,9 +4,10 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { fieldConfigs } from "../content/fields";
+import { DB_OMIT } from "../lib/db-omit";
 import { seedPlaces } from "./seed-places";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: DB_OMIT });
 
 const day = 86_400_000;
 

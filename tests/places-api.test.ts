@@ -23,16 +23,19 @@ vi.mock("@/config/curated", async (importOriginal) => {
   return { ...real, gaasList, kapasList, rankedLists: { gaas: gaasList, kapas: kapasList } };
 });
 vi.mock("@/lib/db", () => {
-  const match = (r: Record<string, unknown>, where: Record<string, unknown> = {}) =>
+  const match = (r: Record<string, unknown>, where: Record<string, unknown> = {}): boolean =>
     Object.entries(where).every(([k, v]) => {
+      if (k === "OR") return (v as Record<string, unknown>[]).some((w) => match(r, w));
       const val = r[k];
+      if (v && typeof v === "object" && "not" in v) return (val ?? null) !== v.not;
       if (v && typeof v === "object" && "in" in v) return (v.in as unknown[]).includes(val);
       if (v && typeof v === "object" && "lt" in v) return val instanceof Date && val < (v.lt as Date);
       return val === v;
     });
   const max = (xs: number[]) => (xs.length ? Math.max(...xs) : null);
   const place = {
-    findMany: async ({ where }: { where?: Record<string, unknown> } = {}) => state.rows.filter((r) => match(r, where)),
+    // Lists ask for each place's adder and first photo; test rows have neither.
+    findMany: async ({ where }: { where?: Record<string, unknown> } = {}) => state.rows.filter((r) => match(r, where)).map((r) => ({ addedBy: null, photos: [], ...r })),
     aggregate: async ({ where }: { where: Record<string, unknown> }) => {
       const rows = state.rows.filter((r) => match(r, where));
       const c = max(rows.map((r) => r.cachedAt?.getTime() ?? 0).filter(Boolean));

@@ -53,6 +53,19 @@ describe("distance", () => {
 });
 
 describe("list", () => {
+  it("puts members' own picks after Authority's, with the member's words and their own credit", () => {
+    const items = list({
+      places: [
+        stored("m-kathmandu-roof-cafe", { addedById: "u1", description: "Go at sunset." }),
+        stored("n1", { isFeatured: true, featuredRank: 0 }),
+        stored("n2"), // stored from OpenStreetMap, picked by no one
+      ],
+    });
+    expect(items.map((i) => i.placeId)).toEqual(["n1", "m-kathmandu-roof-cafe"]);
+    expect(items[1]).toMatchObject({ memberPick: true, authorityPick: false, memberNote: "Go at sunset.", attribution: { source: "Member" } });
+    expect(isPlaceId("m-kathmandu-roof-cafe")).toBe(true);
+  });
+
   const near = { lat: K.lat, lng: K.lng + 0.005 }; // ~0.5 km
   const mid = { lat: K.lat, lng: K.lng + 0.02 }; // ~2 km
   const far = { lat: K.lat, lng: K.lng + 0.08 }; // ~8 km

@@ -60,8 +60,10 @@ const nextConfig: NextConfig = {
     // fetch fresh data.
     staleTimes: { dynamic: 30 },
     serverActions: {
-      // Payment screenshots are capped at 2 MB in lib/validation.ts; leave room for form overhead.
-      bodySizeLimit: "2.5mb",
+      // Payment screenshots are capped at 2 MB (lib/validation.ts); place photos are shrunk on the
+      // phone so an upload of up to five stays under 3.8 MB (components/PlacePhotoPicker.tsx).
+      // Vercel Functions accept at most 4.5 MB.
+      bodySizeLimit: "4mb",
     },
   },
   images: {

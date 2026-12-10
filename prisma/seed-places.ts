@@ -8,9 +8,10 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { browseCities, placeSections } from "../config/places";
+import { DB_OMIT } from "../lib/db-omit";
 import { syncSection } from "../lib/places/sync";
 
-export async function seedPlaces(db: PrismaClient) {
+export async function seedPlaces(db: PrismaClient<never, typeof DB_OMIT>) {
   for (const city of browseCities) {
     for (const section of placeSections) {
       try {
@@ -25,7 +26,7 @@ export async function seedPlaces(db: PrismaClient) {
 
 // Run directly (npm run db:seed-places), not when imported by prisma/seed.ts.
 if (process.argv[1]?.split(/[\\/]/).slice(-2).join("/") === "prisma/seed-places.ts") {
-  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }), omit: DB_OMIT });
   seedPlaces(db)
     .catch((e) => {
       console.error(e);
