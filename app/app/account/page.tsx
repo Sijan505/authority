@@ -102,14 +102,14 @@ export default async function AccountPage() {
                   {member && viewer.daysLeft !== null ? copy.editorial.planDaysLeft(viewer.daysLeft) : viewer.isAdmin && !member ? copy.editorial.planAdmin : copy.editorial.planUpgrade}
                 </span>
               </span>
-              <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium ${viewer.showRenewal || !member ? "bg-[#e57a72] text-[#1d1b18]" : "bg-white/15"}`}>
+              <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium ${viewer.showRenewal || !member ? "bg-[#d9ac52] text-[#3b1a12]" : "bg-white/15"}`}>
                 {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : copy.app.join.cta}
               </span>
             </span>
             {member && (
               <>
                 <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-                  <span className={`block h-full rounded-full ${viewer.showRenewal ? "bg-[#e57a72]" : "bg-[#e2b65a]"}`} style={{ width: `${progress}%` }} />
+                  <span className={`block h-full rounded-full ${viewer.showRenewal ? "bg-[#d9ac52]" : "bg-[#e2b65a]"}`} style={{ width: `${progress}%` }} />
                 </span>
                 {viewer.proExpiresAt && (
                   <span className="mt-2 block text-[0.8125rem] text-mute">

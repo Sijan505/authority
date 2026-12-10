@@ -18,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     // Ivory like the website, so the splash screen flows straight into the app intro.
-    background_color: "#f6f4ef",
-    theme_color: "#f6f4ef",
+    background_color: "#fcfbf0",
+    theme_color: "#fcfbf0",
     categories: ["lifestyle", "news", "social"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

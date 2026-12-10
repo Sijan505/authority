@@ -646,10 +646,10 @@ html:has(.intro-wrap:not([hidden])) .hero-letter {
   --brand-brown-deeper: color-mix(in srgb, #3b1a12 62%, black);
   --brand-brown-darkest: color-mix(in srgb, #3b1a12 44%, black);
   /* The membership card's light surface, the same in both app themes. */
-  --card-surface: linear-gradient(150deg, #ffffff 0%, #f6f4ef 45%, #ece7df 100%);
+  --card-surface: linear-gradient(150deg, #fffef8 0%, #fcfbf0 45%, #f3e8c8 100%);
   --card-inset:
     inset 0 0 0 4px rgb(255 255 255 / 0.9),
-    inset 0 0 0 5px rgb(158 42 43 / 0.18);
+    inset 0 0 0 5px rgb(200 150 42 / 0.25);
 }
 /* App screens use their own header and the bottom tab bar, not the website's chrome. */
 html:has(.app-shell) .site-header {
@@ -745,39 +745,39 @@ body:has(.app-tabbar) .inq-prompt {
  */
 html:has(.editorial),
 html:has(.app-shell) {
-  --color-ivory: #f6f4ef; /* page */
-  --color-paper: #ffffff; /* cards */
-  --color-ink: #1d1b18;
-  --color-brown: #1d1b18;
-  --color-mute: #635e57; /* 5.9:1 on the page */
-  --color-line: #e3dfd6;
-  --color-tika: #9e2a2b; /* the accent: deep red, 7.6:1 on cards */
-  --color-gold-dark: #9e2a2b;
-  --color-gold: #9e2a2b;
-  --color-gold-pale: #ece7df;
-  --accent: #9e2a2b;
-  --tint: #ece7df;
+  --color-ivory: #fcfbf0; /* cream paper, from the Issue 01 cover */
+  --color-paper: #fffef8; /* cards */
+  --color-ink: #3b1a12; /* deep brown */
+  --color-brown: #3b1a12;
+  --color-mute: #6e5a4a; /* 6.3:1 on paper */
+  --color-line: #e6dcc0;
+  --color-tika: #8a5a14; /* the accent: dark gold, 5.7:1 on paper */
+  --color-gold-dark: #8a5a14;
+  --color-gold: #8a5a14;
+  --color-gold-pale: #efdfb2;
+  --accent: #8a5a14;
+  --tint: #efdfb2;
   /* Two weights only: light becomes regular, semibold and bold become medium. */
   --font-weight-light: 400;
   --font-weight-semibold: 500;
   --font-weight-bold: 500;
-  --ed-accent-strong: #7f1f21; /* hover on primary buttons */
+  --ed-accent-strong: #6b3a10; /* hover on primary buttons */
 }
 /* Dark charcoal, the app's Account → Appearance → Dark (components/AppTheme.tsx). */
 html[data-app-theme="dark"]:has(.app-shell) {
-  --color-ivory: #191816;
-  --color-paper: #23221f;
-  --color-ink: #ece8e1;
-  --color-brown: #ece8e1;
-  --color-mute: #a39d93; /* 6.4:1 on cards */
-  --color-line: #36332e;
-  --color-tika: #e57a72; /* the same red, lifted for charcoal: 5.6:1 on cards */
-  --color-gold-dark: #e57a72;
-  --color-gold: #e57a72;
-  --color-gold-pale: #2b2925;
-  --accent: #e57a72;
-  --tint: #2b2925;
-  --ed-accent-strong: #f0958e;
+  --color-ivory: #191613;
+  --color-paper: #24201b;
+  --color-ink: #f3ead6;
+  --color-brown: #f3ead6;
+  --color-mute: #b0a28c; /* 6.4:1 on cards */
+  --color-line: #3a332a;
+  --color-tika: #d9ac52; /* the same gold, lifted for the dark: 7.9:1 on cards */
+  --color-gold-dark: #d9ac52;
+  --color-gold: #d9ac52;
+  --color-gold-pale: #2e2820;
+  --accent: #d9ac52;
+  --tint: #2e2820;
+  --ed-accent-strong: #efdfb2;
   --color-error: #f28b82;
   color-scheme: dark;
 }
@@ -1075,24 +1075,24 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-card {
    text, rules and QR keep the light editorial colours even on the charcoal app. */
 .member-card,
 .app-intro-card {
-  --color-ivory: #f6f4ef;
-  --color-paper: #ffffff;
-  --color-ink: #1d1b18;
-  --color-brown: #1d1b18;
-  --color-mute: #635e57;
-  --color-line: #e3dfd6;
-  --color-tika: #9e2a2b;
-  --color-gold: #9e2a2b;
-  --color-gold-pale: #ece7df;
-  color: #1d1b18;
+  --color-ivory: #fcfbf0;
+  --color-paper: #fffef8;
+  --color-ink: #3b1a12;
+  --color-brown: #3b1a12;
+  --color-mute: #6e5a4a;
+  --color-line: #e6dcc0;
+  --color-tika: #8a5a14;
+  --color-gold: #c8962a;
+  --color-gold-pale: #efdfb2;
+  color: #3b1a12;
 }
 .member-card .card-rule,
 .app-intro-rule {
-  background: linear-gradient(90deg, #9e2a2b, rgb(158 42 43 / 0.12));
+  background: linear-gradient(90deg, #c8962a, rgb(200 150 42 / 0.12));
 }
 html:has(.app-shell) .member-card,
 html:has(.app-shell) .app-intro-card {
-  border-color: rgb(158 42 43 / 0.28);
+  border-color: rgb(200 150 42 / 0.45);
 }
 html[data-app-theme="dark"]:has(.app-shell) .member-card {
   box-shadow:
@@ -1229,161 +1229,132 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
 }
 
 /*
- * ---------- App intro (components/AppIntro.tsx), about 2.4s, once per session ----------
- *   0.00s the star draws itself in the accent; 0.45s a soft ripple pulses out of it
- *   0.55s AUTHORITY rises letter by letter, blurred to sharp, tracking settling in
- *   1.05s a red rule draws; 1.15s the welcome and member number fade up
- *   1.75s the whole screen closes into a circle around the star, revealing the app
- * Works on the light paper and the charcoal theme; a tap skips it.
+ * App intro (about 3.2s, once per app session), different from the website's curtain:
+ *   0.0s  on soft ivory, the membership card rises and tilts into place
+ *   0.5s  the star draws itself; 0.9s AUTHORITY settles and a gold rule draws
+ *   1.35s the member's name and number appear
+ *   1.8s  a gold light passes across the card
+ *   2.5s  the card lifts away and the backdrop fades into the dashboard
  */
-.ai-root {
+.app-intro {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(70% 50% at 50% 42%, color-mix(in srgb, var(--color-tika) 9%, transparent), transparent 70%),
-    var(--color-ivory);
-  clip-path: circle(150% at 50% 42%);
-  animation:
-    ai-close 0.65s cubic-bezier(0.7, 0, 0.3, 1) 1.75s forwards,
-    intro-gone 0s linear 2.45s forwards;
-}
-.ai-root[hidden] {
-  display: none;
-}
-.ai-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: -8vh;
-  animation: ai-stage-out 0.6s cubic-bezier(0.7, 0, 0.3, 1) 1.7s forwards;
+  justify-content: center;
+  gap: 2rem;
+  background: radial-gradient(120% 80% at 50% 35%, var(--color-paper) 0%, var(--color-ivory) 50%, color-mix(in srgb, var(--color-gold-pale) 70%, var(--color-ivory)) 100%);
+  perspective: 900px;
+  animation:
+    app-intro-out 0.6s ease-in 2.6s forwards,
+    intro-gone 0s linear 3.2s forwards;
 }
-.ai-mark {
+.app-intro[hidden] {
+  display: none;
+}
+.app-intro-card {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 5.5rem;
-  height: 5.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: min(360px, 86vw);
+  aspect-ratio: 1.586;
+  padding: 1.25rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  background: var(--card-surface);
+  box-shadow:
+    0 40px 80px -30px color-mix(in srgb, var(--brand-brown) 45%, transparent),
+    var(--card-inset);
+  transform: translateY(55vh) rotateX(38deg) rotateZ(-7deg) scale(0.88);
+  animation:
+    app-card-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s forwards,
+    app-card-out 0.7s cubic-bezier(0.7, 0, 0.84, 0) 2.5s forwards;
 }
-.ai-star {
-  width: 4.25rem;
-  height: 4.25rem;
-  color: var(--color-tika);
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-tika) 35%, transparent));
-}
-.ai-star path {
+.app-intro-star path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation:
-    intro-draw 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards,
-    ai-fill 0.4s ease-out 0.7s forwards;
+  animation: intro-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards;
 }
-.ai-ripple {
+.app-intro-word {
+  opacity: 0;
+  letter-spacing: 0.4em;
+  animation: app-word-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s forwards;
+}
+.app-intro-rule {
+  background: linear-gradient(90deg, var(--color-gold), color-mix(in srgb, var(--color-gold) 15%, transparent));
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: intro-draw-rule 0.8s cubic-bezier(0.65, 0, 0.35, 1) 1.1s forwards;
+}
+.app-intro-fade {
+  opacity: 0;
+  animation: intro-in 0.6s ease-out 1.2s forwards;
+}
+.app-intro-tagline {
+  color: var(--color-mute);
+  font-size: 1rem;
+  animation-delay: 1.5s;
+}
+/* Keeps the passing light inside the card's rounded corners without clipping its shadow. */
+.app-intro-sheen-clip {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-tika) 45%, transparent);
-  opacity: 0;
-  animation: ai-ripple 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s forwards;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(0 round 1rem);
+  pointer-events: none;
 }
-.ai-ripple-2 {
-  animation-delay: 0.65s;
+.app-intro-sheen {
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--brand-gold-pale) 85%, transparent), transparent);
+  transform: translateX(0) rotate(12deg);
+  mix-blend-mode: soft-light;
+  animation: app-sheen 0.9s ease-in-out 1.8s forwards;
+  pointer-events: none;
 }
-.ai-word {
-  margin-top: 1.5rem;
-  display: flex;
-  font-size: 2rem;
-  line-height: 1;
-  letter-spacing: 0.3em;
-  padding-left: 0.3em; /* balances the tracking after the last letter */
-}
-/* Each letter takes its step of the website's wordmark gradient (components/AppIntro.tsx). */
-.ai-word span {
-  color: var(--ai-light);
-}
-html[data-app-theme="dark"]:has(.app-shell) .ai-word span {
-  color: var(--ai-dark);
-}
-.ai-word span {
-  display: inline-block;
-  opacity: 0;
-  filter: blur(8px);
-  transform: translateY(14px);
-  animation: ai-letter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-.ai-rule {
-  display: block;
-  margin-top: 1.1rem;
-  width: 3.5rem;
-  height: 1px;
-  background: var(--color-tika);
-  transform: scaleX(0);
-  animation: intro-draw-rule 0.6s cubic-bezier(0.65, 0, 0.35, 1) 1.05s forwards;
-}
-.ai-greet {
-  margin-top: 1rem;
-  font-size: 1.125rem;
-  color: var(--color-ink);
-  opacity: 0;
-  animation: ai-up 0.55s ease-out 1.15s forwards;
-}
-.ai-sub {
-  margin-top: 0.35rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-tika);
-  opacity: 0;
-  animation: ai-up 0.55s ease-out 1.25s forwards;
-}
-@keyframes ai-fill {
+@keyframes app-card-in {
   to {
-    fill: color-mix(in srgb, var(--color-tika) 14%, transparent);
-  }
-}
-@keyframes ai-ripple {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-@keyframes ai-letter {
-  to {
-    opacity: 1;
-    filter: blur(0);
     transform: none;
   }
 }
-@keyframes ai-up {
-  from {
+@keyframes app-card-out {
+  to {
+    transform: translateY(-40px) scale(1.06);
     opacity: 0;
-    transform: translateY(8px);
   }
+}
+@keyframes app-word-in {
   to {
     opacity: 1;
-    transform: none;
+    letter-spacing: 0.24em;
   }
 }
-@keyframes ai-stage-out {
+@keyframes app-sheen {
   to {
-    transform: scale(0.92);
+    transform: translateX(420%) rotate(12deg);
+  }
+}
+@keyframes app-intro-out {
+  to {
     opacity: 0;
   }
 }
-@keyframes ai-close {
-  to {
-    clip-path: circle(0% at 50% 42%);
-  }
+html[data-app-theme="dark"]:has(.app-shell) .app-intro {
+  background: radial-gradient(120% 80% at 50% 35%, #2a241c 0%, #191613 55%, #110f0d 100%);
+}
+html[data-app-theme="dark"]:has(.app-shell) .app-intro-card {
+  box-shadow:
+    0 40px 80px -30px rgb(0 0 0 / 0.7),
+    var(--card-inset);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-root {
+  .app-intro {
     display: none;
   }
 }

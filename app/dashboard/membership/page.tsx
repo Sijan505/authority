@@ -66,7 +66,7 @@ export default async function MembershipPage() {
         {member ? (
           <>
             <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-              <div className={`h-full rounded-full ${viewer.showRenewal ? "bg-[#e57a72]" : "bg-[#e2b65a]"}`} style={{ width: `${progress}%` }} />
+              <div className={`h-full rounded-full ${viewer.showRenewal ? "bg-[#d9ac52]" : "bg-[#e2b65a]"}`} style={{ width: `${progress}%` }} />
             </div>
             <p className="mt-3 text-[0.875rem] text-[#e9dcc0]/80">
               {viewer.showRenewal ? t.renewSoon : t.activeUntil} {formatDate(viewer.proExpiresAt)}
