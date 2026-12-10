@@ -646,10 +646,11 @@ html:has(.intro-wrap:not([hidden])) .hero-letter {
   --brand-brown-deeper: color-mix(in srgb, #3b1a12 62%, black);
   --brand-brown-darkest: color-mix(in srgb, #3b1a12 44%, black);
   /* The membership card's light surface, the same in both app themes. */
-  --card-surface: linear-gradient(150deg, #fffef8 0%, #fcfbf0 45%, #f3e8c8 100%);
-  --card-inset:
-    inset 0 0 0 4px rgb(255 255 255 / 0.9),
-    inset 0 0 0 5px rgb(200 150 42 / 0.25);
+  /* The membership card: deep brown to near-black, a warm gold glow from the top right. */
+  --card-surface:
+    radial-gradient(90% 120% at 100% 0%, rgb(200 150 42 / 0.22), transparent 55%),
+    linear-gradient(150deg, #5a2a17 0%, #3b1a12 42%, #1c0d08 100%);
+  --card-inset: inset 0 0 0 1px rgb(239 223 178 / 0.12);
 }
 /* App screens use their own header and the bottom tab bar, not the website's chrome. */
 html:has(.app-shell) .site-header {
@@ -691,16 +692,122 @@ body:has(.app-tabbar) .inq-prompt {
   bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
-/* ---------- Membership card (components/MemberCard.tsx) ---------- */
+/*
+ * ---------- Membership card (components/MemberCard.tsx) ----------
+ * A landscape card: deep brown with fine pinstripes, cream type, gold accents. Everything is
+ * sized in cqw (a percentage of the card's width), so it looks the same at any size.
+ */
 .member-card {
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  border-radius: 1.125rem;
   background: var(--card-surface);
   box-shadow:
-    0 24px 50px -28px color-mix(in srgb, var(--brand-brown) 55%, transparent),
+    0 28px 50px -26px rgb(28 13 8 / 0.65),
     var(--card-inset);
 }
-.card-rule {
-  background: linear-gradient(90deg, var(--brand-gold), color-mix(in srgb, var(--brand-gold) 15%, transparent));
+.member-card,
+.app-intro-card {
+  container-type: inline-size;
+  color: #f7efdc;
+}
+.mc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6.5cqw 6.5cqw 6cqw;
+}
+.mc-stripes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(118deg, rgb(247 239 220 / 0.045) 0 1px, transparent 1px 6cqw);
+}
+.mc-top,
+.mc-bottom {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 4cqw;
+}
+.mc-top {
+  align-items: flex-start;
+}
+.mc-bottom {
+  align-items: flex-end;
+}
+.mc-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mc-star {
+  width: 10cqw;
+  height: 10cqw;
+  color: #f7efdc;
+}
+.mc-word {
+  margin-top: 2.2cqw;
+  font-size: 5.6cqw;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em; /* balances the tracking after the last letter */
+  background: linear-gradient(90deg, #f7efdc 0%, #efdfb2 55%, #d9ac52 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.mc-badge {
+  border: 1px solid rgb(217 172 82 / 0.75);
+  border-radius: 1cqw;
+  padding: 1.3cqw 2.6cqw;
+  font-size: 2.3cqw;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e2c27a;
+  white-space: nowrap;
+}
+.mc-who {
+  min-width: 0;
+}
+.mc-name {
+  overflow: hidden;
+  font-size: 7.6cqw;
+  line-height: 1.1;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fbf6ea;
+}
+.mc-meta {
+  margin-top: 3.6cqw;
+  display: flex;
+  gap: 5cqw;
+}
+.mc-meta dt {
+  font-size: 1.85cqw;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(247 239 220 / 0.6);
+}
+.mc-meta dd {
+  margin-top: 1cqw;
+  font-size: 2.9cqw;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mc-qr {
+  flex-shrink: 0;
+  width: 17cqw;
+  height: 17cqw;
+  padding: 1.6cqw;
+  border-radius: 1.8cqw;
+  background: #fffef8;
 }
 .card-qr svg {
   display: block;
@@ -797,12 +904,6 @@ html[data-app-theme="dark"]:has(.app-shell) .wordmark-gradient {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-/* The membership card stays light in both themes, so its wordmark keeps the full gradient. */
-html[data-app-theme="dark"]:has(.app-shell) :is(.member-card, .app-intro-card) .wordmark-gradient {
-  background: linear-gradient(90deg, #3b1a12 0%, #6b3a10 35%, #a06a18 65%, #c8962a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
 }
 /* Primary buttons carry the accent; outline and light buttons stay neutral. */
 html:has(.editorial) .btn:not(.btn-alt, .btn-light),
@@ -1071,29 +1172,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-card {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
 }
 
-/* The membership card (and the intro's copy of it) is a light card in both themes: its
-   text, rules and QR keep the light editorial colours even on the charcoal app. */
-.member-card,
-.app-intro-card {
-  --color-ivory: #fcfbf0;
-  --color-paper: #fffef8;
-  --color-ink: #3b1a12;
-  --color-brown: #3b1a12;
-  --color-mute: #6e5a4a;
-  --color-line: #e6dcc0;
-  --color-tika: #8a5a14;
-  --color-gold: #c8962a;
-  --color-gold-pale: #efdfb2;
-  color: #3b1a12;
-}
-.member-card .card-rule,
-.app-intro-rule {
-  background: linear-gradient(90deg, #c8962a, rgb(200 150 42 / 0.12));
-}
-html:has(.app-shell) .member-card,
-html:has(.app-shell) .app-intro-card {
-  border-color: rgb(200 150 42 / 0.45);
-}
+/* The membership card is the same dark brown card in both themes; on charcoal it gets a deeper shadow. */
 html[data-app-theme="dark"]:has(.app-shell) .member-card {
   box-shadow:
     0 24px 50px -24px rgb(0 0 0 / 0.8),
@@ -1261,13 +1340,11 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
   justify-content: space-between;
   width: min(360px, 86vw);
   aspect-ratio: 1.586;
-  padding: 1.25rem;
   overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 55%, transparent);
+  border-radius: 1.125rem;
   background: var(--card-surface);
   box-shadow:
-    0 40px 80px -30px color-mix(in srgb, var(--brand-brown) 45%, transparent),
+    0 40px 80px -30px rgb(28 13 8 / 0.6),
     var(--card-inset);
   transform: translateY(55vh) rotateX(38deg) rotateZ(-7deg) scale(0.88);
   animation:
@@ -1305,7 +1382,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-send {
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  clip-path: inset(0 round 1rem);
+  clip-path: inset(0 round 1.125rem);
   pointer-events: none;
 }
 .app-intro-sheen {

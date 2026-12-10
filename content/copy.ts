@@ -605,6 +605,12 @@ export const copy = {
       notMember: "Your card gets its QR code once your membership is verified.",
       qrLabel: "QR code that verifies this membership",
       validUntil: "Valid to",
+      number: "Member no.",
+      validThru: "Valid thru",
+      field: "Field",
+      pro: "Pro member",
+      pending: "Membership pending",
+      guest: "Guest",
     },
     verify: {
       label: "Membership check",
