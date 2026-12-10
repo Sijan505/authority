@@ -12,8 +12,8 @@ const cardNumber = (n: number) => String(n).padStart(6, "0").replace(/^(\d{3})(\
 
 /**
  * The face of the Authority membership card, a landscape card on the theme's cream paper with
- * fine gold pinstripes: star and wordmark, a "Pro member" badge, the member's name, number, valid-thru
- * date and field, and the QR a partner venue scans. Sizes follow the card's width (cqw), so it
+ * fine gold pinstripes: star and wordmark, the member's photo, their name with a "Pro member"
+ * badge, number, valid-thru date and field, and the QR a partner venue scans. Sizes follow the card's width (cqw), so it
  * reads the same on Home, Account and in the intro. `intro` adds the intro's animation hooks
  * (globals.css, "App intro").
  */
@@ -38,12 +38,23 @@ export function CardFace({ card, intro = false }: { card: CardData | null; intro
           </svg>
           <p className={`${intro ? "app-intro-word" : ""} mc-word font-serif`}>{copy.brand.wordmark}</p>
         </div>
-        <span className={`${fade} mc-badge`}>{badge}</span>
+        <span className={`${fade} mc-photo`}>
+          {card?.photo ? (
+            // Google or uploaded photos; next/image would need their hosts configured.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={card.photo} alt="" referrerPolicy="no-referrer" />
+          ) : (
+            <span className="font-serif" aria-hidden="true">
+              {(card?.name || "A").trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+        </span>
       </div>
 
       <div className="mc-bottom">
         <div className={`${fade} mc-who`} style={intro ? { animationDelay: "1.35s" } : undefined}>
           <p className="mc-name font-serif">{name}</p>
+          <span className="mc-badge">{badge}</span>
           {meta.length > 0 && (
             <dl className="mc-meta">
               {meta.map((m) => (
@@ -57,6 +68,37 @@ export function CardFace({ card, intro = false }: { card: CardData | null; intro
         </div>
         {card?.qr && <div className={`${fade} mc-qr card-qr`} role="img" aria-label={c.qrLabel} dangerouslySetInnerHTML={{ __html: card.qr }} />}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The back of the card: a deep-brown band like a card's stripe, then the QR large enough to
+ * scan, how to use it, and the small print.
+ */
+export function CardBack({ card }: { card: CardData | null }) {
+  const c = copy.app.card;
+  return (
+    <div className="mc mc-back">
+      <span className="mc-stripes" aria-hidden="true" />
+      <span className="mc-band" aria-hidden="true" />
+      <div className="mc-back-body">
+        {card?.qr ? (
+          <div className="mc-qr mc-qr-lg card-qr" role="img" aria-label={c.qrLabel} dangerouslySetInnerHTML={{ __html: card.qr }} />
+        ) : (
+          <div className="mc-qr mc-qr-lg mc-qr-empty" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d={LOGO_PATH} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          </div>
+        )}
+        <div className="mc-back-text">
+          <p className="mc-badge">{c.backTitle}</p>
+          <p className="mc-back-hint">{card?.qr ? c.hint : c.backNoQr}</p>
+          <p className="mc-back-fine">{c.backNote}</p>
+        </div>
+      </div>
+      <p className="mc-back-word font-serif">{copy.brand.wordmark}</p>
     </div>
   );
 }

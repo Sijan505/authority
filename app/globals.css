@@ -762,11 +762,38 @@ body:has(.app-tabbar) .inq-prompt {
   background-clip: text;
   color: transparent;
 }
+/* The member's photo: a circle with a cream border and a gold ring, or their initial. */
+.mc-photo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 19cqw;
+  height: 19cqw;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 0.9cqw solid #fffef8;
+  background: #efdfb2;
+  box-shadow:
+    0 0 0 1px rgb(200 150 42 / 0.65),
+    0 2cqw 4cqw -1.5cqw rgb(59 26 18 / 0.35);
+}
+.mc-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mc-photo span {
+  font-size: 8.5cqw;
+  line-height: 1;
+  color: #8a5a14;
+}
 .mc-badge {
+  display: inline-block;
+  margin-top: 1.6cqw;
   border: 1px solid rgb(138 90 20 / 0.55);
-  border-radius: 1cqw;
-  padding: 1.3cqw 2.6cqw;
-  font-size: 2.3cqw;
+  border-radius: 0.8cqw;
+  padding: 1cqw 2cqw;
+  font-size: 1.9cqw;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.22em;
@@ -787,7 +814,7 @@ body:has(.app-tabbar) .inq-prompt {
   color: #3b1a12;
 }
 .mc-meta {
-  margin-top: 3.6cqw;
+  margin-top: 3cqw;
   display: flex;
   gap: 5cqw;
 }
@@ -818,6 +845,118 @@ body:has(.app-tabbar) .inq-prompt {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* The back: a brown stripe, a large QR, how to use it and the small print. */
+.mc-back {
+  justify-content: flex-start;
+  padding-top: 0;
+}
+.mc-band {
+  position: relative;
+  margin: 7cqw -6.5cqw 0;
+  height: 11cqw;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 45%),
+    linear-gradient(90deg, #2a120c, #3b1a12 40%, #4a2510 75%, #3b1a12);
+  box-shadow:
+    inset 0 1px 0 rgb(200 150 42 / 0.55),
+    inset 0 -1px 0 rgb(200 150 42 / 0.55);
+}
+.mc-back-body {
+  position: relative;
+  margin-top: 5cqw;
+  display: flex;
+  align-items: center;
+  gap: 5cqw;
+}
+.mc-qr-lg {
+  width: 24cqw;
+  height: 24cqw;
+}
+.mc-qr-empty {
+  display: grid;
+  place-items: center;
+  color: rgb(138 90 20 / 0.45);
+}
+.mc-qr-empty svg {
+  width: 60%;
+  height: 60%;
+}
+.mc-back-text {
+  min-width: 0;
+}
+.mc-back-text .mc-badge {
+  margin-top: 0;
+}
+.mc-back-hint {
+  margin-top: 2.2cqw;
+  font-size: 3.1cqw;
+  line-height: 1.35;
+  color: #3b1a12;
+}
+.mc-back-fine {
+  margin-top: 1.8cqw;
+  font-size: 2.2cqw;
+  line-height: 1.4;
+  color: #6e5a4a;
+}
+.mc-back-word {
+  position: absolute;
+  right: 6.5cqw;
+  bottom: 5cqw;
+  font-size: 3cqw;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  color: #8a5a14;
+}
+
+/* ---------- Card flip (components/FlipCard.tsx) ---------- */
+.card-flip {
+  perspective: 1400px;
+  -webkit-tap-highlight-color: transparent;
+}
+.card-flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.card-flip-inner[data-flipped] {
+  transform: rotateY(180deg);
+}
+.card-flip:active .card-flip-inner:not([data-flipped]) {
+  transform: scale(0.985);
+}
+.card-flip:active .card-flip-inner[data-flipped] {
+  transform: rotateY(180deg) scale(0.985);
+}
+.card-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.card-face-back {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No turning: the faces cross-fade instead. */
+  .card-flip-inner,
+  .card-flip-inner[data-flipped],
+  .card-flip:active .card-flip-inner {
+    transform: none !important;
+    transition: none;
+  }
+  .card-face {
+    transition: opacity 0.25s ease;
+  }
+  .card-face-back {
+    transform: none;
+    opacity: 0;
+  }
+  .card-flip-inner[data-flipped] .card-face:not(.card-face-back) {
+    opacity: 0;
+  }
+  .card-flip-inner[data-flipped] .card-face-back {
+    opacity: 1;
+  }
 }
 /* "New version" bar, just above the app's tab bar. */
 .app-update {

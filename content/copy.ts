@@ -611,6 +611,11 @@ export const copy = {
       pro: "Pro member",
       pending: "Membership pending",
       guest: "Guest",
+      flip: "Tap the card to turn it over",
+      flipLabel: "Membership card. Press to turn it over.",
+      backTitle: "Members' card",
+      backNote: "Personal to the member named on the front and not transferable. Scanning the QR shows the membership's current status.",
+      backNoQr: "The QR code appears here once your membership is verified.",
     },
     verify: {
       label: "Membership check",

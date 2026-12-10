@@ -4,7 +4,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { CityForm } from "@/components/CityForm";
 import { SignOutButton } from "@/components/AuthButtons";
 import { InstallApp } from "@/components/InstallApp";
-import { MemberCard } from "@/components/MemberCard";
+import { FlipCard } from "@/components/FlipCard";
+import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeSwitch } from "@/components/AppTheme";
@@ -137,7 +138,7 @@ export default async function AccountPage() {
 
         {card && (
           <Group id="card" title={a.card.heading}>
-            <MemberCard card={card} />
+            <FlipCard front={<CardFace card={card} />} back={<CardBack card={card} />} label={a.card.flipLabel} hint={a.card.flip} />
             {card.qr && (
               <details className="ed-card group mt-4 overflow-hidden">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
