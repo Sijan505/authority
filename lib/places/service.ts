@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import {
   type Filters,
   buildList,
+  mapsUrl,
   originFor,
   parseLocationCookie,
   toPublicDetail,
@@ -330,6 +331,7 @@ export async function placeDetail(
     ...toPublicDetail(row, isOsmId(osmId) ? osmUrl(osmId) : null),
     rowId: row.id,
     city: row.city,
+    mapsUrl: mapsUrl(row),
     memberPick: !row.isFeatured && !!row.addedById,
     addedById: row.addedById,
     adder: adderOf(row.addedBy),

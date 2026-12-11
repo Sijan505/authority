@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cityCentres, sectionByKey } from "@/config/places";
-import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
+import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, mapsUrl, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
 import { type ListEntry, gaasList, kapasList, starterPicks } from "@/config/curated";
 import { elementsQuery, isOsmId, isPlaceId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
 import { element, stored } from "./fixtures";
@@ -168,6 +168,17 @@ describe("Gaas and Kapas lists", () => {
       }
       expect(new Set(entries.map((e) => e.id)).size).toBe(entries.length);
     }
+  });
+});
+
+describe("maps link", () => {
+  const base = { name: "Test Cafe", address: "Lions Chowk, Bharatpur", city: "Chitwan", lat: null, lng: null };
+  it("opens the exact map position when there is one", () => {
+    expect(mapsUrl({ ...base, lat: 27.6874, lng: 84.4267 })).toBe("https://www.google.com/maps/search/?api=1&query=27.6874%2C84.4267");
+  });
+  it("falls back to the name and address, and is null with neither", () => {
+    expect(mapsUrl(base)).toBe(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Test Cafe, Lions Chowk, Bharatpur, Chitwan, Nepal")}`);
+    expect(mapsUrl({ ...base, address: null })).toBeNull();
   });
 });
 

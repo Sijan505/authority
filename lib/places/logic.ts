@@ -250,6 +250,29 @@ export type PublicDetail = {
   authorityNote: string | null;
 };
 
+/**
+ * A link that opens the place in Google Maps: the Maps app on a phone that has it, otherwise
+ * maps in the browser. A plain Maps URL, so no API key and no cost. Uses the map position when
+ * there is one, else the name and address; null when there is neither.
+ */
+export function mapsUrl(place: {
+  name: string;
+  address: string | null;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+}) {
+  const query =
+    place.lat !== null && place.lng !== null
+      ? `${place.lat},${place.lng}`
+      : place.address
+        ? `${place.name}, ${place.address}, ${place.city}, Nepal`
+        : null;
+  return query
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+    : null;
+}
+
 /** The detail page and API payload, carrying its attribution (OpenStreetMap, or Authority). */
 export function toPublicDetail(
   place: StoredPlace,

@@ -73,8 +73,9 @@ export default async function PlacePage({
       external: true,
       d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z",
     },
-    place.osmUrl && {
-      href: place.osmUrl,
+    // Opens the place in Google Maps (the app on a phone). OpenStreetMap stays linked in its credit.
+    place.mapsUrl && {
+      href: place.mapsUrl,
       label: d.map,
       external: true,
       d: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
@@ -90,6 +91,8 @@ export default async function PlacePage({
     place.address && {
       label: d.address,
       value: place.address,
+      // Tapping the address opens it in maps.
+      ...(place.mapsUrl ? { href: place.mapsUrl, external: true } : {}),
       d: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
     },
     place.phone && {
