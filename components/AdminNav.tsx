@@ -19,6 +19,7 @@ const ICONS = {
   offers: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
   places: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   moderation: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4",
+  assistant: "M4 5h16v11H9l-5 4zM8 10.5h.01M12 10.5h.01M16 10.5h.01",
 } as const;
 
 function Icon({ name }: { name: keyof typeof ICONS }) {

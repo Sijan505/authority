@@ -1126,6 +1126,7 @@ export const copy = {
       shareholders: "Shareholders",
       revenue: "Revenue share",
       places: "Places",
+      assistant: "Assistant",
     },
   },
 

@@ -37,6 +37,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         { href: "/admin/articles", label: n.articles, icon: "articles" },
         { href: "/admin/offers", label: n.offers, icon: "offers" },
         { href: "/admin/places", label: n.places, icon: "places" },
+        { href: "/admin/assistant", label: n.assistant, icon: "assistant" },
         { href: "/admin/moderation", label: n.moderation, icon: "moderation" },
       ],
     },
