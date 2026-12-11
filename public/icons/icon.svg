@@ -1,28 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.75">
-      <stop offset="0" stop-color="#2c2a26"/>
-      <stop offset="0.6" stop-color="#1b1a17"/>
-      <stop offset="1" stop-color="#121110"/>
-    </radialGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.47" r="0.42">
-      <stop offset="0" stop-color="#9e2a2b" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#9e2a2b" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f6e7bd"/>
-      <stop offset="0.45" stop-color="#e2b65a"/>
-      <stop offset="1" stop-color="#b07a1e"/>
+    <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f2c0b"/>
+      <stop offset="1" stop-color="#a8750f"/>
     </linearGradient>
-    <filter id="halo" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="9"/>
-    </filter>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <rect width="512" height="512" fill="url(#glow)"/>
+  <!-- Ivory, the site's background (#fcfbf0), edge to edge so the OS can mask it to any shape. -->
+  <rect width="512" height="512" fill="#fcfbf0"/>
   <!-- The Authority star (components/Decor.tsx LOGO_PATH), centred inside the maskable safe zone. -->
-  <g transform="translate(103 104) scale(6.4)">
-    <path d="M23.5 42.1C23.3 29 22.8 14.9 22.9 5.9C28.4 14.3 38.9 26.6 45.4 35.4C34.3 29.6 15.5 27.2 2.4 32.5C17.8 23.1 36.6 13.7 45.4 9.3C38.9 14.3 28.4 26.6 25.2 41.7" fill="none" stroke="#e2b65a" stroke-opacity="0.45" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#halo)"/>
-    <path d="M23.5 42.1C23.3 29 22.8 14.9 22.9 5.9C28.4 14.3 38.9 26.6 45.4 35.4C34.3 29.6 15.5 27.2 2.4 32.5C17.8 23.1 36.6 13.7 45.4 9.3C38.9 14.3 28.4 26.6 25.2 41.7" fill="none" stroke="url(#gold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(99 96) scale(6.55)">
+    <path d="M23.5 42.1C23.3 29 22.8 14.9 22.9 5.9C28.4 14.3 38.9 26.6 45.4 35.4C34.3 29.6 15.5 27.2 2.4 32.5C17.8 23.1 36.6 13.7 45.4 9.3C38.9 14.3 28.4 26.6 25.2 41.7" fill="none" stroke="url(#bronze)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

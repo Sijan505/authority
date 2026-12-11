@@ -24,7 +24,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      // Gold star on charcoal (public/icons/icon.svg); the star sits inside the safe zone, so Android can crop to any shape.
+      // Brown-to-gold star on ivory (public/icons/icon.svg); the star sits inside the safe zone, so Android can crop to any shape.
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
