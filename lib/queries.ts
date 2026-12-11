@@ -12,6 +12,8 @@ export const articleSummarySelect = {
   fieldId: true,
   tags: true,
   field: { select: { slug: true, name: true } },
+  // The cover photo, if the article has photos.
+  photos: { where: { isCover: true }, take: 1, select: { id: true } },
 } as const;
 
 export const publishedWhere = () => ({ status: "PUBLISHED" as const, publishedAt: { lte: new Date() } });

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FieldTag, formatDate } from "@/components/ArticleCard";
+import { CoverPhoto, FieldTag, formatDate } from "@/components/ArticleCard";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
 import type { EditorialArticle, FacultyComment } from "@/lib/editorial";
@@ -67,6 +67,26 @@ export function FieldArt({ slug, name, className = "", size = "lg" }: { slug: st
   );
 }
 
+/** The article's cover photo if it has one, otherwise its field artwork, in the same box. */
+function ArticleArt({
+  article,
+  className = "",
+  size,
+  sizes,
+}: {
+  article: EditorialArticle;
+  className?: string;
+  size?: "sm" | "lg" | "xl";
+  sizes: string;
+}) {
+  const cover = article.photos[0];
+  return cover ? (
+    <CoverPhoto id={cover.id} sizes={sizes} className={size === "sm" ? className : `w-full ${className}`} />
+  ) : (
+    <FieldArt slug={article.field.slug} name={article.field.name} size={size} className={className} />
+  );
+}
+
 function Byline({ article }: { article: EditorialArticle }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-[0.8125rem]">
@@ -86,7 +106,7 @@ function Byline({ article }: { article: EditorialArticle }) {
 export function CoverStory({ article }: { article: EditorialArticle }) {
   return (
     <article className="ed-card ed-lift group grid overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <FieldArt slug={article.field.slug} name={article.field.name} size="xl" className="aspect-[16/10] md:aspect-auto md:min-h-[20rem]" />
+      <ArticleArt article={article} size="xl" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full md:min-h-[20rem]" />
       <div className="flex flex-col p-6 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <p className="ed-kicker text-tika">{t.cover}</p>
@@ -117,7 +137,7 @@ export function EditorialArticleCard({ article, compact = false }: { article: Ed
   if (compact) {
     return (
       <article className="ed-card ed-lift flex gap-4 p-3">
-        <FieldArt slug={article.field.slug} name={article.field.name} size="sm" className="h-20 w-20 shrink-0 rounded-md" />
+        <ArticleArt article={article} size="sm" sizes="80px" className="h-20 w-20 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1 py-0.5">
           <div className="flex items-center justify-between gap-2 text-[0.75rem] text-mute">
             <FieldTag slug={article.field.slug} name={article.field.name} />
@@ -137,7 +157,7 @@ export function EditorialArticleCard({ article, compact = false }: { article: Ed
   }
   return (
     <article className="ed-card ed-lift flex h-full flex-col overflow-hidden">
-      <FieldArt slug={article.field.slug} name={article.field.name} className="aspect-[16/7]" />
+      <ArticleArt article={article} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[16/7]" />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-3 text-[0.8125rem] text-mute">
           <FieldTag slug={article.field.slug} name={article.field.name} />
@@ -163,7 +183,7 @@ export function ExploreTile({ article }: { article: EditorialArticle }) {
     <article className="ed-card ed-lift group flex h-full flex-col overflow-hidden">
       <Link href={`/articles/${article.slug}`} className="flex h-full flex-col" aria-label={article.title}>
         <div className="relative">
-          <FieldArt slug={article.field.slug} name={article.field.name} className="aspect-[4/5]" />
+          <ArticleArt article={article} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-[4/5]" />
           <span className="absolute top-2.5 left-2.5">
             <FieldTag slug={article.field.slug} name={article.field.name} />
           </span>
