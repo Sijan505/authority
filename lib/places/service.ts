@@ -178,11 +178,11 @@ export async function applyStarterPicks(
           category: e.category,
           typeLabel: label,
           address: e.area ?? null,
-          phone: null,
+          phone: e.phone ?? null,
           website: null,
           openingHours: null,
-          lat: null,
-          lng: null,
+          lat: e.lat ?? null,
+          lng: e.lng ?? null,
         };
         return [e.id, record];
       }),

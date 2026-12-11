@@ -53,9 +53,10 @@ export type GaasCategory = "cafe" | "bakery" | "restaurant" | "fine-dining";
 /**
  * `id` is the OpenStreetMap ID (n123, w123), or for a place Authority verified that
  * OpenStreetMap doesn't have, an "a-" ID (a-chitwan-bajeko-machha-mahal) with the name and
- * area shown as-is, no map position and no OpenStreetMap link.
+ * area (its address) shown as-is and no OpenStreetMap link. An "a-" place may also give its
+ * phone and map position (lat, lng), which show its distance; without them it has neither.
  */
-export type ListEntry<C extends string = string> = { id: string; name: string; category: C; area?: string };
+export type ListEntry<C extends string = string> = { id: string; name: string; category: C; area?: string; phone?: string; lat?: number; lng?: number };
 export type GaasEntry = ListEntry<GaasCategory>;
 
 // In Authority's ranked order (each place once; a place also listed as fine dining is
@@ -63,29 +64,33 @@ export type GaasEntry = ListEntry<GaasCategory>;
 // places were verified by Authority but aren't on OpenStreetMap: they show the name and
 // area given here, with no distance and no OpenStreetMap link.
 export const gaasList: Record<BrowseCity, GaasEntry[]> = {
+  // Addresses, phones and map positions from Authority's Chitwan places sheet (Dec 2026).
   Chitwan: [
-    { id: "a-chitwan-coffee-o-clock-roastery-cafe", name: "Coffee O’Clock Roastery & Cafe", category: "cafe" },
-    { id: "a-chitwan-chitwan-barista-academy", name: "Chitwan Barista Academy", category: "cafe" },
-    { id: "a-chitwan-fine-diners-cafe", name: "Fine Diners Cafe", category: "fine-dining" },
-    { id: "a-chitwan-caffeophilia-bharatpur", name: "Caffeophilia Bharatpur", category: "cafe" },
-    { id: "a-chitwan-ama-garden-cafe", name: "Ama Garden Cafe", category: "cafe" },
-    { id: "a-chitwan-art-cafe", name: "Art Cafe", category: "cafe", area: "Sauraha" },
-    { id: "a-chitwan-finebaked-by-fine-diners", name: "Finebaked by Fine Diners", category: "bakery" },
-    { id: "a-chitwan-hamro-bakery-shop", name: "Hamro Bakery Shop", category: "bakery", area: "Hakimchowk" },
-    { id: "a-chitwan-hamro-bakery", name: "Hamro Bakery", category: "bakery", area: "Belchowk Road" },
-    { id: "a-chitwan-shree-pariwar-pawroti-udyog", name: "Shree Pariwar Pawroti Udyog", category: "bakery" },
-    { id: "a-chitwan-chitwan-cake-house", name: "Chitwan Cake House", category: "bakery" },
-    { id: "a-chitwan-bajeko-machha-mahal", name: "Bajeko Machha Mahal", category: "restaurant" },
-    { id: "a-chitwan-yappari-steak-2", name: "Yappari Steak 2", category: "fine-dining" },
-    { id: "a-chitwan-rodem-korean-food", name: "RODEM Korean Food", category: "restaurant" },
-    { id: "a-chitwan-bhajju-chulo-newari-restaurant", name: "Bhajju Chulo Newari Restaurant", category: "restaurant" },
+    { id: "a-chitwan-coffee-o-clock-roastery-cafe", name: "Coffee O’Clock Roastery & Cafe", category: "cafe", area: "Mills Area, Kshetrapur, Bharatpur Rd, Bharatpur 44207", phone: "+977 980-7266684", lat: 27.691, lng: 84.4296 },
+    { id: "a-chitwan-chitwan-barista-academy", name: "Chitwan Barista Academy", category: "cafe", area: "MCPJ+7W2, Bharatpur 44207", phone: "+977 985-5071348", lat: 27.6856, lng: 84.4323 },
+    { id: "a-chitwan-fine-diners-cafe", name: "Fine Diners Cafe", category: "fine-dining", area: "Pabitra Chowk, Synergy Rd, Bharatpur 44207", phone: "+977 986-7612449", lat: 27.6898, lng: 84.4362 },
+    { id: "a-chitwan-caffeophilia-bharatpur", name: "Caffeophilia Bharatpur", category: "cafe", area: "Lions Chowk, beside Expert Education, Bharatpur 44600", phone: "+977 56-511825", lat: 27.6874, lng: 84.4267 },
+    { id: "a-chitwan-ama-garden-cafe", name: "Ama Garden Cafe", category: "cafe", area: "MCMM+GMM, Ratnanagar 6, Bachaulli 44200", phone: "+977 984-3806134", lat: 27.6838, lng: 84.4342 },
+    { id: "a-chitwan-art-cafe", name: "Art Cafe", category: "cafe", area: "Sauraha Road, Ratnanagar 44200", phone: "+977 980-7256256", lat: 27.5812, lng: 84.4942 },
+    { id: "a-chitwan-finebaked-by-fine-diners", name: "Finebaked by Fine Diners", category: "bakery", area: "MCVH+649, Bharatpur 44200", phone: "+977 985-5015825", lat: 27.6931, lng: 84.4278 },
+    { id: "a-chitwan-hamro-bakery-shop-bishalchowk", name: "Hamro Bakery Shop (Bishalchowk)", category: "bakery", area: "11 Bishal Marga, Bharatpur 44200", phone: "+977 970-2663750", lat: 27.692, lng: 84.4414 },
+    { id: "a-chitwan-hamro-bakery-shop", name: "Hamro Bakery Shop (Hakimchowk)", category: "bakery", area: "MC9P+74M, Bharatpur 44207", phone: "+977 986-5009581", lat: 27.6682, lng: 84.4353 },
+    { id: "a-chitwan-hamro-bakery-synergy-chowk", name: "Hamro Bakery Synergy Chowk", category: "bakery", area: "MCQJ+8W3, Bharatpur 44200", phone: "+977 982-1207163", lat: 27.6883, lng: 84.4323 },
+    { id: "a-chitwan-hamro-bakery", name: "Hamro Bakery", category: "bakery", area: "Belchowk Road, Bharatpur 44207", lat: 27.6916, lng: 84.4213 },
+    { id: "a-chitwan-shree-pariwar-pawroti-udyog", name: "Shree Pariwar Pawroti Udyog", category: "bakery", area: "Pragati Path, Bharatpur 44207", phone: "+977 56-596351", lat: 27.6989, lng: 84.4262 },
+    { id: "a-chitwan-chitwan-cake-house", name: "Chitwan Cake House", category: "bakery", area: "Bharatpur 44200", phone: "+977 984-5501223", lat: 27.6837, lng: 84.4329 },
+    { id: "a-chitwan-bajeko-machha-mahal", name: "Bajeko Machha Mahal", category: "restaurant", area: "MCQR+47V, Bharatpur 44200", phone: "+977 985-6000555", lat: 27.6879, lng: 84.4407 },
+    { id: "a-chitwan-yappari-steak-2", name: "Yappari Steak 2", category: "fine-dining", area: "CMS Road, Bharatpur 44200", phone: "+977 976-1734044", lat: 27.6853, lng: 84.4352 },
+    { id: "a-chitwan-rodem-korean-food", name: "RODEM Korean Food", category: "restaurant", area: "MCQP+72X, Dhungana Chowk, Bharatpur 44207", phone: "+977 974-9860544", lat: 27.6883, lng: 84.435 },
+    { id: "a-chitwan-bhajju-chulo-newari-restaurant", name: "Bhajju Chulo Newari Restaurant", category: "restaurant", area: "MCHQ+9P9, Bypass Rd, Bharatpur 44207", phone: "+977 984-0316064", lat: 27.6783, lng: 84.4393 },
+    // On OpenStreetMap: its address, phone and position come from there.
     { id: "n4423791495", name: "KC's Restaurant & Home", category: "restaurant" },
-    { id: "a-chitwan-royal-kitchen-bar", name: "Royal Kitchen & Bar", category: "fine-dining", area: "Sauraha" },
-    { id: "a-chitwan-friends-cafe", name: "Friends Cafe", category: "restaurant", area: "Sauraha" },
-    { id: "a-chitwan-kisan-chulo", name: "KISAN CHULO", category: "restaurant" },
-    { id: "a-chitwan-mist-garden", name: "Mist Garden", category: "fine-dining" },
-    { id: "a-chitwan-kausi-lounge", name: "Kausi Lounge", category: "fine-dining" },
-    { id: "a-chitwan-the-fusion-restaurant", name: "The Fusion Restaurant", category: "fine-dining" },
+    { id: "a-chitwan-royal-kitchen-bar", name: "Royal Kitchen & Bar", category: "fine-dining", area: "Ratnanagar 44204 (Sauraha)", phone: "+977 985-5019226", lat: 27.5791, lng: 84.494 },
+    { id: "a-chitwan-friends-cafe", name: "Friends Cafe", category: "restaurant", area: "HFJV+MP8, Ratnanagar 44200 (Sauraha)", phone: "+977 56-580403", lat: 27.5817, lng: 84.4943 },
+    { id: "a-chitwan-kisan-chulo", name: "KISAN CHULO", category: "restaurant", area: "12 Rhinotal Road, Bharatpur 44200", phone: "+977 974-4258116", lat: 27.674, lng: 84.4575 },
+    { id: "a-chitwan-mist-garden", name: "Mist Garden", category: "fine-dining", area: "MC6R+8RF, playground area, Bharatpur 44200", phone: "+977 985-5085139", lat: 27.6608, lng: 84.442 },
+    { id: "a-chitwan-kausi-lounge", name: "Kausi Lounge", category: "fine-dining", area: "MCQG+848, Bharatpur 44200", lat: 27.6883, lng: 84.4253 },
+    { id: "a-chitwan-the-fusion-restaurant", name: "The Fusion Restaurant", category: "fine-dining", area: "No. 10, Bharatpur 44207", phone: "+977 984-0138447", lat: 27.6841, lng: 84.4339 },
   ],
   Kathmandu: [
     { id: "n6127734788", name: "Yala Cafe & Coffee Shop", category: "cafe" },
