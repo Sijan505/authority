@@ -10,7 +10,12 @@ export default async function EditArticle({ params }: PageProps<"/admin/articles
   const { id } = await params;
   const [fields, article] = await Promise.all([
     listFields(),
-    id === "new" ? null : db.article.findUnique({ where: { id } }),
+    id === "new" ? null : db.article.findUnique({
+          where: { id },
+          include: {
+            photos: { orderBy: { sortOrder: "asc" }, select: { id: true, caption: true, alt: true, isCover: true } },
+          },
+        }),
   ]);
   if (id !== "new" && !article) notFound();
 
@@ -25,6 +30,7 @@ export default async function EditArticle({ params }: PageProps<"/admin/articles
         authorName: article.authorName,
         tags: article.tags.join(", "),
         published: article.status === "PUBLISHED",
+        photos: article.photos,
       }
     : { title: "", slug: "", excerpt: "", body: "", fieldId: fields[0]?.id ?? "", authorName: "", tags: "", published: false };
 

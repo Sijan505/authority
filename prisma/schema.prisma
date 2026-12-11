@@ -228,10 +228,31 @@ model Article {
   field    Field     @relation(fields: [fieldId], references: [id])
   author   User?     @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   comments Comment[]
+  photos   ArticlePhoto[]
 
   @@index([fieldId, status, publishedAt])
   @@index([authorId])
   @@map("articles")
+}
+
+/// A photo in an article: a JPEG at most 1600 px wide, plus an 800 px copy for small screens. EXIF is removed.
+model ArticlePhoto {
+  id        String   @id @default(cuid())
+  articleId String   @map("article_id")
+  data      Bytes
+  dataSmall Bytes    @map("data_small")
+  width     Int
+  height    Int
+  caption   String   @default("")
+  alt       String
+  sortOrder Int      @map("sort_order")
+  isCover   Boolean  @default(false) @map("is_cover")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, sortOrder])
+  @@map("article_photos")
 }
 
 model Comment {

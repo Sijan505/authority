@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { CYCLE_DAYS } from "@/config/pricing";
 import { AccessError, assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
+import { ARTICLE_PHOTO_UPLOAD_BUDGET, checkPhotoFile, coverIndex, parsePhotoMeta, type PhotoMeta } from "@/lib/article-photos";
+import { processArticlePhoto, type ProcessedPhoto } from "@/lib/article-photos-server";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { postGroupJoin } from "@/lib/group";
@@ -20,6 +22,45 @@ import {
 } from "@/lib/validation";
 
 const LIMIT = { max: 120, windowSeconds: 300 };
+
+type ArticlePhotoInput = PhotoMeta & { file?: ProcessedPhoto };
+
+/** Checks the article's photo list and resizes its new files; returns an error message if anything is wrong. */
+async function readArticlePhotos(formData: FormData, articleId: string | null): Promise<ArticlePhotoInput[] | string | null> {
+  // A form without the photo list (an old page) leaves the photos as they are.
+  if (!formData.has("photos")) return null;
+  const meta = parsePhotoMeta(formData.get("photos"));
+  if (typeof meta === "string") return meta;
+
+  // Saved photos may only be kept if they belong to this article.
+  const savedIds = meta.flatMap((p) => (p.id ? [p.id] : []));
+  if (new Set(savedIds).size !== savedIds.length) return "The photo list could not be read. Please try again.";
+  if (savedIds.length) {
+    const owned = articleId
+      ? await db.articlePhoto.count({ where: { articleId, id: { in: savedIds } } })
+      : 0;
+    if (owned !== savedIds.length) return "A photo was removed while you were editing. Reload the page and try again.";
+  }
+
+  const out: ArticlePhotoInput[] = [];
+  let total = 0;
+  for (const [i, p] of meta.entries()) {
+    if (!p.upload) {
+      out.push(p);
+      continue;
+    }
+    const f = formData.get(p.upload);
+    if (!(f instanceof File)) return `Photo ${i + 1} has no file.`;
+    const wrong = checkPhotoFile(f);
+    if (wrong) return `Photo ${i + 1}: ${wrong}`;
+    total += f.size;
+    if (total > ARTICLE_PHOTO_UPLOAD_BUDGET + 512 * 1024) return "The photos are too large to save at once. Save fewer, then add the rest.";
+    const file = await processArticlePhoto(new Uint8Array(await f.arrayBuffer()), `Photo ${i + 1}`);
+    if (typeof file === "string") return file;
+    out.push({ ...p, file });
+  }
+  return out;
+}
 const DAY = 86_400_000;
 
 // ---- Payments ----
@@ -107,6 +148,12 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
     if (!(await db.field.findUnique({ where: { id: v.fieldId } }))) return { errors: { fieldId: "Choose a field." } };
 
     const existing = v.id ? await db.article.findUnique({ where: { id: v.id } }) : null;
+    if (v.id && !existing) return { message: "This article no longer exists." };
+
+    // Photos: every check and every resize happens before anything is written, so a failure leaves nothing behind.
+    const photos = await readArticlePhotos(formData, existing?.id ?? null);
+    if (typeof photos === "string") return { errors: { photos }, message: "Please check the photos." };
+
     const data = {
       title: v.title,
       slug,
@@ -118,8 +165,25 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
       status: v.publish ? ("PUBLISHED" as const) : ("DRAFT" as const),
       publishedAt: v.publish ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null),
     };
-    if (existing) await db.article.update({ where: { id: existing.id }, data });
-    else await db.article.create({ data });
+    const cover = photos ? coverIndex(photos) : 0;
+    // The article and its photos are saved together: either all of it is written or none of it.
+    await db.$transaction(
+      async (tx) => {
+        const article = existing
+          ? await tx.article.update({ where: { id: existing.id }, data })
+          : await tx.article.create({ data });
+        if (!photos) return;
+        const keep = photos.flatMap((p) => (p.id && !p.file ? [p.id] : []));
+        await tx.articlePhoto.deleteMany({ where: { articleId: article.id, id: { notIn: keep } } });
+        for (const [i, p] of photos.entries()) {
+          const fields = { caption: p.caption, alt: p.alt, sortOrder: i, isCover: i === cover };
+          // A replaced photo gets a new ID, so a browser never shows its old picture from cache.
+          if (p.id && !p.file) await tx.articlePhoto.update({ where: { id: p.id }, data: fields });
+          else if (p.file) await tx.articlePhoto.create({ data: { ...fields, ...p.file, articleId: article.id } });
+        }
+      },
+      { timeout: 30_000 },
+    );
 
     revalidatePath("/", "layout");
     return { ok: true };

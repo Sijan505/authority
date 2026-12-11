@@ -6,6 +6,7 @@ import { BlockButton, CommentForm, ReportButton, ShareLinks } from "@/components
 import { FieldTheme } from "@/components/FieldTheme";
 import { copy } from "@/content/copy";
 import { canUsePro, getViewer, hiddenUserIds, type Viewer } from "@/lib/access";
+import { articlePhotoUrl } from "@/lib/article-photos";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site-url";
 import { articleSummarySelect, publishedWhere } from "@/lib/queries";
@@ -38,7 +39,18 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
   const t = copy.articles;
 
   // Every article is free to read, signed in or not.
-  const { body } = await db.article.findUniqueOrThrow({ where: { id: article.id }, select: { body: true } });
+  const { body, photos } = await db.article.findUniqueOrThrow({
+    where: { id: article.id },
+    select: {
+      body: true,
+      photos: {
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, caption: true, alt: true, isCover: true, width: true, height: true },
+      },
+    },
+  });
+  const cover = photos.find((p) => p.isCover) ?? photos[0];
+  const gallery = photos.filter((p) => p !== cover);
 
   const url = `${siteUrl()}/articles/${article.slug}`;
 
@@ -58,6 +70,13 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
         </p>
         <div className="mt-6 h-px" style={{ background: "var(--accent)" }} role="presentation" />
 
+        {cover && (
+          <figure className="mt-8">
+            <ArticlePhoto photo={cover} sizes="(min-width: 704px) 672px, calc(100vw - 32px)" priority />
+            {cover.caption && <figcaption className="mt-2 text-sm text-mute">{cover.caption}</figcaption>}
+          </figure>
+        )}
+
         <p className="mt-8 text-xl leading-relaxed italic">{article.excerpt}</p>
 
         <div className="mt-6 space-y-5 text-lg leading-relaxed">
@@ -67,6 +86,19 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
             </p>
           ))}
         </div>
+
+        {gallery.length > 0 && (
+          <ul className="mt-10 grid gap-6 sm:grid-cols-2" aria-label="Photos">
+            {gallery.map((p) => (
+              <li key={p.id}>
+                <figure>
+                  <ArticlePhoto photo={p} sizes="(min-width: 704px) 324px, (min-width: 640px) 50vw, calc(100vw - 32px)" />
+                  {p.caption && <figcaption className="mt-2 text-sm text-mute">{p.caption}</figcaption>}
+                </figure>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {article.tags.length > 0 && (
           <ul className="mt-8 flex flex-wrap gap-2 text-sm">
@@ -99,6 +131,35 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
         </section>
       </main>
     </FieldTheme>
+  );
+}
+
+/** A stored article photo: the 800 px copy on small screens, the 1600 px one on large; lazy unless it is the cover. */
+function ArticlePhoto({
+  photo,
+  sizes,
+  priority,
+}: {
+  photo: { id: string; alt: string; width: number; height: number };
+  sizes: string;
+  priority?: boolean;
+}) {
+  const small = articlePhotoUrl(photo.id, true);
+  const large = articlePhotoUrl(photo.id);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={large}
+      srcSet={photo.width > 800 ? `${small} 800w, ${large} ${photo.width}w` : undefined}
+      sizes={photo.width > 800 ? sizes : undefined}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
+      decoding="async"
+      className="h-auto w-full rounded border border-line bg-paper"
+    />
   );
 }
 

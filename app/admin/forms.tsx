@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { deleteArticle, deleteOffer, moderate, reviewPayment, saveArticle, saveOffer, updateMember } from "@/app/actions/admin";
 import { FieldError, FormMessage, PendingButton, SubmitButton, useKeepValuesAction } from "@/components/forms";
 import type { ActionState } from "@/lib/validation";
+import { ArticlePhotosEditor, useArticlePhotos, type SavedPhoto } from "./article-photos";
 
 type Option = { value: string; label: string };
 const initial: ActionState = {};
@@ -112,6 +113,7 @@ type ArticleValues = {
   authorName: string;
   tags: string;
   published: boolean;
+  photos?: SavedPhoto[];
 };
 
 export function Text({
@@ -174,8 +176,23 @@ export function FieldSelect({ fields, defaultValue, error }: { fields: Option[];
 }
 
 export function ArticleForm({ values, fields }: { values: ArticleValues; fields: Option[] }) {
-  const [state, onSubmit, pending] = useKeepValuesAction(saveArticle);
+  const [state, action, saving] = useActionState(saveArticle, initial);
+  const [, startTransition] = useTransition();
+  const [preparing, setPreparing] = useState(false);
+  const photos = useArticlePhotos(values.photos ?? []);
+  const pending = saving || preparing;
   const e = state.errors ?? {};
+
+  // The photos are shrunk in the browser first, then sent with the rest of the article in one save.
+  async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (pending) return;
+    const data = new FormData(ev.currentTarget);
+    setPreparing(true);
+    const ready = await photos.addTo(data).finally(() => setPreparing(false));
+    if (ready) startTransition(() => action(data));
+  }
+
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       {values.id && <input type="hidden" name="id" value={values.id} />}
@@ -195,12 +212,13 @@ export function ArticleForm({ values, fields }: { values: ArticleValues; fields:
         error={e.body}
         hint="Plain text. Leave a blank line between paragraphs."
       />
+      <ArticlePhotosEditor photos={photos} error={e.photos} />
       <label className="flex items-center gap-2">
         <input type="checkbox" name="publish" defaultChecked={values.published} className="h-4 w-4" />
         Published
       </label>
       <FormMessage state={state} />
-      <PendingButton pending={pending} pendingLabel="Saving…">
+      <PendingButton pending={pending} pendingLabel={preparing ? "Preparing photos…" : "Saving…"}>
         Save article
       </PendingButton>
     </form>
