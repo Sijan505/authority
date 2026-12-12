@@ -6,16 +6,17 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { LOGO_PATH } from "@/components/Decor";
 import { copy } from "@/content/copy";
+import { cinzel, cormorant } from "@/lib/auth-fonts";
 
 const t = copy.auth;
 
-/** Gold caps above, a single gold hairline below that glows on focus. */
+/** A framed field: carved-capital label above, a thin gold frame that glows when active. */
 function AuthField({
   label,
   type = "text",
-  mono,
+  code,
   ...input
-}: { label: string; mono?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; code?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   const [shown, setShown] = useState(false);
   const isSecret = type === "password";
@@ -24,14 +25,23 @@ function AuthField({
       <label htmlFor={id} className="au-label">
         {label}
       </label>
-      <div className="relative mt-1">
-        <input id={id} type={isSecret && shown ? "text" : type} className={`au-input ${mono ? "au-code" : ""}`} {...input} />
+      <div className="au-box">
+        <input id={id} type={isSecret && shown ? "text" : type} className={`au-input ${code ? "au-code" : ""}`} {...input} />
         {isSecret && (
           <button type="button" onClick={() => setShown((s) => !s)} className="au-show" aria-pressed={shown}>
             {shown ? t.hide : t.show}
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A gold rule with a small ornament in the middle. */
+function Ornament({ children = "❖", className = "" }: { children?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`au-ornament ${className}`} aria-hidden="true">
+      {children}
     </div>
   );
 }
@@ -70,40 +80,34 @@ export function AuthPanel({ callbackUrl }: { callbackUrl?: string }) {
   const message = error ? ((t.errors[error as keyof typeof t.errors] as string | undefined) ?? t.errors.default) : null;
 
   return (
-    <main className="au-screen fixed inset-0 z-50 overflow-y-auto">
-      <div className="au-frame" aria-hidden="true" />
-      <div className="relative mx-auto flex min-h-full w-full max-w-[25rem] flex-col justify-center px-7 pt-[calc(env(safe-area-inset-top)+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
-        {/* Masthead */}
+    <main className={`au-screen ${cinzel.variable} ${cormorant.variable} fixed inset-0 z-50 overflow-y-auto`}>
+      <div className="au-lattice" aria-hidden="true" />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[24rem] flex-col justify-center px-7 pt-[calc(env(safe-area-inset-top)+2.75rem)] pb-[calc(env(safe-area-inset-bottom)+2.25rem)]">
         <header className="text-center">
-          <svg viewBox="0 0 48 48" className="inq-star au-star mx-auto h-12 w-12" fill="none" aria-hidden="true">
-            <path d={LOGO_PATH} pathLength={1} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-          </svg>
-          <p className="au-kicker inq-next mt-6" style={{ animationDelay: "150ms" }}>
+          {/* The star in a gold medallion, between two gold rules. */}
+          <Ornament className="inq-next">
+            <span className="au-medallion">
+              <svg viewBox="0 0 48 48" className="inq-star h-7 w-7" fill="none" aria-hidden="true">
+                <path d={LOGO_PATH} pathLength={1} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              </svg>
+            </span>
+          </Ornament>
+          <p className="au-kicker inq-next mt-7" style={{ animationDelay: "150ms" }}>
             {t.kicker}
           </p>
-          <h1 className="au-wordmark inq-next mt-3 text-[2.5rem] leading-none" style={{ animationDelay: "250ms" }}>
+          <h1 className="au-wordmark inq-next mt-2" style={{ animationDelay: "250ms" }}>
             {copy.brand.wordmark}
           </h1>
-          <p className="au-tagline inq-next mt-3 text-[1.0625rem]" style={{ animationDelay: "350ms" }}>
+          <p className="au-tagline inq-next mt-1" style={{ animationDelay: "350ms" }}>
             {copy.brand.tagline}
           </p>
-          <div className="au-divider inq-next mx-auto mt-6 w-40" style={{ animationDelay: "420ms" }} aria-hidden="true">
-            ✦
-          </div>
         </header>
 
-        <section className="au-card inq-next mt-12" style={{ animationDelay: "500ms" }}>
-          {/* A gold seal with a keyhole, set into the top edge of the card. */}
-          <span className="au-seal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-              <path d="M12 4.5a3.6 3.6 0 0 0-1.9 6.66L8.9 19.5h6.2l-1.2-8.34A3.6 3.6 0 0 0 12 4.5Z" />
-            </svg>
-          </span>
+        <section className="inq-next mt-10" style={{ animationDelay: "480ms" }}>
+          <h2 className="au-heading text-center">{t.heading}</h2>
+          <p className="au-intro mx-auto mt-1 max-w-[18rem] text-center">{t.intro}</p>
 
-          <h2 className="au-heading mt-3 text-center">{t.heading}</h2>
-          <p className="au-intro mx-auto mt-2 max-w-[17rem] text-center">{t.intro}</p>
-
-          <form onSubmit={submit} className="mt-8 space-y-7" noValidate>
+          <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
             <AuthField
               label={t.username}
               name="username"
@@ -119,7 +123,7 @@ export function AuthPanel({ callbackUrl }: { callbackUrl?: string }) {
               label={t.code}
               type="password"
               name="code"
-              mono
+              code
               autoComplete="current-password"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -129,7 +133,7 @@ export function AuthPanel({ callbackUrl }: { callbackUrl?: string }) {
               onChange={(e) => setCode(e.target.value)}
             />
             {message && (
-              <p role="alert" className="au-notice-error">
+              <p role="alert" className="au-error">
                 {message}
               </p>
             )}
@@ -138,7 +142,8 @@ export function AuthPanel({ callbackUrl }: { callbackUrl?: string }) {
             </button>
           </form>
 
-          <p className="au-footnote mt-7 text-center">
+          <Ornament className="mt-9" />
+          <p className="au-footnote mt-4 text-center">
             {t.lost}{" "}
             <Link href="/contact" className="au-link">
               {t.contact}
@@ -146,8 +151,8 @@ export function AuthPanel({ callbackUrl }: { callbackUrl?: string }) {
           </p>
         </section>
 
-        <Link href="/" className="au-link inq-next mx-auto mt-8" style={{ animationDelay: "650ms" }}>
-          {t.website}
+        <Link href="/" className="au-link au-back inq-next mx-auto mt-7" style={{ animationDelay: "650ms" }}>
+          ← {t.website}
         </Link>
       </div>
     </main>
