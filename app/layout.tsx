@@ -40,6 +40,10 @@ export const metadata: Metadata = {
   description: copy.meta.description,
   openGraph: { title: copy.meta.title, description: copy.meta.description, siteName: "Authority", type: "website" },
   twitter: { card: "summary_large_image", title: copy.meta.title, description: copy.meta.description },
+  // Opened from the home screen, the app runs full screen with no browser or address bar: iPhone reads
+  // these (older iPhones only the apple- tag), other phones the manifest's "display": "standalone".
+  appleWebApp: { capable: true, title: "Authority", statusBarStyle: "default" },
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = { themeColor: "#fcfbf0" };
