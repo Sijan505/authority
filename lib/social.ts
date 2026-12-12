@@ -10,6 +10,7 @@ import { groupUnread } from "@/lib/group";
 export const activeMemberWhere = (): Prisma.UserWhereInput => {
   const now = new Date();
   return {
+    role: "MEMBER", // admins are never members
     status: "ACTIVE",
     onboardedAt: { not: null },
     subscriptions: { some: { package: "PRO", status: "ACTIVE", startsAt: { lte: now }, expiresAt: { gt: now } } },

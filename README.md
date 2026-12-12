@@ -37,7 +37,7 @@ Production: `npm run build` then `npm start`.
 | `NEXTAUTH_URL` | Yes | The site's public URL, e.g. `http://localhost:3000` or `https://authority.com.np` |
 | `GOOGLE_CLIENT_ID` | Yes | From Google Cloud (below) |
 | `GOOGLE_CLIENT_SECRET` | Yes | From Google Cloud (below) |
-| `ADMIN_EMAILS` | Yes | Comma-separated Google emails that become admins on sign-in. Removing an email demotes that user at their next sign-in. |
+| `ADMIN_LOGINS` | Yes | Admin usernames and code hashes (`username:scrypt$…`, comma-separated). Set with `npm run admin:password -- <user> <code> …`. Each admin gets an admin-only account that is never a member. |
 | `NEXT_PUBLIC_ANALYTICS_ID` | No | GA4 ID (`G-…`). Empty = no analytics script. |
 
 Only `NEXT_PUBLIC_ANALYTICS_ID` is exposed to the browser. Everything else stays on the server.
@@ -89,7 +89,7 @@ There is one paid plan, so every payment is for membership.
 
 ### How to verify a payment in admin
 
-1. Sign in with an email listed in `ADMIN_EMAILS` and open **Admin → Payments**.
+1. Sign in with an admin username and code and open **Admin → Payments**.
 2. Each pending payment shows the member, package, amount, method, reference and a **View screenshot** link.
 3. Check the money arrived (eSewa/Khalti merchant history or bank statement).
 4. Optionally add a note, then click **Verify** or **Reject**.
@@ -108,7 +108,7 @@ Pro members see a renewal reminder on their dashboard from 7 days before Pro exp
 - **Members**: search/filter, change field, end a membership early, suspend/reinstate. Membership is granted only by verifying a payment.
 - **Moderation**: open reports with the reported text; remove content, remove + suspend the author, or dismiss.
 
-Audit log entries are written for payment verification, admin role grants/revocations (from `ADMIN_EMAILS`), field/package/status changes and moderation actions.
+Audit log entries are written for payment verification, admin sign-ins, member logins created or changed, field/package/status changes and moderation actions.
 
 ### Rate limits
 

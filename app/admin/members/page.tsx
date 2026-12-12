@@ -37,6 +37,7 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
     listFields(),
     db.user.findMany({
       where: {
+        role: "MEMBER", // admin accounts are not members
         ...(q
           ? {
               OR: [

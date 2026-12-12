@@ -39,19 +39,20 @@ export default async function AdminDashboard() {
     published,
     recent,
   ] = await Promise.all([
-    db.user.count(),
-    db.user.count({ where: { onboardedAt: { not: null } } }),
-    db.user.count({ where: { createdAt: { gte: since7 } } }),
-    db.user.count({ where: { createdAt: { gte: since14, lt: since7 } } }),
-    db.user.count({ where: { subscriptions: { some: activePro } } }),
+    // Members only: admin accounts are left out of every count.
+    db.user.count({ where: { role: "MEMBER" } }),
+    db.user.count({ where: { role: "MEMBER", onboardedAt: { not: null } } }),
+    db.user.count({ where: { role: "MEMBER", createdAt: { gte: since7 } } }),
+    db.user.count({ where: { role: "MEMBER", createdAt: { gte: since14, lt: since7 } } }),
+    db.user.count({ where: { role: "MEMBER", subscriptions: { some: activePro } } }),
     db.subscription.count({ where: { package: "PRO", status: "PENDING_PAYMENT" } }),
     db.payment.count({ where: { status: "PENDING" } }),
     db.report.count({ where: { status: "OPEN" } }),
-    db.user.count({ where: { status: "SUSPENDED" } }),
+    db.user.count({ where: { role: "MEMBER", status: "SUSPENDED" } }),
     db.payment.aggregate({ _sum: { amount: true }, where: { status: "VERIFIED", verifiedAt: { gte: since30 } } }),
     db.$queryRaw<{ day: string; n: number }[]>`
       SELECT to_char(created_at AT TIME ZONE 'UTC' AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day, count(*)::int AS n
-      FROM users WHERE created_at >= ${since30} GROUP BY 1`,
+      FROM users WHERE role = 'MEMBER' AND created_at >= ${since30} GROUP BY 1`,
     db.user.groupBy({ by: ["fieldId"], _count: { _all: true }, where: { onboardedAt: { not: null } } }),
     db.user.groupBy({ by: ["city"], _count: { _all: true }, where: { onboardedAt: { not: null } } }),
     db.field.findMany({ orderBy: { position: "asc" } }),
@@ -62,6 +63,7 @@ export default async function AdminDashboard() {
     db.discussionPost.count({ where: { createdAt: { gte: since30 }, removedAt: null } }),
     db.article.count({ where: { status: "PUBLISHED" } }),
     db.user.findMany({
+      where: { role: "MEMBER" },
       orderBy: { createdAt: "desc" },
       take: 8,
       select: { id: true, name: true, email: true, city: true, createdAt: true, onboardedAt: true, status: true, field: { select: { name: true } } },
