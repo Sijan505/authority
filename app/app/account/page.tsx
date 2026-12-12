@@ -3,7 +3,7 @@ import { formatDate } from "@/components/ArticleCard";
 import { AppHeader } from "@/components/AppHeader";
 import { CityForm } from "@/components/CityForm";
 import { SignOutButton } from "@/components/AuthButtons";
-import { InstallApp } from "@/components/InstallApp";
+import { InstallAppButton } from "@/components/InstallGuide";
 import { FlipCard } from "@/components/FlipCard";
 import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -213,7 +213,7 @@ export default async function AccountPage() {
         </Group>
 
         <div className="mt-8 flex flex-col gap-3">
-          <InstallApp className="btn btn-alt w-full !rounded-full" />
+          <InstallAppButton className="btn btn-alt w-full !rounded-full" />
           <SignOutButton className="ed-card min-h-13 w-full py-3.5 text-center font-medium text-error transition-colors hover:bg-gold-pale/40" callbackUrl="/app" />
         </div>
       </div>

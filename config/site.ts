@@ -2,8 +2,8 @@
 
 export const site = {
   name: "Authority",
-  instagramHandle: "@authoritymag",
-  instagramUrl: "https://instagram.com/authoritymag",
+  instagramHandle: "@authority.members",
+  instagramUrl: "https://instagram.com/authority.members",
 
   contactEmail: "satishacharya741@gmail.com",
 

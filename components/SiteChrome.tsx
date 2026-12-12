@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { SignInButton, SignOutButton } from "@/components/AuthButtons";
+import { SignOutButton } from "@/components/AuthButtons";
 import { Star } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
-import { InstallApp } from "@/components/InstallApp";
+import { InstallAppButton } from "@/components/InstallGuide";
 import { MobileMenu } from "@/components/MobileMenu";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
@@ -31,7 +31,7 @@ export async function SiteHeader() {
   ) : (
     <>
       <InquiryButton className="nav-link text-ink">{copy.inquiry.cta}</InquiryButton>
-      <SignInButton label={copy.nav.signIn} className="btn btn-sm" />
+      <InstallAppButton className="btn btn-sm" />
     </>
   );
 
@@ -60,7 +60,6 @@ export async function SiteHeader() {
             </Link>
           ))}
           <div className="mt-6 flex flex-col">{account}</div>
-          <InstallApp className="btn btn-alt" />
         </MobileMenu>
       </div>
     </header>

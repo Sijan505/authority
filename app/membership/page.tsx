@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SignInButton } from "@/components/AuthButtons";
+import { InstallAppButton } from "@/components/InstallGuide";
 import { Container, PageHeading } from "@/components/Decor";
 import { formatNPR, packages, paymentMethods, proPrices, proYearlyFullPrice } from "@/config/pricing";
 import { copy } from "@/content/copy";
@@ -46,7 +46,7 @@ export default async function MembershipPage() {
               {t.choosePro}
             </Link>
           ) : (
-            <SignInButton label={t.signInToJoin} callbackUrl="/dashboard/membership" className="btn w-full" />
+            <InstallAppButton className="btn w-full">{copy.install.joinCta}</InstallAppButton>
           )}
         </div>
         <p className="mt-4 text-sm text-mute">{t.note}</p>

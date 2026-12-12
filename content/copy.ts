@@ -358,6 +358,62 @@ export const copy = {
     cta: "Contact the team",
   },
 
+  // "Get the app": the full-screen install guide (components/InstallGuide.tsx).
+  install: {
+    cta: "Get the app",
+    joinCta: "Get the app to join",
+    close: "Close",
+    back: "Back",
+    intro: {
+      eyebrow: "The Authority app",
+      heading: "Authority, on your home screen.",
+      body: "Places, articles, members and your membership card, one tap away. It installs straight from this website: no app store, nothing to pay. Open it, sign in with Google and become a member.",
+      start: "Install the app",
+      time: "About 20 seconds",
+    },
+    ios: {
+      heading: "Add Authority to your iPhone",
+      steps: [
+        { title: "Tap Share", body: "The square with an arrow: at the bottom of Safari, or top right in Chrome." },
+        { title: "Choose “Add to Home Screen”", body: "Scroll down the list if you don't see it straight away." },
+        { title: "Tap “Add”", body: "Authority appears on your home screen. Open it and sign in with Google." },
+      ],
+      hint: "Share is down here",
+    },
+    inApp: {
+      heading: "Open this page in Safari first",
+      body: "Apps like Instagram and Facebook open links in their own browser, which can't install apps. Tap ••• (or the compass) and choose “Open in Safari”, or copy the link and paste it into Safari.",
+      copy: "Copy link",
+      copied: "Link copied",
+    },
+    android: {
+      heading: "Add Authority to your phone",
+      steps: [
+        { title: "Tap the menu ⋮", body: "Top right in Chrome." },
+        { title: "Choose “Install app”", body: "Or “Add to Home screen”, depending on your phone." },
+        { title: "Confirm", body: "Then open Authority from your home screen and sign in with Google." },
+      ],
+    },
+    prompt: {
+      heading: "Ready when you are",
+      body: "Your browser can install Authority in one tap. It opens like any other app, full screen.",
+      install: "Install now",
+      installing: "Installing…",
+      dismissed: "No problem. You can install it any time from here or your browser's menu.",
+    },
+    desktop: {
+      heading: "Get it on your phone",
+      body: "Scan this code with your phone's camera, then follow the steps there.",
+      orHere: "Or install it on this computer",
+    },
+    done: {
+      eyebrow: "Installed",
+      heading: "Welcome to the app.",
+      body: "Open Authority from your home screen or app list, then sign in with Google.",
+      close: "Done",
+    },
+  },
+
   inquiry: {
     cta: "Register your interest",
     prompt: {

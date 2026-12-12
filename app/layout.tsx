@@ -4,6 +4,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { Analytics } from "@/components/Analytics";
 import { AppTabBar } from "@/components/AppTabBar";
 import { InquiryForm } from "@/components/Inquiry";
+import { InstallGuide } from "@/components/InstallGuide";
 import { SiteHeader } from "@/components/SiteChrome";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { copy } from "@/content/copy";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppTabBar />
         <UpdateBanner version={process.env.VERCEL_DEPLOYMENT_ID ?? "dev"} />
         <InquiryForm />
+        <InstallGuide />
         <Analytics />
         <VercelAnalytics />
       </body>

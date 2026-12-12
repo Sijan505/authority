@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SignInButton } from "@/components/AuthButtons";
 import { InquiryButton, InquiryPrompt } from "@/components/Inquiry";
+import { InstallAppButton } from "@/components/InstallGuide";
 import { IntroLoader } from "@/components/IntroLoader";
 import { Reveal, ScrollWordmark } from "@/components/Motion";
 import { Eyebrow, Heading, Lede, Section, Wrap } from "@/components/Sections";
@@ -12,14 +12,14 @@ export default async function Home() {
   const { brand, home } = copy;
   const viewer = await getViewer();
 
-  // Signed-in visitors go to their dashboard instead of the sign-in flow.
-  const join = (label: string, className: string) =>
+  // Signed-in visitors go to their dashboard; everyone else gets the app (where they sign in).
+  const join = (className: string) =>
     viewer ? (
       <Link href="/dashboard" className={className}>
         {copy.nav.dashboard}
       </Link>
     ) : (
-      <SignInButton label={label} className={className} />
+      <InstallAppButton className={className} />
     );
 
   return (
@@ -50,7 +50,7 @@ export default async function Home() {
               <Reveal delay={120}>
                 <p className="max-w-[56ch]">{home.hero.body}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <InquiryButton className="btn" />
+                  <InstallAppButton className="btn btn-alt" />
                 </div>
               </Reveal>
             </div>
@@ -93,7 +93,6 @@ export default async function Home() {
             </Reveal>
             <Reveal delay={150}>
               <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <InquiryButton className="btn" />
                 <span className="font-serif text-lg italic text-mute">— {home.founderNote.name}</span>
               </div>
             </Reveal>
@@ -147,7 +146,7 @@ export default async function Home() {
         <Reveal delay={150}>
           <div className="mt-10 flex flex-wrap gap-3">
             <InquiryButton className="btn btn-light" />
-            {join(copy.signIn.google, "btn btn-light")}
+            {join("btn btn-light")}
             <Link href="/contact" className="btn btn-light">
               {home.join.contact}
             </Link>
