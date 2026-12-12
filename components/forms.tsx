@@ -3,6 +3,7 @@
 import { useActionState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/validation";
+import { cssVars } from "@/lib/css-vars";
 
 export function SubmitButton({
   children,
@@ -136,7 +137,7 @@ export function FieldPicker({
             <label
               key={o.value}
               className="group relative flex cursor-pointer gap-4 rounded-xl border border-gold/35 bg-white/70 p-4 transition hover:border-[var(--fp-accent)] hover:shadow-sm has-[:checked]:border-[var(--fp-accent)] has-[:checked]:bg-[var(--fp-tint)]/40 has-[:checked]:shadow-md has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-dark"
-              style={{ "--fp-accent": o.accent, "--fp-tint": o.tint } as React.CSSProperties}
+              style={cssVars({ "--fp-accent": o.accent, "--fp-tint": o.tint })}
             >
               <input
                 id={i === 0 ? `f-${name}` : undefined}

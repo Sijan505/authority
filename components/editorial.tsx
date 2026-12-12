@@ -3,6 +3,7 @@ import { CoverPhoto, FieldTag, formatDate } from "@/components/ArticleCard";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
 import type { EditorialArticle, FacultyComment } from "@/lib/editorial";
+import { cssVars } from "@/lib/css-vars";
 
 // The warm editorial pieces shared by /dashboard and the app home: the masthead greeting,
 // stat cards, the cover story, article cards (field tag, read time, author) and the faculty
@@ -14,7 +15,7 @@ const t = copy.editorial;
 /** A field's colours as CSS variables, for tags and artwork. */
 const fieldVars = (slug: string) => {
   const f = fieldConfig(slug);
-  return { "--tag": f.accent, "--tag-tint": f.tint } as React.CSSProperties;
+  return cssVars({ "--tag": f.accent, "--tag-tint": f.tint });
 };
 
 /** The date, a greeting in the serif with the name in italic red, and a fine rule: a magazine masthead. */

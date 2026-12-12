@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { cssVars } from "@/lib/css-vars";
 
 export type NavField = { slug: string; name: string; accent: string; own: boolean };
 export type NavLink = { href: string; label: string };
@@ -37,14 +38,14 @@ function Nav({ fields, links, labels, footer, pathname, field }: { fields: NavFi
         <ul className="flex gap-1 lg:flex-col">
           <li>
             <Link href="/dashboard" className="ed-nav-link" aria-current={current(onHome && !field)}>
-              <span className="ed-dot" style={{ "--tag": "var(--color-mute)" } as React.CSSProperties} aria-hidden="true" />
+              <span className="ed-dot" style={cssVars({ "--tag": "var(--color-mute)" })} aria-hidden="true" />
               {labels.allFields}
             </Link>
           </li>
           {fields.map((f) => (
             <li key={f.slug}>
               <Link href={`/dashboard?field=${f.slug}`} className="ed-nav-link" aria-current={current(onHome && field === f.slug)}>
-                <span className="ed-dot" style={{ "--tag": f.accent } as React.CSSProperties} aria-hidden="true" />
+                <span className="ed-dot" style={cssVars({ "--tag": f.accent })} aria-hidden="true" />
                 <span>{f.name}</span>
                 {f.own && <span className="ml-auto hidden pl-2 text-[0.6875rem] font-normal text-mute lg:inline">{labels.yourField}</span>}
               </Link>

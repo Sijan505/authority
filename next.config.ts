@@ -71,8 +71,10 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     rules: {
+      // Loaders run last to first: Tailwind, then fallbacks for iOS 15's missing color-mix().
+      // The browser targets (package.json "browserslist") include Safari 15.4.
       "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
+        loaders: ["./config/legacy-css-loader.cjs", "@tailwindcss/turbopack"],
         as: "*.css",
       },
     },

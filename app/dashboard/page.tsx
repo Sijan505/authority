@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { proStatus, type ProStatus } from "@/lib/membership";
 import { liveOffersWhere } from "@/lib/queries";
+import { cssVars } from "@/lib/css-vars";
 
 export const metadata: Metadata = { title: copy.dashboard.home };
 
@@ -51,7 +52,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <Masthead date={today()} greeting={copy.app.greetingPart(partOfDay())} name={first || undefined}>
         {f && field && (
           <p className="mt-3 max-w-2xl text-mute">
-            <span className="field-tag mr-2 align-middle" style={{ "--tag": f.accent } as React.CSSProperties}>
+            <span className="field-tag mr-2 align-middle" style={cssVars({ "--tag": f.accent })}>
               {field.name}
             </span>
             {f.heroText}

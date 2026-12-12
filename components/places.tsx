@@ -2,6 +2,7 @@ import Link from "next/link";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
 import { OSM_ATTRIBUTION } from "@/lib/places/logic";
+import { cssVars } from "@/lib/css-vars";
 
 // Each place section takes its colours from one of the website's fields, like its world card on Home.
 const SECTION_FIELD: Record<string, string> = { gaas: "food", baas: "hospitality", kapas: "fashion" };
@@ -10,7 +11,7 @@ const SECTION_FIELD: Record<string, string> = { gaas: "food", baas: "hospitality
 export function sectionLook(key: string) {
   const f = fieldConfig(SECTION_FIELD[key] ?? "food");
   const tile = copy.app.tiles.find((x) => x.section === key);
-  return { accent: f.accent, tint: f.tint, deva: tile?.deva ?? "", style: { "--tile-accent": f.accent, "--tile-tint": f.tint, "--tag": f.accent, "--tag-tint": f.tint } as React.CSSProperties };
+  return { accent: f.accent, tint: f.tint, deva: tile?.deva ?? "", style: cssVars({ "--tile-accent": f.accent, "--tile-tint": f.tint, "--tag": f.accent, "--tag-tint": f.tint }) };
 }
 
 /**

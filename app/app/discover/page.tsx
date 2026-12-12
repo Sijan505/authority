@@ -7,6 +7,7 @@ import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { latestArticles } from "@/lib/editorial";
 import { listFields } from "@/lib/queries";
+import { cssVars } from "@/lib/css-vars";
 
 export const metadata = { title: "Articles" };
 
@@ -66,7 +67,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/app/dis
           </Link>
           {fields.map((f) => (
             <Link key={f.id} href={link(f.slug)} aria-current={field?.id === f.id ? "page" : undefined} className={chip(field?.id === f.id)}>
-              <span className="ed-dot" style={{ "--tag": fieldConfig(f.slug).accent } as React.CSSProperties} aria-hidden="true" />
+              <span className="ed-dot" style={cssVars({ "--tag": fieldConfig(f.slug).accent })} aria-hidden="true" />
               {f.name}
             </Link>
           ))}

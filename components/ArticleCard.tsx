@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fieldConfig } from "@/content/fields";
 import { articlePhotoUrl } from "@/lib/article-photos";
+import { cssVars } from "@/lib/css-vars";
 
 export type ArticleSummary = {
   slug: string;
@@ -39,7 +40,7 @@ export function formatDate(d: Date | null) {
 /** A field's small, quiet tag: its own colour, tinted for light and dark backgrounds (.field-tag). */
 export function FieldTag({ slug, name }: { slug: string; name: string }) {
   return (
-    <span className="field-tag" style={{ "--tag": fieldConfig(slug).accent } as React.CSSProperties}>
+    <span className="field-tag" style={cssVars({ "--tag": fieldConfig(slug).accent })}>
       {name}
     </span>
   );

@@ -16,6 +16,7 @@ import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
+import { cssVars } from "@/lib/css-vars";
 
 export const metadata = { title: "Home" };
 
@@ -213,7 +214,7 @@ export default async function AppHome() {
                           : "/app/account"
                   }
                   className="world-card group relative flex aspect-[4/5] w-[78%] max-w-[320px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-5"
-                  style={{ "--tile-accent": c.accent, "--tile-tint": c.tint } as React.CSSProperties}
+                  style={cssVars({ "--tile-accent": c.accent, "--tile-tint": c.tint })}
                 >
                   <div className="flex items-center justify-between text-[0.625rem] font-semibold tracking-[0.24em] uppercase">
                     <span>
@@ -259,7 +260,7 @@ export default async function AppHome() {
                 href={`/app/discover?field=${f.slug}`}
                 className="flex shrink-0 items-center gap-1.5 rounded-full bg-gold-pale px-3.5 py-1.5 text-[0.8125rem] text-ink transition-colors hover:bg-line"
               >
-                <span className="ed-dot" style={{ "--tag": fieldConfig(f.slug).accent } as React.CSSProperties} aria-hidden="true" />
+                <span className="ed-dot" style={cssVars({ "--tag": fieldConfig(f.slug).accent })} aria-hidden="true" />
                 {f.name}
               </Link>
             ))}
@@ -297,7 +298,7 @@ export default async function AppHome() {
           <SectionTitle id="radar-h">{a.radar}</SectionTitle>
           <details className="ed-card group overflow-hidden">
             <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <div className="world-card relative grid h-40 place-items-center" style={{ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint } as React.CSSProperties}>
+              <div className="world-card relative grid h-40 place-items-center" style={cssVars({ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint })}>
                 <StarMark className="h-14 w-14" />
                 <span className="absolute top-4 left-4 text-[0.625rem] font-semibold tracking-[0.24em] uppercase">{e.label}</span>
               </div>
