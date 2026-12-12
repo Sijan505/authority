@@ -30,6 +30,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
       <p className="mt-0.5 font-serif text-[1.125rem]">{member ? e.planMember : e.planContributor}</p>
       {member && viewer.daysLeft !== null ? (
         <p className="mt-1 text-mute">{e.planDaysLeft(viewer.daysLeft)}</p>
+      ) : viewer.isAdmin ? (
+        <p className="mt-1 text-mute">{e.planAdmin}</p>
       ) : (
         <Link href="/dashboard/membership" className="mt-2 inline-block text-tika hover:underline">
           {e.planUpgrade}

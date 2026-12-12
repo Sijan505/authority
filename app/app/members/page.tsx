@@ -29,7 +29,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
         <AppHeader label={copy.app.tabs.connect} title={t.members}>
           <SocialSwitch active="members" />
         </AppHeader>
-        <MembersLocked signedIn={!!viewer} callbackUrl="/app/members" />
+        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl="/app/members" />
       </main>
     );
   }

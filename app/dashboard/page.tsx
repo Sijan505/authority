@@ -66,7 +66,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <StatCard
           label={e.statPlan}
           value={member ? e.planMember : e.planContributor}
-          hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : <span className="text-tika">{e.planUpgrade}</span>}
+          hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : viewer.isAdmin ? e.planAdmin : <span className="text-tika">{e.planUpgrade}</span>}
           href="/dashboard/membership"
           feature
         />

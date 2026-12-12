@@ -23,7 +23,7 @@ export default async function MemberProfile({ params }: PageProps<"/app/members/
     return (
       <main>
         <AppHeader label={t.members} />
-        <MembersLocked signedIn={!!viewer} callbackUrl={`/app/members/${id}`} />
+        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl={`/app/members/${id}`} />
       </main>
     );
   }

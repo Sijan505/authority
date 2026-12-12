@@ -615,6 +615,9 @@ export const copy = {
     prompt: "Which one today?",
     tierMember: "Member",
     tierNotMember: "Not a member yet",
+    // Admin accounts are never members: they see this instead of "Become a member".
+    adminLocked: "Admin accounts aren't members, so member features stay closed here. Manage everything from the admin panel.",
+    adminPanel: "Open the admin panel",
     tierGuest: "Guest",
     memberNo: (n: number) => `Member no. ${String(n).padStart(3, "0")}`,
     forYou: "A little something for you.",
@@ -684,6 +687,7 @@ export const copy = {
       field: "Field",
       pro: "Pro member",
       pending: "Membership pending",
+      admin: "Admin",
       guest: "Guest",
       flip: "Tap the card to turn it over",
       flipLabel: "Membership card. Press to turn it over.",

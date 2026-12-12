@@ -21,7 +21,7 @@ export function CardFace({ card, intro = false }: { card: CardData | null; intro
   const c = copy.app.card;
   const fade = intro ? "app-intro-fade" : "";
   const name = card?.name || copy.app.tierGuest;
-  const badge = !card ? c.guest : card.member ? c.pro : c.pending;
+  const badge = !card ? c.guest : card.member ? c.pro : card.admin ? c.admin : c.pending;
   const meta = [
     card?.number ? { label: c.number, value: cardNumber(card.number) } : null,
     card?.member && card.validUntil ? { label: c.validThru, value: validThru(card.validUntil) } : null,

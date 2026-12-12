@@ -43,7 +43,7 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
     <>
       <aside className="admin-side hidden lg:flex">
         <Link href="/admin" className="flex items-center gap-2.5 px-3 pt-5 pb-6">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#1f2328] text-[0.8125rem] font-semibold text-white">A</span>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-b from-[#f6e1ab] to-[#b98a3b] text-[0.8125rem] font-semibold text-[#3b1a12]">A</span>
           <span className="leading-tight">
             <span className="wordmark-gradient block font-serif text-[1rem] tracking-[0.24em]">AUTHORITY</span>
             <span className="block text-[0.6875rem] text-mute">Admin console</span>

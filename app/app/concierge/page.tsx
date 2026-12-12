@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { chatDivider } from "@/components/chat";
 import { SignInButton } from "@/components/AuthButtons";
+import { AdminLocked } from "@/components/MembersLocked";
 import { conciergeCategories } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -49,9 +50,11 @@ export default async function ConciergePage({ searchParams }: PageProps<"/app/co
             <span className="ed-lock-badge">
               <CategoryIcon category="Experiences" className="h-5 w-5" />
             </span>
-            <p className="mx-auto mt-4 max-w-xs text-mute">{t.locked}</p>
+            <p className="mx-auto mt-4 max-w-xs text-mute">{viewer?.isAdmin ? copy.app.adminLocked : t.locked}</p>
             <div className="mt-5">
-              {viewer ? (
+              {viewer?.isAdmin ? (
+                <AdminLocked />
+              ) : viewer ? (
                 <Link href="/dashboard/membership" className="btn w-full !rounded-full">
                   {copy.app.join.cta}
                 </Link>

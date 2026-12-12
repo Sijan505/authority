@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: copy.meta.title, description: copy.meta.description },
 };
 
-export const viewport: Viewport = { themeColor: "#2b0911" };
+export const viewport: Viewport = { themeColor: "#fcfbf0" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

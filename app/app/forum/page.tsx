@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInButton } from "@/components/AuthButtons";
+import { AdminLocked } from "@/components/MembersLocked";
 import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
 import { BlockButton, PostForm, ReportButton } from "@/components/community";
@@ -31,9 +32,11 @@ export default async function ForumPage() {
         <div className="mx-auto max-w-xl px-5 pt-8 pb-10">
           <div className="ed-card p-6 text-center">
             <h2 className="font-serif text-[1.5rem]">{f.lockedHeading}</h2>
-            <p className="mx-auto mt-2 max-w-xs text-mute">{f.lockedBody}</p>
+            <p className="mx-auto mt-2 max-w-xs text-mute">{viewer?.isAdmin ? copy.app.adminLocked : f.lockedBody}</p>
             <div className="mt-5">
-              {viewer ? (
+              {viewer?.isAdmin ? (
+                <AdminLocked />
+              ) : viewer ? (
                 <Link href="/dashboard/membership" className="btn w-full !rounded-full">
                   {copy.app.join.cta}
                 </Link>

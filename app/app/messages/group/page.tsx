@@ -24,7 +24,7 @@ export default async function GroupChatPage() {
     return (
       <main>
         <AppHeader label={copy.social.messages} title={t.name} />
-        <MembersLocked signedIn={!!viewer} callbackUrl="/app/messages/group" />
+        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl="/app/messages/group" />
       </main>
     );
   }

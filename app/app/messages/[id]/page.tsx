@@ -22,7 +22,7 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
     return (
       <main>
         <AppHeader label={t.messages} />
-        <MembersLocked signedIn={!!viewer} callbackUrl={`/app/messages/${id}`} />
+        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl={`/app/messages/${id}`} />
       </main>
     );
   }

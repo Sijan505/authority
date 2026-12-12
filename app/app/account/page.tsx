@@ -8,6 +8,7 @@ import { FlipCard } from "@/components/FlipCard";
 import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PushToggle } from "@/components/PushToggle";
+import { ThemeSwitch } from "@/components/AppTheme";
 import { cities, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -86,7 +87,9 @@ export default async function AccountPage() {
             <h1 className="mt-4 font-serif text-[2rem] leading-tight">{viewer.user.name ?? a.guest.heading}</h1>
             <p className="mt-0.5 max-w-full truncate text-[0.875rem] text-mute">{viewer.user.email}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[0.75rem] font-medium">
-              <span className={`rounded-full px-2.5 py-1 ${member ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/10"}`}>{member ? a.tierMember : t.none}</span>
+              {(member || !viewer.isAdmin) && (
+                <span className={`rounded-full px-2.5 py-1 ${member ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/10"}`}>{member ? a.tierMember : t.none}</span>
+              )}
               {number && <span className="rounded-full bg-white/10 px-2.5 py-1">{a.memberNo(number)}</span>}
               {viewer.user.field && <span className="rounded-full bg-white/10 px-2.5 py-1">{viewer.user.field.name}</span>}
               {viewer.isAdmin && <span className="rounded-full bg-white/10 px-2.5 py-1">{copy.nav.admin}</span>}
@@ -94,7 +97,7 @@ export default async function AccountPage() {
           </PhotoUpload>
 
           {/* Membership: days left, a bar for the time remaining and the next step. */}
-          <Link href="/dashboard/membership" id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
+          <Link href={viewer.isAdmin && !member ? "/admin" : "/dashboard/membership"} id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
             <span className="flex items-center justify-between gap-3">
               <span className="min-w-0">
                 <span className="block text-[0.6875rem] font-medium tracking-[0.18em] text-mute uppercase">{t.membership}</span>
@@ -103,7 +106,7 @@ export default async function AccountPage() {
                 </span>
               </span>
               <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium ${viewer.showRenewal || !member ? "bg-[#d9ac52] text-[#3b1a12]" : "bg-white/15"}`}>
-                {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : copy.app.join.cta}
+                {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : viewer.isAdmin ? copy.app.adminPanel : copy.app.join.cta}
               </span>
             </span>
             {member && (
@@ -161,7 +164,7 @@ export default async function AccountPage() {
                 </div>
               </details>
             )}
-            {!card.qr && <p className="mt-3 text-center text-[0.8125rem] text-mute">{a.card.notMember}</p>}
+            {!card.qr && !card.admin && <p className="mt-3 text-center text-[0.8125rem] text-mute">{a.card.notMember}</p>}
           </Group>
         )}
 
@@ -185,6 +188,10 @@ export default async function AccountPage() {
 
         <Group title={a.account.preferences}>
           <div className="ed-card divide-y divide-line">
+            <div className="p-4">
+              <p className="mb-3 font-medium">{a.theme.heading}</p>
+              <ThemeSwitch />
+            </div>
             <div className="p-4">
               <PushToggle />
             </div>

@@ -41,7 +41,7 @@ export default async function MessagesPage() {
         <AppHeader label={copy.app.tabs.connect} title={t.messages}>
           <SocialSwitch active="messages" />
         </AppHeader>
-        <MembersLocked signedIn={!!viewer} callbackUrl="/app/messages" />
+        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl="/app/messages" />
       </main>
     );
   }

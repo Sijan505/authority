@@ -86,7 +86,7 @@ export default async function AppHome() {
   const own = viewer.user.fieldId;
   const reading = [...latest.filter((x) => x.fieldId === own), ...latest.filter((x) => x.fieldId !== own)].slice(0, 3);
   const avatar = viewer ? photoUrl(viewer.user) : null;
-  const tier = !viewer ? a.tierGuest : member ? a.tierMember : a.tierNotMember;
+  const tier = !viewer ? a.tierGuest : member ? a.tierMember : viewer.isAdmin ? copy.nav.admin : a.tierNotMember;
   const first = firstName(viewer?.user.name);
   const e = copy.home.issue.event;
 
@@ -182,7 +182,7 @@ export default async function AppHome() {
         )}
 
 
-        {viewer && !member && (
+        {viewer && !member && !viewer.isAdmin && (
           <section className="ed-card ed-stat-feature mb-10 p-6">
             <h2 className="font-serif text-[1.5rem]">{a.join.heading}</h2>
             <p className="mt-2 text-mute">{a.join.body}</p>
