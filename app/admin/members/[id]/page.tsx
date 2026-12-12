@@ -48,49 +48,86 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
 
   return (
     <>
-      <Link href="/admin/members" className="link text-sm">
-        ← All members
+      <Link href="/admin/members" className="adm-back">
+        <svg aria-hidden viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="m12 5-5 5 5 5" />
+        </svg>
+        All members
       </Link>
 
-      <section className="mt-4 card flex flex-wrap items-center gap-5">
-        <Avatar name={user.name} image={photoUrl(user)} size={88} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-medium text-brown">
-            {user.name ?? "—"}
-            {user.role === "ADMIN" && <span className="ml-2 align-middle text-sm text-gold-dark">admin</span>}
-            {user.status === "SUSPENDED" && <span className="ml-2 align-middle text-sm text-error">suspended</span>}
-          </h1>
-          <p className="mt-1 break-all text-sm text-mute">
-            {user.username && <span className="font-mono text-brown">@{user.username}</span>}
-            {user.username && !user.email.endsWith("@member.invalid") && " · "}
-            {!user.email.endsWith("@member.invalid") && user.email}
-          </p>
-          <p className="mt-2 text-sm">
-            {current ? (
-              <>
-                <b className="text-brown">Member</b>
-                {number && <> · Member no. {String(number).padStart(3, "0")}</>} · until {formatDate(until)}
-              </>
-            ) : user.onboardedAt ? (
-              "Signed up, not a member"
-            ) : (
-              "Hasn't finished setup"
-            )}
-            {" · "}
-            {user.field?.name ?? "No field"} · {user.city ?? "No city"} · Joined {formatDate(user.createdAt)}
-          </p>
-          <p className="mt-1 text-xs text-mute">Account ID: {user.id}</p>
+      <section className="mt-4 card adm-profile">
+        <div className="flex flex-wrap items-center gap-5">
+          <Avatar name={user.name} image={photoUrl(user)} size={84} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="mr-1">{user.name ?? "—"}</h1>
+              {user.status === "SUSPENDED" ? (
+                <span className="pay-status pay-status-no">Suspended</span>
+              ) : current ? (
+                <span className="pay-status pay-status-ok">Member</span>
+              ) : user.onboardedAt ? (
+                <span className="pay-status adm-badge-gold">Signed up</span>
+              ) : (
+                <span className="pay-status adm-badge-mute">Setup not finished</span>
+              )}
+              {user.role === "ADMIN" && <span className="pay-status adm-badge-gold">Admin</span>}
+            </div>
+            <p className="mt-1 break-all text-sm text-mute">
+              {user.username && <span className="font-mono text-ink">@{user.username}</span>}
+              {user.username && !user.email.endsWith("@member.invalid") && " · "}
+              {!user.email.endsWith("@member.invalid") && user.email}
+              {user.contact && user.contact !== user.email && <> · {user.contact}</>}
+            </p>
+          </div>
         </div>
+
+        <dl className="adm-facts mt-6">
+          <div>
+            <dt>Member no.</dt>
+            <dd className="tabular-nums">{number ? String(number).padStart(3, "0") : "—"}</dd>
+          </div>
+          <div>
+            <dt>Member until</dt>
+            <dd>{current ? formatDate(until) : "—"}</dd>
+          </div>
+          <div>
+            <dt>Field</dt>
+            <dd>{user.field?.name ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>City</dt>
+            <dd>{user.city ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>Joined</dt>
+            <dd>{formatDate(user.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>Connections</dt>
+            <dd className="tabular-nums">{connections}</dd>
+          </div>
+          <div>
+            <dt>Messages sent</dt>
+            <dd className="tabular-nums">{messagesSent}</dd>
+          </div>
+          <div>
+            <dt>Requests</dt>
+            <dd className="tabular-nums">{requests}</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-xs text-mute">
+          Account ID <code className="pay-ref">{user.id}</code>
+        </p>
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">App login</h2>
+          <h2 className="adm-section-title">App login</h2>
           <MemberLoginForm userId={user.id} username={user.username} />
         </section>
 
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">Account settings</h2>
+          <h2 className="adm-section-title">Account settings</h2>
           <ProfileForm
             userId={user.id}
             isSelf={user.id === admin.user.id}
@@ -100,7 +137,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
         </section>
 
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">Membership</h2>
+          <h2 className="adm-section-title">Membership</h2>
           <MembershipForm userId={user.id} isMember={!!current} defaultUntil={defaultUntil} />
           {user.subscriptions.length > 0 && (
             <div className="mt-6 overflow-x-auto">
@@ -117,7 +154,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
                     <tr key={s.id}>
                       <td>{s.startsAt ? `${formatDate(s.startsAt)} – ${formatDate(s.expiresAt)}` : "Not started"}</td>
                       <td>{cycleLabels[s.billingCycle]}</td>
-                      <td>{s.status.replace("_", " ").toLowerCase()}</td>
+                      <td>
+                        <span className={`pay-status ${s.status === "ACTIVE" ? "pay-status-ok" : s.status === "PENDING_PAYMENT" ? "adm-badge-gold" : "adm-badge-mute"}`}>
+                          {s.status.charAt(0) + s.status.slice(1).replace("_", " ").toLowerCase()}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -127,7 +168,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
         </section>
 
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">Payments</h2>
+          <h2 className="adm-section-title">Payments</h2>
           {user.payments.length === 0 ? (
             <p className="text-sm text-mute">No payments.</p>
           ) : (
@@ -149,7 +190,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
                         {formatNPR(p.amount)} <span className="text-mute">{cycleLabels[p.subscription.billingCycle].toLowerCase()}</span>
                       </td>
                       <td>{paymentMethods[p.method].name}</td>
-                      <td>{p.status.toLowerCase()}</td>
+                      <td>
+                        <span className={`pay-status ${p.status === "VERIFIED" ? "pay-status-ok" : p.status === "REJECTED" ? "pay-status-no" : "adm-badge-gold"}`}>
+                          {p.status.charAt(0) + p.status.slice(1).toLowerCase()}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -162,7 +207,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
         </section>
 
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">Photo and card</h2>
+          <h2 className="adm-section-title">Photo and card</h2>
           <div className="flex flex-wrap gap-3">
             {user.photoUpdatedAt && <RemovePhotoButton userId={user.id} />}
             <ResetCardButton userId={user.id} />
@@ -170,16 +215,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
           <p className="mt-3 text-sm text-mute">
             {user.photoUpdatedAt ? "They uploaded their own photo." : "Using their Google photo."} Resetting the card issues a new QR; the old one stops working.
           </p>
-          <h3 className="mt-6 font-semibold text-brown">Activity</h3>
-          <p className="text-sm">
-            {connections} connection{connections === 1 ? "" : "s"} · {messagesSent} message{messagesSent === 1 ? "" : "s"} sent · {requests} Request Desk request
-            {requests === 1 ? "" : "s"}
-          </p>
         </section>
 
         {user.application && (
           <section className="card">
-            <h2 className="mb-4 text-xl font-medium text-brown">Onboarding answers</h2>
+            <h2 className="adm-section-title">Onboarding answers</h2>
             <dl className="grid grid-cols-[9rem_1fr] gap-y-2 text-sm">
               {user.application.role && (
                 <>
@@ -232,15 +272,18 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
         )}
 
         <section className="card">
-          <h2 className="mb-4 text-xl font-medium text-brown">Recent admin changes</h2>
+          <h2 className="adm-section-title">Recent admin changes</h2>
           {history.length === 0 ? (
             <p className="text-sm text-mute">None yet.</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="adm-timeline text-sm">
               {history.map((h) => (
-                <li key={h.id}>
-                  <span className="text-mute">{formatDate(h.createdAt)}</span> · {h.action.replace("member.", "").replaceAll("_", " ")}
-                  {h.actor?.name && <span className="text-mute"> by {h.actor.name}</span>}
+                <li key={h.id} className="adm-timeline-item">
+                  <span className="font-medium text-ink">{h.action.replace("member.", "").replaceAll("_", " ")}</span>
+                  <span className="block text-xs text-mute">
+                    {formatDate(h.createdAt)}
+                    {h.actor?.name && <> · by {h.actor.name}</>}
+                  </span>
                 </li>
               ))}
             </ul>
