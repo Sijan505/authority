@@ -126,10 +126,10 @@ export default async function NotificationsPage() {
                           <NoticeText name={n.actor?.name} type={n.type} text={n.text} />{" "}
                           <span className="whitespace-nowrap text-mute">{chatAgo(n.createdAt)}</span>
                         </span>
-                        <span className={`shrink-0 rounded-lg px-3 py-1.5 text-[0.8125rem] font-medium ${n.type === "connect.request" ? "bg-[#0095f6] text-white" : "bg-gold-pale text-ink"}`}>
+                        <span className={`shrink-0 rounded-lg px-3 py-1.5 text-[0.8125rem] font-medium ${n.type === "connect.request" ? "bg-tika text-ivory" : "bg-gold-pale text-ink"}`}>
                           {action}
                         </span>
-                        {!n.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-[#0095f6]" aria-label={t.newLabel} />}
+                        {!n.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-tika" aria-label={t.newLabel} />}
                       </Link>
                     </li>
                   );

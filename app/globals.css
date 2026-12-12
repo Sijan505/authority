@@ -1349,9 +1349,9 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
 }
 
 /*
- * ---------- Messages: Instagram-style bubbles (components/chat.tsx, components/social.tsx) ----------
- * Your messages: a purple-to-blue gradient fixed to the screen, so bubbles shift colour as
- * they scroll. Theirs: soft grey. Corners tighten between messages of one run.
+ * ---------- Messages: chat bubbles (components/chat.tsx, components/social.tsx) ----------
+ * Your messages: Authority's gold, a light-to-deep gradient fixed to the screen, so bubbles
+ * deepen as they scroll down. Theirs: soft warm grey. Corners tighten between messages of one run.
  */
 .ig-bubble {
   display: inline-block;
@@ -1362,8 +1362,8 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
   max-width: 100%;
 }
 .ig-mine {
-  color: #fff;
-  background: linear-gradient(180deg, #a033ff 0%, #6c4dff 45%, #2f7bff 80%, #0095f6 100%) fixed;
+  color: #fffef8;
+  background: linear-gradient(180deg, #c99a3a 0%, #a8761f 45%, #8a5a14 75%, #6e4510 100%) fixed;
 }
 .ig-theirs {
   color: var(--color-ink);
@@ -1392,7 +1392,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
 .ig-theirs.ig-last {
   border-top-left-radius: 6px;
 }
-/* The message box: a rounded pill with a blue Send. */
+/* The message box: a rounded pill with a gold Send. */
 .ig-input {
   background: var(--color-paper);
   border: 1px solid var(--color-line);
@@ -1404,15 +1404,12 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
 }
 .ig-send {
   font-weight: 500;
-  color: #0095f6;
+  color: var(--color-tika);
   background: transparent;
   cursor: pointer;
   &:hover {
-    color: #1877f2;
+    color: var(--color-ink);
   }
-}
-html[data-app-theme="dark"]:has(.app-shell) .ig-send {
-  color: #4cb5f9;
 }
 /* Long-press sheet: a dimmed, blurred backdrop and a sheet that slides up. */
 .ig-sheet-backdrop {

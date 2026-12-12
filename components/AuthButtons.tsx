@@ -1,14 +1,18 @@
 "use client";
 
-import { signIn, signOut } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { copy } from "@/content/copy";
 
+/**
+ * A plain link to /auth/google, which starts Google sign-in on the server. It works on any phone,
+ * even before (or without) the page's scripts, and the browser shows it loading at once.
+ */
 export function SignInButton({ label = copy.signIn.google, callbackUrl = "/dashboard", className = "btn" }) {
   return (
-    <button type="button" onClick={() => signIn("google", { callbackUrl })} className={className}>
+    <a href={`/auth/google?callbackUrl=${encodeURIComponent(callbackUrl)}`} className={className}>
       <GoogleMark />
       {label}
-    </button>
+    </a>
   );
 }
 
