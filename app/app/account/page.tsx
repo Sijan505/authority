@@ -8,7 +8,6 @@ import { FlipCard } from "@/components/FlipCard";
 import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PushToggle } from "@/components/PushToggle";
-import { ThemeSwitch } from "@/components/AppTheme";
 import { cities, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -186,10 +185,6 @@ export default async function AccountPage() {
 
         <Group title={a.account.preferences}>
           <div className="ed-card divide-y divide-line">
-            <div className="p-4">
-              <p className="mb-3 font-medium">{a.theme.heading}</p>
-              <ThemeSwitch />
-            </div>
             <div className="p-4">
               <PushToggle />
             </div>

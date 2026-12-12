@@ -1024,21 +1024,23 @@ html:has(.admin-shell) {
   --ed-accent-strong: #6b3a10; /* hover on primary buttons */
 }
 /* Dark charcoal, the app's Account → Appearance → Dark (components/AppTheme.tsx). */
+/* The app: velvet maroon and antique gold, like the website and the sign-in screen. The layout
+   always sets data-app-theme="dark" (lib/app-theme.ts), so these rules are the app's look. */
 html[data-app-theme="dark"]:has(.app-shell) {
-  --color-ivory: #191613;
-  --color-paper: #24201b;
-  --color-ink: #f3ead6;
-  --color-brown: #f3ead6;
-  --color-mute: #b0a28c; /* 6.4:1 on cards */
-  --color-line: #3a332a;
-  --color-tika: #d9ac52; /* the same gold, lifted for the dark: 7.9:1 on cards */
-  --color-gold-dark: #d9ac52;
-  --color-gold: #d9ac52;
-  --color-gold-pale: #2e2820;
-  --accent: #d9ac52;
-  --tint: #2e2820;
-  --ed-accent-strong: #efdfb2;
-  --color-error: #f28b82;
+  --color-ivory: #2b0911; /* velvet background */
+  --color-paper: #3a0e18; /* cards */
+  --color-ink: #f7ecd9;
+  --color-brown: #f3dfb8;
+  --color-mute: #d4c0ad; /* 8:1 on cards */
+  --color-line: #5c3328;
+  --color-tika: #d6b06a; /* antique gold */
+  --color-gold-dark: #e0bd74;
+  --color-gold: #d6b06a;
+  --color-gold-pale: #4a1621;
+  --accent: #d6b06a;
+  --tint: #4a1621;
+  --ed-accent-strong: #efd29a;
+  --color-error: #f6a194;
   color-scheme: dark;
 }
 html:has(.editorial) body,
@@ -1053,7 +1055,7 @@ html:has(.app-shell) :is(h1, h2, h3) {
 /* The brand name keeps the website's brown-to-gold gradient (.wordmark-gradient). On the
    charcoal theme it uses the gradient's light end, gold-pale to gold, so it stays readable. */
 html[data-app-theme="dark"]:has(.app-shell) .wordmark-gradient {
-  background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
+  background: linear-gradient(180deg, #faeac0 0%, #e0bd74 40%, #b8893a 75%, #8e6526 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1067,7 +1069,8 @@ html:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
   border-radius: 6px;
 }
 html[data-app-theme="dark"]:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
-  color: #1d1b18;
+  color: #3a0a13;
+  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 45%, #b98a3b 100%);
 }
 html:has(.editorial) .btn:not(.btn-alt, .btn-light):hover,
 html:has(.app-shell) .btn:not(.btn-alt, .btn-light):hover {
@@ -1084,7 +1087,7 @@ html:has(.app-shell) .bg-gold {
   color: #fff;
 }
 html[data-app-theme="dark"]:has(.app-shell) .bg-gold {
-  color: #1d1b18;
+  color: #3a0a13;
 }
 html:has(.app-shell) .app-header {
   background: var(--color-ivory);
@@ -1160,12 +1163,12 @@ html[data-app-theme="dark"]:has(.app-shell) .field-tag {
 /* App dark mode: world cards and the intro in charcoal, keeping each world's colour. */
 html[data-app-theme="dark"]:has(.app-shell) .world-card {
   color: color-mix(in srgb, var(--tile-tint) 85%, white);
-  background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 70%, #191816) 0%, color-mix(in srgb, var(--tile-accent) 35%, #141311) 100%);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 70%, #2b0911) 0%, color-mix(in srgb, var(--tile-accent) 35%, #1d0509) 100%);
   border-color: color-mix(in srgb, var(--tile-tint) 14%, transparent);
   box-shadow: none;
 }
 html[data-app-theme="dark"]:has(.app-shell) .app-tile-art {
-  background: linear-gradient(160deg, #2b2925 0%, #191816 100%);
+  background: linear-gradient(160deg, #4a1621 0%, #2b0911 100%);
 }
 
 /* ---------- Editorial details: masthead, stats, artwork, cards, faculty panel ---------- */
@@ -1257,7 +1260,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-art {
   background:
     radial-gradient(90% 80% at 15% 10%, rgb(255 255 255 / 0.08), transparent 60%),
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 22px),
-    linear-gradient(150deg, color-mix(in srgb, var(--tag) 75%, #191816) 0%, color-mix(in srgb, var(--tag) 35%, #121110) 100%);
+    linear-gradient(150deg, color-mix(in srgb, var(--tag) 75%, #2b0911) 0%, color-mix(in srgb, var(--tag) 35%, #1a0508) 100%);
 }
 /* Author initials in a small serif disc. */
 .ed-initial {
@@ -1379,7 +1382,7 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
   background: color-mix(in srgb, var(--color-ink) 7%, var(--color-ivory));
 }
 html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
-  background: #2a2926;
+  background: #45121d;
 }
 .ig-mine.ig-first {
   border-bottom-right-radius: 6px;
@@ -1573,7 +1576,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
   }
 }
 html[data-app-theme="dark"]:has(.app-shell) .app-intro {
-  background: radial-gradient(120% 80% at 50% 35%, #2a241c 0%, #191613 55%, #110f0d 100%);
+  background: radial-gradient(120% 80% at 50% 35%, #6a1626 0%, #3f0b16 55%, #22060c 100%);
 }
 html[data-app-theme="dark"]:has(.app-shell) .app-intro-card {
   box-shadow:
@@ -1611,20 +1614,24 @@ html:has(.app-shell) .input {
 }
 
 /* ---------- App home: the cover card (app/app/page.tsx) ---------- */
-/* Always dark, in light and dark themes: charcoal with a red glow and a gold light. */
+/* Deep velvet with a gold light and the sign-in screen's gold lattice, framed in gold. */
 .home-hero {
   background:
-    radial-gradient(90% 70% at 100% 0%, rgb(226 182 90 / 0.28), transparent 60%),
-    radial-gradient(80% 70% at 0% 100%, rgb(158 42 43 / 0.55), transparent 65%),
-    linear-gradient(160deg, #2a2825 0%, #1b1a17 55%, #141311 100%);
-  box-shadow: 0 24px 48px -28px rgb(20 19 17 / 0.7);
+    radial-gradient(90% 70% at 100% 0%, rgb(214 176 106 / 0.26), transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, rgb(150 30 50 / 0.5), transparent 65%),
+    linear-gradient(160deg, #5a1322 0%, #3a0a15 55%, #1d0509 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(214 176 106 / 0.4),
+    0 24px 48px -28px rgb(10 2 4 / 0.8);
 }
-/* The fine grid of lines from the field artwork, very faint. */
 .home-hero::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 24px);
+  opacity: 0.08;
+  background:
+    repeating-linear-gradient(45deg, #d6b06a 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(-45deg, #d6b06a 0 1px, transparent 1px 22px);
   pointer-events: none;
 }
 .home-hero > * {
@@ -1656,12 +1663,12 @@ html:has(.app-shell) .input {
 /* Account cover (app/app/account/page.tsx): the profile photo block on the dark card.
    Re-points the theme tokens inside it so PhotoUpload's links, ring and camera button read on charcoal. */
 .acct-cover {
-  --color-ivory: #1f1e1b;
+  --color-ivory: #22060c;
   --color-ink: #f7f2e8;
   --color-mute: rgb(233 220 192 / 0.75);
   --color-line: rgb(255 255 255 / 0.2);
   --color-tika: #e9c46a;
-  --color-paper: #1d1b18;
+  --color-paper: #2b0911;
   color: #f7f2e8;
 }
 
@@ -1977,7 +1984,7 @@ html:has(.admin-shell) .wordmark-gradient {
 }
 html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   background:
-    radial-gradient(90% 120% at 100% 0%, rgb(200 150 42 / 0.16), transparent 60%),
+    radial-gradient(90% 120% at 100% 0%, rgb(214 176 106 / 0.16), transparent 60%),
     var(--color-paper);
 }
 /* A member's pick wears an outlined gold pill, beside the filled Authority pick. */
