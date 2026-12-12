@@ -5,6 +5,7 @@ import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
 import { checkAdminCredentials } from "@/lib/admin-password";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { verifyPassword } from "@/lib/password";
 import { ipFromHeaders, rateLimit } from "@/lib/rate-limit";
 
 export function adminEmails() {
@@ -22,6 +23,33 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    }),
+    // Members' email + password (components/AuthPanel.tsx). Accounts are made by the sign-up action
+    // (app/actions/account-auth.ts) and can only sign in once their email is confirmed.
+    CredentialsProvider({
+      id: "password",
+      name: "Email",
+      credentials: { email: { type: "email" }, password: { type: "password" } },
+      async authorize(credentials, req) {
+        const raw = (req.headers ?? {}) as Record<string, string | string[] | undefined>;
+        const h = new Headers();
+        for (const k of ["x-forwarded-for", "x-real-ip"]) {
+          const v = raw[k];
+          if (v) h.set(k, Array.isArray(v) ? v[0] : v);
+        }
+        const email = (credentials?.email ?? "").trim().toLowerCase().slice(0, 254);
+        const password = (credentials?.password ?? "").slice(0, 200);
+        if (!email || !password) return null;
+        // Per IP and per account, so neither guessing many passwords nor many accounts works.
+        if (!(await rateLimit(`password-login:${ipFromHeaders(h)}`, 10, 15 * 60))) throw new Error("rate");
+        if (!(await rateLimit(`password-login:${email}`, 10, 60 * 60))) throw new Error("rate");
+
+        const user = await db.user.findUnique({ where: { email }, omit: { passwordHash: false } });
+        if (!(await verifyPassword(password, user?.passwordHash)) || !user) return null;
+        if (user.status === "SUSPENDED") throw new Error("suspended");
+        if (!user.emailVerifiedAt) throw new Error("unverified");
+        return { id: user.id, email: user.email, name: user.name };
+      },
     }),
     // Username + password for the admin panel only (see /admin-login).
     CredentialsProvider({
@@ -57,7 +85,7 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async signIn({ account, profile }) {
-      if (account?.provider === "admin-login") return true; // checked in authorize()
+      if (account?.provider === "admin-login" || account?.provider === "password") return true; // checked in authorize()
       if (account?.provider !== "google") return false;
       const google = profile as GoogleProfile | undefined;
       if (!google?.email || !google.email_verified) return "/signin?error=unverified";
@@ -71,7 +99,7 @@ export const authOptions: NextAuthOptions = {
         // first sign-in cannot create a second account.
         try {
           const user = await db.user.create({
-            data: { email, googleId: account.providerAccountId, name: google.name, image: google.picture, role },
+            data: { email, googleId: account.providerAccountId, name: google.name, image: google.picture, role, emailVerifiedAt: new Date() },
           });
           if (role === "ADMIN") {
             await audit(db, { actorId: null, action: "role.grant_admin", targetType: "user", targetId: user.id, details: { source: "ADMIN_EMAILS" } });
@@ -87,7 +115,15 @@ export const authOptions: NextAuthOptions = {
 
       await db.user.update({
         where: { id: existing.id },
-        data: { googleId: account.providerAccountId, image: google.picture, role },
+        data: {
+          googleId: account.providerAccountId,
+          image: google.picture,
+          role,
+          // Google has confirmed the email. A password set by someone who never confirmed it
+          // (it could be anyone who typed this address) is dropped, so it can't get into the account.
+          emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+          ...(existing.emailVerifiedAt ? {} : { passwordHash: null }),
+        },
       });
       if (existing.role !== role) {
         await audit(db, {

@@ -2198,3 +2198,214 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     animation: none;
   }
 }
+
+/*
+ * ---------- Sign in / join (components/AuthPanel.tsx, app/reset-password) ----------
+ * Quiet luxury in the house colours: ivory paper with a soft gold glow, a paper card with a gold
+ * hairline on top, single-line fields that turn gold on focus, and a deep-brown button in spaced caps.
+ */
+.au-screen {
+  color: var(--color-ink);
+  background:
+    radial-gradient(90% 55% at 50% -8%, rgb(200 150 42 / 0.2), transparent 65%),
+    radial-gradient(70% 40% at 50% 108%, rgb(138 90 20 / 0.1), transparent 70%),
+    var(--color-ivory);
+}
+.au-rule {
+  display: block;
+  width: 3rem;
+  height: 1px;
+  margin: 1.5rem auto 0;
+  background: linear-gradient(90deg, transparent, #c8962a, transparent);
+}
+.au-card {
+  position: relative;
+  padding: 1.75rem 1.5rem 1.75rem;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  box-shadow:
+    0 1px 2px rgb(59 26 18 / 0.04),
+    0 30px 60px -36px rgb(59 26 18 / 0.35);
+}
+.au-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: linear-gradient(90deg, #3b1a12 0%, #a06a18 50%, #c8962a 100%);
+}
+.au-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: -0.25rem 0 1.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.au-tab {
+  min-height: 2.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+  transition: color 0.3s ease;
+  cursor: pointer;
+}
+.au-tab[aria-selected="true"] {
+  color: var(--color-ink);
+}
+.au-tab-bar {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 50%;
+  height: 2px;
+  background: var(--color-tika);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.au-tabs[data-active="join"] .au-tab-bar {
+  transform: translateX(100%);
+}
+.au-label {
+  display: block;
+  font-size: 0.6875rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+.au-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 3.5rem 0.5rem 0;
+  font-size: 1.0625rem;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+.au-input:focus {
+  border-bottom-color: var(--color-tika);
+  box-shadow: 0 1px 0 0 var(--color-tika);
+}
+.au-input[aria-invalid="true"] {
+  border-bottom-color: var(--color-error);
+}
+.au-show {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  min-height: 2.25rem;
+  padding-inline: 0.25rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-tika);
+  cursor: pointer;
+}
+.au-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fcfbf0;
+  background: linear-gradient(180deg, #4a2418 0%, #3b1a12 100%);
+  box-shadow: inset 0 -2px 0 0 #c8962a;
+  cursor: pointer;
+  transition:
+    filter 0.25s ease,
+    transform 0.25s ease;
+}
+.au-primary:hover {
+  filter: brightness(1.12);
+}
+.au-primary:active {
+  transform: translateY(1px);
+}
+.au-primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.au-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  background: transparent;
+  border: 1px solid var(--color-line);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+.au-ghost:hover {
+  border-color: var(--color-tika);
+  background: rgb(200 150 42 / 0.06);
+}
+.au-or {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--color-mute);
+}
+.au-or::before,
+.au-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+.au-link {
+  display: inline-block;
+  min-height: 2.25rem;
+  color: var(--color-tika);
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-underline-offset: 4px;
+}
+.au-link:hover {
+  text-decoration: underline;
+}
+.au-notice {
+  margin-top: 1.25rem;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: rgb(200 150 42 / 0.1);
+  border-left: 2px solid var(--color-tika);
+}
+.au-notice-error {
+  background: rgb(180 40 30 / 0.07);
+  border-left-color: var(--color-error);
+}
+.au-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  font-size: 1.25rem;
+  color: #fcfbf0;
+  background:
+    radial-gradient(80% 80% at 30% 20%, rgb(255 255 255 / 0.28), transparent 60%),
+    linear-gradient(145deg, #d4a640 0%, #a8761f 55%, #7a4f10 100%);
+  box-shadow: 0 10px 24px -10px rgb(122 79 16 / 0.7);
+}
+html[data-app-theme="dark"]:has(.app-shell) .au-primary {
+  color: #1d1b18;
+  background: linear-gradient(180deg, #e2b65a 0%, #d9ac52 100%);
+  box-shadow: none;
+}

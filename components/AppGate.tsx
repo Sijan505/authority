@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { SignInButton, SignOutButton } from "@/components/AuthButtons";
+import { Suspense } from "react";
+import { SignOutButton } from "@/components/AuthButtons";
+import { AuthPanel } from "@/components/AuthPanel";
 import { Star } from "@/components/Decor";
 import { copy } from "@/content/copy";
 import type { Viewer } from "@/lib/access";
+import { emailConfigured } from "@/lib/email";
 import { proStatus } from "@/lib/membership";
 
 /**
@@ -10,12 +13,23 @@ import { proStatus } from "@/lib/membership";
  * account's membership payment. It covers the tab bar, so there is nowhere else to go.
  */
 export async function AppGate({ viewer }: { viewer: Viewer | null }) {
+  // Signed out: sign in, join or reset a password (email and password, or Google).
+  if (!viewer) {
+    return (
+      <Suspense>
+        <AuthPanel emailReady={emailConfigured()} />
+      </Suspense>
+    );
+  }
   const t = copy.app.gate;
-  const pro = viewer && viewer.onboarded && !viewer.suspended ? await proStatus(viewer.user.id, false) : null;
+  const pro =
+    viewer && viewer.onboarded && !viewer.suspended
+      ? await proStatus(viewer.user.id, false)
+      : null;
 
   let heading = t.signedOutHeading;
   let body = t.signedOutBody;
-  let action: React.ReactNode = <SignInButton label={copy.app.guest.signIn} callbackUrl="/app" className="btn w-full" />;
+  let action: React.ReactNode = null;
 
   if (viewer?.suspended) {
     heading = t.kicker;
@@ -31,8 +45,18 @@ export async function AppGate({ viewer }: { viewer: Viewer | null }) {
     );
   } else if (viewer && pro) {
     const state = pro.state === "active" ? "none" : pro.state;
-    heading = { pending: t.pendingHeading, rejected: t.rejectedHeading, expired: t.expiredHeading, none: t.noneHeading }[state];
-    body = { pending: t.pendingBody, rejected: t.rejectedBody, expired: t.expiredBody, none: t.noneBody }[state];
+    heading = {
+      pending: t.pendingHeading,
+      rejected: t.rejectedHeading,
+      expired: t.expiredHeading,
+      none: t.noneHeading,
+    }[state];
+    body = {
+      pending: t.pendingBody,
+      rejected: t.rejectedBody,
+      expired: t.expiredBody,
+      none: t.noneBody,
+    }[state];
     action =
       state === "pending" ? (
         <Link href="/app" className="btn w-full">
@@ -49,8 +73,12 @@ export async function AppGate({ viewer }: { viewer: Viewer | null }) {
     <main className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-ivory px-6 py-12 text-center">
       <div className="w-full max-w-sm">
         <Star className="mx-auto h-10 w-10 text-tika" />
-        <p className="mt-6 text-xs tracking-[0.32em] text-mute uppercase">{t.kicker}</p>
-        <h1 className="mt-3 font-serif text-[2rem] leading-tight font-light">{heading}</h1>
+        <p className="mt-6 text-xs tracking-[0.32em] text-mute uppercase">
+          {t.kicker}
+        </p>
+        <h1 className="mt-3 font-serif text-[2rem] leading-tight font-light">
+          {heading}
+        </h1>
         <p className="mt-4 text-mute">{body}</p>
         {pro?.state === "rejected" && pro.note && (
           <p className="mt-3 text-sm">
@@ -62,7 +90,9 @@ export async function AppGate({ viewer }: { viewer: Viewer | null }) {
           <Link href="/" className="btn btn-alt w-full">
             {t.website}
           </Link>
-          {viewer && <SignOutButton className="btn-ghost mx-auto" callbackUrl="/app" />}
+          {viewer && (
+            <SignOutButton className="btn-ghost mx-auto" callbackUrl="/app" />
+          )}
         </div>
       </div>
     </main>

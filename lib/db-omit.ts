@@ -1,2 +1,2 @@
 /** Photos stored in the database are never loaded unless a query asks for them (lib/db.ts, scripts). */
-export const DB_OMIT = { user: { photo: true }, placePhoto: { data: true } } as const;
+export const DB_OMIT = { user: { photo: true, passwordHash: true }, placePhoto: { data: true } } as const;
