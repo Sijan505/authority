@@ -1979,3 +1979,27 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   border: 1px solid color-mix(in srgb, var(--color-tika) 55%, transparent);
   color: var(--color-tika);
 }
+
+/*
+ * ---------- Connect: the members' room and private messages (app/app/messages) ----------
+ * Gold instead of Instagram's purple: a gold ring marks unread, the group gets a gold seal,
+ * and its card a soft gold wash in the top corner.
+ */
+.au-ring {
+  background: conic-gradient(from 210deg, #f0d48a, #c8962a, #8a5a14, #c8962a, #f0d48a);
+}
+.au-crest {
+  color: #fffef8;
+  background:
+    radial-gradient(80% 80% at 30% 20%, rgb(255 255 255 / 0.28), transparent 60%),
+    linear-gradient(145deg, #d4a640 0%, #a8761f 55%, #7a4f10 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.25),
+    0 6px 16px -8px rgb(122 79 16 / 0.6);
+  letter-spacing: 0;
+}
+.au-group {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--color-gold-pale) 70%, transparent), transparent 55%),
+    var(--color-paper);
+}
