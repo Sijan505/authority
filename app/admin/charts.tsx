@@ -23,13 +23,20 @@ export function DailyBars({ days, label }: { days: { date: string; count: number
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
-        {/* recessive grid: baseline + max line */}
-        <line x1={padL} x2={W} y1={padT + plotH} y2={padT + plotH} stroke="var(--color-mute)" />
-        <line x1={padL} x2={W} y1={padT} y2={padT} stroke="var(--color-line)" strokeDasharray="3 3" />
-        <text x={padL - 6} y={padT + 4} textAnchor="end" fontSize="11" fill="var(--color-ink)">
+        <defs>
+          <linearGradient id="dash-bar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ddb767" />
+            <stop offset="100%" stopColor="#b98a3b" />
+          </linearGradient>
+        </defs>
+        {/* recessive grid: baseline, middle and max lines */}
+        <line x1={padL} x2={W} y1={padT} y2={padT} stroke="var(--color-line)" strokeDasharray="3 4" />
+        <line x1={padL} x2={W} y1={padT + plotH / 2} y2={padT + plotH / 2} stroke="var(--color-line)" strokeDasharray="3 4" />
+        <line x1={padL} x2={W} y1={padT + plotH} y2={padT + plotH} stroke="var(--color-line)" />
+        <text x={padL - 6} y={padT + 4} textAnchor="end" fontSize="11" fill="var(--color-mute)">
           {niceMax}
         </text>
-        <text x={padL - 6} y={padT + plotH + 4} textAnchor="end" fontSize="11" fill="var(--color-ink)">
+        <text x={padL - 6} y={padT + plotH + 4} textAnchor="end" fontSize="11" fill="var(--color-mute)">
           0
         </text>
         {days.map((d, i) => {
@@ -45,7 +52,7 @@ export function DailyBars({ days, label }: { days: { date: string; count: number
               {h > 0 && (
                 <path
                   d={`M${x},${padT + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${padT + plotH} Z`}
-                  fill={BAR}
+                  fill={i === days.length - 1 ? BAR : "url(#dash-bar)"}
                 />
               )}
             </g>
@@ -58,9 +65,9 @@ export function DailyBars({ days, label }: { days: { date: string; count: number
             y={H - 6}
             textAnchor={i === 0 ? "start" : i === days.length - 1 ? "end" : "middle"}
             fontSize="11"
-            fill="var(--color-ink)"
+            fill="var(--color-mute)"
           >
-            {fmt(days[i].date)}
+            {i === days.length - 1 ? "Today" : fmt(days[i].date)}
           </text>
         ))}
       </svg>
@@ -81,20 +88,20 @@ export function BarList({
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (rows.every((r) => r.value === 0)) return <p className="mt-3 text-base text-ink">{empty}</p>;
   return (
-    <ul className="mt-3 space-y-2">
+    <ul className="mt-4 space-y-3">
       {rows.map((r) => {
         const pct = total ? Math.round((r.value / Math.max(1, total)) * 100) : null;
         return (
           <li key={r.label} title={`${r.label}: ${r.value}${pct !== null ? ` (${pct}%)` : ""}`}>
-            <div className="flex items-baseline justify-between gap-3 text-base">
-              <span className="truncate text-brown">{r.label}</span>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="truncate text-ink">{r.label}</span>
               <span className="shrink-0 tabular-nums text-ink">
-                {r.value}
-                {pct !== null && <span className="ml-1 text-sm">({pct}%)</span>}
+                <b className="font-semibold">{r.value}</b>
+                {pct !== null && <span className="ml-1 text-xs text-mute">{pct}%</span>}
               </span>
             </div>
-            <div className="mt-1 h-2 rounded bg-gold/15">
-              <div className="h-2 rounded" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: BAR }} />
+            <div className="dash-track mt-1.5">
+              <div className="dash-fill" style={{ width: `${r.value ? Math.max(2, (r.value / max) * 100) : 0}%` }} />
             </div>
           </li>
         );

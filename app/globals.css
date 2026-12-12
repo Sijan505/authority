@@ -2293,6 +2293,138 @@ html:has(.admin-shell) .wordmark-gradient {
   box-shadow: 0 0 0 3px var(--color-paper);
 }
 
+/* Admin dashboard (app/admin/page.tsx, app/admin/charts.tsx). */
+.admin-shell .dash-kpi {
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.admin-shell .dash-kpi:hover {
+  border-color: rgb(200 150 42 / 0.5);
+  box-shadow: 0 6px 20px -10px rgb(59 26 18 / 0.25);
+}
+.admin-shell .dash-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: none;
+  border-radius: 10px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+}
+.admin-shell .dash-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(110 90 74 / 0.1);
+  color: var(--color-mute);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.admin-shell .dash-trend-up {
+  background: #e7f2e3;
+  color: #2f6a2a;
+}
+.admin-shell .dash-trend-down {
+  background: #f8e6e3;
+  color: var(--color-error);
+}
+.admin-shell .dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-shell .dash-head h2 {
+  font-size: 1.0625rem;
+}
+.admin-shell .dash-mini {
+  display: flex;
+  gap: 1.5rem;
+}
+.admin-shell .dash-mini dt {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-shell .dash-mini dd {
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .dash-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-paper);
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+.admin-shell .dash-task:hover {
+  border-color: rgb(200 150 42 / 0.6);
+  background: rgb(245 236 208 / 0.45);
+}
+.admin-shell .dash-task-on {
+  border-color: rgb(200 150 42 / 0.55);
+  background: linear-gradient(90deg, rgb(245 236 208 / 0.7), var(--color-paper));
+  box-shadow: inset 3px 0 0 #c8962a;
+}
+.admin-shell .dash-task-count {
+  min-width: 2rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(110 90 74 / 0.1);
+  color: var(--color-mute);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .dash-task-on .dash-task-count {
+  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 55%, #b98a3b 100%);
+  color: #3b1a12;
+}
+.admin-shell .dash-funnel {
+  display: grid;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+.admin-shell .dash-step {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.admin-shell .dash-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(200 150 42 / 0.12);
+  overflow: hidden;
+}
+.admin-shell .dash-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b98a3b, #ddb767);
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {
