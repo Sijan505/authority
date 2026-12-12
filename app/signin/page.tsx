@@ -14,7 +14,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const raw = typeof sp.callbackUrl === "string" ? sp.callbackUrl : "/app";
   const callbackUrl = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/app";
   const viewer = await getViewer();
-  if (viewer && !viewer.suspended) redirect(callbackUrl);
+  // Already signed in: go on, unless it is the admin panel and this account is not an admin (then
+  // the form shows, so the admin can sign in over a member session instead of seeing "not found").
+  const needsAdmin = callbackUrl === "/admin" || callbackUrl.startsWith("/admin/");
+  if (viewer && !viewer.suspended && (!needsAdmin || viewer.isAdmin)) redirect(callbackUrl);
   return (
     <Suspense>
       <AuthPanel callbackUrl={callbackUrl} />
