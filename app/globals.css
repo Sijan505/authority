@@ -2540,6 +2540,48 @@ html:has(.admin-shell) .wordmark-gradient {
   font-weight: 600;
 }
 
+/* Admin: remove a member (app/admin/members/[id]). */
+.admin-shell .adm-danger {
+  border-color: rgb(155 28 28 / 0.35);
+  background: linear-gradient(180deg, #fdf3f1, var(--color-paper) 60%);
+}
+.admin-shell .adm-danger .adm-section-title {
+  color: var(--color-error);
+  border-color: rgb(155 28 28 / 0.2);
+}
+.admin-shell .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--color-error);
+  border-radius: 8px;
+  background: var(--color-error);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    opacity 120ms;
+}
+.admin-shell .btn-danger:hover:not(:disabled) {
+  background: #7f1414;
+}
+.admin-shell .btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.admin-shell .adm-notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(47 106 42 / 0.3);
+  border-left: 3px solid #2f6a2a;
+  border-radius: 10px;
+  background: #eef6eb;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {

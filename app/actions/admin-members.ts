@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { assertAdmin } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
@@ -146,4 +147,39 @@ export async function adminResetCardCode(_prev: ActionState, formData: FormData)
     refresh(parsed.data.userId);
     return { ok: true, message: "Card QR code reset. The old QR no longer works." };
   });
+}
+
+/**
+ * Deletes a member's account for good. Their profile, login, card, messages, connections,
+ * memberships and payment records go with it (the database cascades); articles and places
+ * they added stay, without an author. Admin accounts and your own account can't be removed
+ * here. The admin must type DELETE to confirm.
+ */
+export async function adminDeleteMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await runAction("admin", LIMIT, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const parsed = userIdSchema.safeParse({ userId: formData.get("userId") });
+    if (!parsed.success) return { message: "Invalid request." };
+    if (String(formData.get("confirm") ?? "").trim() !== "DELETE") return { message: "Type DELETE to confirm." };
+    const userId = parsed.data.userId;
+    if (userId === admin.user.id) return { message: "You can't remove your own account." };
+    const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, username: true, role: true } });
+    if (!user) return { message: "This member has already been removed." };
+    if (user.role === "ADMIN") return { message: "Admin accounts can't be removed here." };
+    await db.$transaction(async (tx) => {
+      await audit(tx, {
+        actorId: admin.user.id,
+        action: "member.delete",
+        targetType: "user",
+        targetId: user.id,
+        details: { name: user.name, email: user.email, username: user.username },
+      });
+      await tx.user.delete({ where: { id: user.id } });
+    });
+    revalidatePath("/admin", "layout");
+    revalidatePath("/app", "layout");
+    return { ok: true, message: "Member removed." };
+  });
+  if (result.ok) redirect("/admin/members?removed=1");
+  return result;
 }

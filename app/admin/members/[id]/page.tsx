@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
 import { MemberLoginForm } from "../logins";
-import { MembershipForm, ProfileForm, RemovePhotoButton, ResetCardButton } from "./forms";
+import { DeleteMemberForm, MembershipForm, ProfileForm, RemovePhotoButton, ResetCardButton } from "./forms";
 
 export const metadata = { title: "Member" };
 
@@ -290,6 +290,23 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
           )}
         </section>
       </div>
+
+      {user.role !== "ADMIN" && user.id !== admin.user.id && (
+        <section aria-labelledby="remove" className="card adm-danger mt-8">
+          <h2 id="remove" className="adm-section-title">
+            Remove member
+          </h2>
+          <p className="text-sm text-ink">
+            Deletes {user.name ?? "this member"}&apos;s account for good: profile, app login, card, messages, connections, memberships and payment
+            records. Articles and places they added stay, without their name. This can&apos;t be undone.
+          </p>
+          <p className="mt-2 text-sm text-mute">
+            Their payments leave the revenue of months that aren&apos;t finalised; finalised months keep their saved figures. To stop someone signing
+            in but keep their records, set their status to Suspended instead.
+          </p>
+          <DeleteMemberForm userId={user.id} name={user.name ?? "this member"} />
+        </section>
+      )}
     </>
   );
 }

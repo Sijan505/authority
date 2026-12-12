@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { adminRemovePhoto, adminResetCardCode, adminSetMembership, adminUpdateProfile } from "@/app/actions/admin-members";
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { adminDeleteMember, adminRemovePhoto, adminResetCardCode, adminSetMembership, adminUpdateProfile } from "@/app/actions/admin-members";
 import { FieldError, FormMessage, SubmitButton } from "@/components/forms";
 import { cities } from "@/config/site";
 import type { ActionState } from "@/lib/validation";
@@ -136,5 +137,47 @@ export function ResetCardButton({ userId }: { userId: string }) {
       <SubmitButton className="btn btn-sm btn-alt">Reset card QR code</SubmitButton>
       <FormMessage state={state} />
     </form>
+  );
+}
+
+/** Removes the member for good. Typing DELETE unlocks the button. */
+export function DeleteMemberForm({ userId, name }: { userId: string; name: string }) {
+  const [state, action] = useActionState(adminDeleteMember, initial);
+  const [typed, setTyped] = useState("");
+  const ready = typed.trim() === "DELETE";
+  return (
+    <form
+      action={action}
+      className="mt-4 flex flex-wrap items-end gap-3"
+      onSubmit={(ev) => {
+        if (!ready || !window.confirm(`Remove ${name} for good? This can't be undone.`)) ev.preventDefault();
+      }}
+    >
+      <input type="hidden" name="userId" value={userId} />
+      <label className="text-sm">
+        Type <b className="font-mono">DELETE</b> to confirm
+        <input
+          name="confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          className="input mt-1 w-48 font-mono"
+        />
+      </label>
+      <DeleteButton ready={ready} />
+      <div className="basis-full">
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+function DeleteButton({ ready }: { ready: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="btn-danger" disabled={!ready || pending} aria-disabled={!ready || pending}>
+      {pending ? "Removing…" : "Remove member"}
+    </button>
   );
 }

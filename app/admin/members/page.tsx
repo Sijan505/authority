@@ -40,6 +40,7 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
   const field = typeof sp.field === "string" ? sp.field.slice(0, 40) : "";
   const city = typeof sp.city === "string" ? sp.city.slice(0, 40) : "";
   const status = typeof sp.status === "string" && statuses.some((s) => s.value === sp.status) ? sp.status : "";
+  const removed = sp.removed === "1";
   const now = new Date();
 
   const activePro: Prisma.SubscriptionWhereInput = { package: "PRO", status: "ACTIVE", startsAt: { lte: now }, expiresAt: { gt: now } };
@@ -121,6 +122,12 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
           </div>
         </details>
       </div>
+
+      {removed && (
+        <p role="status" className="adm-notice mt-6">
+          Member removed. Their account and records have been deleted.
+        </p>
+      )}
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t) => (
