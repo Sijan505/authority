@@ -3065,6 +3065,52 @@ html:has(.admin-shell) .wordmark-gradient {
   }
 }
 
+/* Admin moderation (app/admin/moderation). */
+.admin-shell .mod-reason {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgb(155 28 28 / 0.2);
+  border-left: 3px solid var(--color-error);
+  border-radius: 8px;
+  background: #fdf3f1;
+}
+.admin-shell .mod-quote {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--color-ivory);
+}
+.admin-shell .mod-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.admin-shell .mod-suspend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(155 28 28 / 0.45);
+  border-radius: 8px;
+  background: var(--color-paper);
+  color: var(--color-error);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.admin-shell .mod-suspend:hover {
+  background: #fbefec;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {

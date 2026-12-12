@@ -94,16 +94,16 @@ export function ModerationForm({ reportId }: { reportId: string }) {
   const [state, action] = useActionState(moderate, initial);
   if (state.ok) return <p className="text-brown">{state.message}</p>;
   return (
-    <form action={action} className="flex flex-wrap gap-2">
+    <form action={action} className="grid gap-2">
       <input type="hidden" name="reportId" value={reportId} />
-      <SubmitButton name="action" value="remove" className="btn btn-sm">
+      <SubmitButton name="action" value="remove" className="btn btn-sm w-full">
         Remove content
       </SubmitButton>
-      <SubmitButton name="action" value="suspend" className="btn-ghost">
+      <SubmitButton name="action" value="suspend" className="mod-suspend">
         Remove + suspend author
       </SubmitButton>
-      <SubmitButton name="action" value="dismiss" className="btn-ghost">
-        Dismiss
+      <SubmitButton name="action" value="dismiss" className="btn-ghost w-full justify-center">
+        Dismiss report
       </SubmitButton>
       <FormMessage state={state} />
     </form>
