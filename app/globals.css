@@ -2425,6 +2425,121 @@ html:has(.admin-shell) .wordmark-gradient {
   background: linear-gradient(90deg, #b98a3b, #ddb767);
 }
 
+/* Admin revenue share (app/admin/revenue/page.tsx). */
+.admin-shell .rev-alert {
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(155 28 28 / 0.3);
+  border-left: 3px solid var(--color-error);
+  border-radius: 10px;
+  background: #fbefec;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+.admin-shell .rev-chart {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.6rem;
+  height: 11rem;
+  padding-bottom: 0.25rem;
+}
+.admin-shell .rev-chart li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.admin-shell .rev-bar-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.admin-shell .rev-bar {
+  width: min(100%, 2.25rem);
+  border-radius: 6px 6px 2px 2px;
+  background: rgb(200 150 42 / 0.28);
+  transition: filter 120ms;
+}
+.admin-shell .rev-bar-final {
+  background: linear-gradient(180deg, #ddb767, #b98a3b);
+}
+.admin-shell .rev-chart li:hover .rev-bar {
+  filter: brightness(0.92);
+}
+.admin-shell .rev-bar-label {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.admin-shell .rev-month {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-shell .rev-month > :not(.rev-month-head, .rev-month-foot) {
+  margin-left: 1.5rem;
+  margin-right: 1.5rem;
+}
+.admin-shell .rev-month-final {
+  border-color: rgb(200 150 42 / 0.55);
+}
+.admin-shell .rev-month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgb(245 236 208 / 0.45), transparent);
+}
+.admin-shell .rev-month-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.9rem 1.5rem;
+  border-top: 1px solid var(--color-line);
+  background: rgb(245 236 208 / 0.3);
+}
+.admin-shell .rev-split {
+  display: flex;
+  height: 0.6rem;
+  gap: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(200 150 42 / 0.12);
+}
+.admin-shell .rev-seg-0 {
+  background: #8a5a14;
+}
+.admin-shell .rev-seg-1 {
+  background: #c8962a;
+}
+.admin-shell .rev-seg-2 {
+  background: #e2c27a;
+}
+.admin-shell .rev-seg-3 {
+  background: #6b3a10;
+}
+.admin-shell .rev-seg-4 {
+  background: #b9a48a;
+}
+.admin-shell .rev-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  flex: none;
+  border-radius: 3px;
+}
+.admin-shell .table-admin tr.rev-total td {
+  border-top: 1px solid var(--color-line);
+  background: rgb(245 236 208 / 0.4);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {
