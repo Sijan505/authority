@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -34,15 +35,36 @@ export default async function EditArticle({ params }: PageProps<"/admin/articles
       }
     : { title: "", slug: "", excerpt: "", body: "", fieldId: fields[0]?.id ?? "", authorName: "", tags: "", published: false };
 
+  const published = article?.status === "PUBLISHED";
+
   return (
     <div className="max-w-3xl">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-4xl font-medium text-brown">{article ? "Edit article" : "New article"}</h1>
-        {article && <DeleteArticleButton id={article.id} title={article.title} className="btn btn-sm" />}
+      <Link href="/admin/articles" className="adm-back">
+        <svg aria-hidden viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="m12 5-5 5 5 5" />
+        </svg>
+        All articles
+      </Link>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div className="min-w-0">
+          <p className="pay-eyebrow">{article ? "Edit article" : "New article"}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1>{article ? article.title : "Write a new story"}</h1>
+            {article && <span className={`pay-status ${published ? "pay-status-ok" : "adm-badge-mute"}`}>{published ? "Published" : "Draft"}</span>}
+          </div>
+        </div>
+        {article && (
+          <div className="flex items-center gap-2">
+            <Link href={`/articles/${article.slug}`} target="_blank" className="adm-manage">
+              View ↗
+            </Link>
+            <DeleteArticleButton id={article.id} title={article.title} className="sh-remove" />
+          </div>
+        )}
       </div>
-      <div className="mt-8">
+      <section className="card off-form mt-6">
         <ArticleForm values={values} fields={fields.map((f) => ({ value: f.id, label: f.name }))} />
-      </div>
+      </section>
     </div>
   );
 }

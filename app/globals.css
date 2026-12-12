@@ -3000,6 +3000,71 @@ html:has(.admin-shell) .wordmark-gradient {
   transform: rotate(45deg);
 }
 
+/* Admin articles (app/admin/articles). */
+.admin-shell .art-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 1.25rem;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.admin-shell .art-row:hover {
+  border-color: rgb(200 150 42 / 0.5);
+  box-shadow: 0 8px 22px -14px rgb(59 26 18 / 0.3);
+}
+.admin-shell .art-thumb {
+  display: block;
+  width: 7.5rem;
+  aspect-ratio: 4 / 3;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-gold-pale);
+}
+.admin-shell .art-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admin-shell .art-thumb-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, #f6e1ab, #ddb767 60%, #b98a3b);
+  color: rgb(59 26 18 / 0.75);
+  font-family: var(--font-display);
+  font-size: 2rem;
+}
+.admin-shell .art-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.admin-shell .art-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+@media (min-width: 1024px) {
+  .admin-shell .art-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 7.5rem;
+  }
+  .admin-shell .art-actions :is(.adm-manage, .btn, .sh-remove) {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {
