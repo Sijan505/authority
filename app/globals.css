@@ -2221,9 +2221,6 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   --site-gold: #c8962a;
   --site-gold-soft: rgb(200 150 42 / 0.45);
   --site-foil: linear-gradient(180deg, #f6e1ab 0%, #ddb767 45%, #b98a3b 100%);
-  & body {
-    font-size: 1.1875rem;
-  }
   /* A soft gold light at the top of the screen. */
   & body::before {
     content: "";
@@ -2247,13 +2244,6 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 80%);
     mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 80%);
   }
-  & :is(h1, h2, h3) {
-    font-weight: 500;
-    line-height: 1.12;
-  }
-  & .wordmark-gradient,
-  & .hero-letter {
-  }
   & .site-header {
     background: rgb(252 251 240 / 0.86);
     -webkit-backdrop-filter: blur(14px);
@@ -2261,23 +2251,15 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     border-color: var(--site-gold-soft);
   }
   & :is(.nav-link, .mobile-menu nav .nav-link) {
-    font-size: 0.75rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
     &:hover {
       color: var(--color-tika);
     }
   }
   & .label {
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
     color: var(--color-tika);
   }
   & .input {
     border-color: var(--site-gold-soft);
-    font-size: 1.1875rem;
     &:focus {
       outline: none;
       border-color: var(--site-gold);
@@ -2288,13 +2270,7 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     border-color: var(--site-gold-soft);
     box-shadow: inset 0 0 0 4px var(--color-paper), inset 0 0 0 5px rgb(200 150 42 / 0.16);
   }
-  /* Buttons: Cinzel capitals. Primary is gold foil; outline is a gold frame. */
-  & :is(.btn, .btn-ghost, .chip-face) {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-  }
+  /* Buttons: primary is gold foil; outline is a gold frame. */
   & .btn {
     padding: 0.95rem 1.8rem;
     background: var(--site-foil);
