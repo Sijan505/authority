@@ -1,6 +1,6 @@
 # Authority — Members Platform
 
-**Live site:** https://authority-five.vercel.app
+**Live site:** https://www.authoritynepal.com
 
 Authority is a Nepal article publisher for fashion, hospitality and luxury. There is one paid plan, **Member**: members get full articles in their field (industry), offers from partner venues, comments, the discussion feed and their field's member directory. There is no free plan.
 

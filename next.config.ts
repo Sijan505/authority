@@ -31,6 +31,18 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The site lives at www.authoritynepal.com. The old Vercel address still builds from this
+  // repository, so every visit there is sent on to the same page on the real domain.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "authority-five.vercel.app" }],
+        destination: "https://www.authoritynepal.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   poweredByHeader: false,
   async headers() {
     return [
