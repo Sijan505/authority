@@ -2582,6 +2582,143 @@ html:has(.admin-shell) .wordmark-gradient {
   font-size: 0.875rem;
 }
 
+/* Admin shareholders (app/admin/shareholders). */
+.admin-shell .sh-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(245 236 208 / 0.7), transparent 55%),
+    var(--color-paper);
+}
+.admin-shell .sh-overview-bad {
+  border-color: rgb(155 28 28 / 0.4);
+}
+.admin-shell .sh-ring {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  height: 8.5rem;
+  flex: none;
+  border-radius: 999px;
+}
+.admin-shell .sh-ring-hole {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 999px;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+.admin-shell .sh-legend {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 24rem;
+  font-size: 0.875rem;
+}
+.admin-shell .sh-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.admin-shell .sh-facts {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 12rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--color-line);
+}
+@media (max-width: 767px) {
+  .admin-shell .sh-facts {
+    width: 100%;
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.admin-shell .sh-facts dt {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-shell .sh-facts dd {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .sh-card {
+  position: relative;
+  overflow: visible;
+  box-shadow:
+    inset 3px 0 0 var(--sh-color),
+    0 1px 2px rgb(59 26 18 / 0.06);
+}
+.admin-shell .sh-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sh-color) 18%, var(--color-paper));
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sh-color) 45%, transparent);
+}
+.admin-shell .sh-edit {
+  position: relative;
+}
+.admin-shell .sh-edit > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.admin-shell .sh-edit > summary::-webkit-details-marker {
+  display: none;
+}
+.admin-shell .sh-edit[open] > summary {
+  border-color: rgb(200 150 42 / 0.6);
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+}
+.admin-shell .sh-edit-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 20;
+  width: min(20rem, calc(100vw - 3rem));
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-paper);
+  box-shadow: 0 18px 40px -16px rgb(59 26 18 / 0.35);
+}
+.admin-shell .sh-remove {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.admin-shell .sh-remove:hover {
+  border-color: rgb(155 28 28 / 0.3);
+  background: #fbefec;
+}
+.admin-shell .sh-add {
+  border-style: dashed;
+  border-color: rgb(200 150 42 / 0.5);
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {

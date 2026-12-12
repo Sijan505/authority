@@ -14,7 +14,7 @@ export function ShareholderForm({ holder }: { holder?: { id: string; name: strin
   const e = state.errors ?? {};
   const key = holder?.id ?? "new";
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_12rem_8rem_auto] sm:items-end">
+    <form action={action} className={holder ? "grid gap-3" : "grid gap-3 sm:grid-cols-[1fr_12rem_8rem_auto] sm:items-end"}>
       {holder && <input type="hidden" name="id" value={holder.id} />}
       <label className="block">
         <span className="text-sm text-mute">Name</span>
@@ -39,7 +39,7 @@ export function ShareholderForm({ holder }: { holder?: { id: string; name: strin
       <div>
         <SubmitButton className="btn btn-sm">{holder ? "Save" : "Add shareholder"}</SubmitButton>
       </div>
-      <div className="sm:col-span-4">
+      <div className={holder ? "" : "sm:col-span-4"}>
         <FormMessage state={state} />
       </div>
     </form>
@@ -56,7 +56,7 @@ export function DeleteShareholder({ id, name }: { id: string; name: string }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <SubmitButton className="link text-sm text-error">Remove</SubmitButton>
+      <SubmitButton className="sh-remove">Remove</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
