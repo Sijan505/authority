@@ -2873,6 +2873,133 @@ html:has(.admin-shell) .wordmark-gradient {
   padding: 1.5rem;
 }
 
+/* Admin places (app/admin/places). */
+.admin-shell .pl-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: rgb(245 236 208 / 0.45);
+}
+.admin-shell .pl-tab {
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background 120ms,
+    border-color 120ms;
+}
+.admin-shell .pl-tab:hover {
+  background: rgb(255 254 248 / 0.7);
+}
+.admin-shell .pl-tab-on {
+  border-color: rgb(200 150 42 / 0.5);
+  background: var(--color-paper);
+  box-shadow: 0 2px 8px -4px rgb(59 26 18 / 0.25);
+}
+.admin-shell .pl-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-paper);
+}
+.admin-shell .pl-status-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+.admin-shell .pl-status-facts dt {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-shell .pl-status-facts dd {
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .pl-status-sync {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}
+.admin-shell .pl-pick {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.admin-shell .pl-rank {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 55%, #b98a3b 100%);
+  color: #3b1a12;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+.admin-shell .pl-list {
+  display: grid;
+}
+.admin-shell .pl-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-shell .pl-list > li:last-child {
+  border-bottom: 0;
+}
+.admin-shell .pl-list > li:hover {
+  background: rgb(245 236 208 / 0.3);
+}
+.admin-shell .card.pl-list {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.admin-shell .pl-hand > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-shell .pl-hand > summary::-webkit-details-marker {
+  display: none;
+}
+.admin-shell .pl-hand-plus {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  color: var(--color-tika);
+  font-size: 1.1rem;
+  transition: transform 150ms;
+}
+.admin-shell .pl-hand[open] .pl-hand-plus {
+  transform: rotate(45deg);
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {

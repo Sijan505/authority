@@ -26,7 +26,7 @@ export function PlaceButtons({ buttons, ...base }: Base & { buttons: { op: strin
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <Hidden {...base} />
       {buttons.map((b) => (
-        <SubmitButton key={b.op} name="op" value={b.op} className={b.ghost ? "btn-ghost text-sm" : "btn btn-sm"}>
+        <SubmitButton key={b.op} name="op" value={b.op} className={b.ghost ? "adm-manage" : "btn btn-sm"}>
           {b.label}
         </SubmitButton>
       ))}
@@ -44,8 +44,8 @@ export function NoteForm({ note, ...base }: Base & { note: string | null }) {
       <label className="sr-only" htmlFor={`note-${base.placeId}`}>
         Authority note
       </label>
-      <input id={`note-${base.placeId}`} name="note" defaultValue={note ?? ""} maxLength={280} placeholder="Short Authority note (optional)" className="input mt-0 min-w-64 flex-1 py-1 text-base" />
-      <SubmitButton className="btn-ghost text-sm">Save note</SubmitButton>
+      <input id={`note-${base.placeId}`} name="note" defaultValue={note ?? ""} maxLength={280} placeholder="Short Authority note (optional)" className="input mt-0 min-w-56 flex-1 py-1.5 text-sm" />
+      <SubmitButton className="adm-manage">Save note</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
@@ -59,17 +59,17 @@ export function AddPlaceForm(base: Base) {
       <Hidden {...base} />
       <label className="block text-sm">
         OpenStreetMap link or ID
-        <input name="placeId" required maxLength={300} placeholder="https://www.openstreetmap.org/node/123…" className="input mt-1 text-base" />
+        <input name="placeId" required maxLength={300} placeholder="https://www.openstreetmap.org/node/123…" className="input mt-1 text-sm" />
       </label>
       <label className="block text-sm">
         Authority note (for picks, optional)
-        <input name="note" maxLength={280} className="input mt-1 text-base" />
+        <input name="note" maxLength={280} className="input mt-1 text-sm" />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SubmitButton name="op" value="add-feature" className="btn btn-sm" pending="Looking it up…">
           Add as Authority pick
         </SubmitButton>
-        <SubmitButton name="op" value="add-hide" className="btn-ghost text-sm">
+        <SubmitButton name="op" value="add-hide" className="adm-manage">
           Hide this place
         </SubmitButton>
       </div>
@@ -87,11 +87,11 @@ export function AddListedForm({ categories, ...base }: Base & { categories: { ke
       <input type="hidden" name="op" value="add-listed" />
       <label className="block text-sm">
         Name
-        <input name="name" required minLength={2} maxLength={200} className="input mt-1 text-base" />
+        <input name="name" required minLength={2} maxLength={200} className="input mt-1 text-sm" />
       </label>
       <label className="block text-sm">
         Category
-        <select name="category" required defaultValue={categories[0]?.key} className="input mt-1 text-base">
+        <select name="category" required defaultValue={categories[0]?.key} className="input mt-1 text-sm">
           {categories.map((c) => (
             <option key={c.key} value={c.key}>
               {c.label}
@@ -101,19 +101,19 @@ export function AddListedForm({ categories, ...base }: Base & { categories: { ke
       </label>
       <label className="block text-sm">
         Area or address (optional)
-        <input name="area" maxLength={300} placeholder="e.g. Durbar Marg" className="input mt-1 text-base" />
+        <input name="area" maxLength={300} placeholder="e.g. Durbar Marg" className="input mt-1 text-sm" />
       </label>
       <label className="block text-sm">
         Phone (optional)
-        <input name="phone" type="tel" maxLength={40} className="input mt-1 text-base" />
+        <input name="phone" type="tel" maxLength={40} className="input mt-1 text-sm" />
       </label>
       <label className="block text-sm">
         Website (optional)
-        <input name="website" maxLength={500} placeholder="https://…" className="input mt-1 text-base" />
+        <input name="website" maxLength={500} placeholder="https://…" className="input mt-1 text-sm" />
       </label>
       <label className="block text-sm">
         Authority note (optional)
-        <input name="note" maxLength={280} className="input mt-1 text-base" />
+        <input name="note" maxLength={280} className="input mt-1 text-sm" />
       </label>
       <SubmitButton className="btn btn-sm">Add as Authority pick</SubmitButton>
       <FormMessage state={state} />
