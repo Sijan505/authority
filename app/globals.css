@@ -3111,6 +3111,162 @@ html:has(.admin-shell) .wordmark-gradient {
   background: #fbefec;
 }
 
+/* Admin Request Desk (app/admin/requests): inbox rows, thread bubbles, composer. */
+.admin-shell .req-badge-progress {
+  background: #e8eef6;
+  color: #2c4a72;
+}
+.admin-shell .req-badge-new {
+  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 55%, #b98a3b 100%);
+  color: #3b1a12;
+}
+.admin-shell .req-card {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-shell .req-card-waiting {
+  border-color: rgb(200 150 42 / 0.6);
+  box-shadow:
+    inset 3px 0 0 #c8962a,
+    0 1px 2px rgb(59 26 18 / 0.06);
+}
+.admin-shell .req-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+  transition: background 120ms;
+}
+.admin-shell .req-summary::-webkit-details-marker {
+  display: none;
+}
+.admin-shell .req-summary:hover {
+  background: rgb(245 236 208 / 0.35);
+}
+.admin-shell .req-chevron {
+  transition: transform 150ms;
+}
+.admin-shell details[open] > .req-summary .req-chevron {
+  transform: rotate(180deg);
+}
+.admin-shell details[open] > .req-summary {
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-shell .req-count {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-weight: 600;
+  text-align: center;
+}
+.admin-shell .req-body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+.admin-shell .req-request {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-ivory);
+}
+.admin-shell .req-thread {
+  display: grid;
+  gap: 0.75rem;
+}
+.admin-shell .req-msg {
+  display: grid;
+  gap: 0.2rem;
+  max-width: min(36rem, 88%);
+}
+.admin-shell .req-msg-team {
+  justify-self: end;
+  justify-items: end;
+}
+.admin-shell .req-bubble {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+}
+.admin-shell .req-msg-team .req-bubble {
+  border-color: rgb(200 150 42 / 0.45);
+  border-radius: 14px 4px 14px 14px;
+  background: var(--color-gold-pale);
+}
+.admin-shell .req-msg-meta {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.admin-shell .req-msg-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0 0.35rem;
+  color: var(--color-mute);
+  font-size: 0.75rem;
+}
+.admin-shell .req-msg-tools summary:hover {
+  color: var(--color-tika);
+}
+.admin-shell .req-msg-tools details[open] {
+  width: min(30rem, 80vw);
+}
+.admin-shell .req-msg-delete {
+  border: 0;
+  background: none;
+  color: var(--color-error);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.admin-shell .req-composer {
+  overflow: hidden;
+  border: 1px solid rgb(214 176 106 / 0.5);
+  border-radius: 12px;
+  background: var(--color-paper);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+.admin-shell .req-composer:focus-within {
+  border-color: var(--color-tika);
+  box-shadow: 0 0 0 3px rgb(214 176 106 / 0.2);
+}
+.admin-shell .req-composer-input {
+  display: block;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  resize: vertical;
+  outline: none;
+}
+.admin-shell .req-composer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--color-line);
+  background: rgb(245 236 208 / 0.3);
+}
+.admin-shell .req-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {

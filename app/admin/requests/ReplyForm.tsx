@@ -21,16 +21,16 @@ export function ReplyForm({ id, status }: { id: string; status: string }) {
   const [state, action] = useActionState(replyToRequest, initial);
   const labels = copy.app.concierge.status;
   return (
-    <form action={action} className="mt-4 space-y-3 border-t border-gold/30 pt-4">
+    <form action={action} className="req-composer mt-4">
       <input type="hidden" name="id" value={id} />
       <label className="block">
-        <span className="text-sm text-mute">Reply to the member (shown in their app)</span>
-        <textarea name="message" rows={3} maxLength={2000} className="input mt-1" placeholder="Write a reply…" />
+        <span className="sr-only">Reply to the member (shown in their app)</span>
+        <textarea name="message" rows={3} maxLength={2000} className="req-composer-input" placeholder="Write a reply… the member sees it in their app" />
       </label>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="block">
-          <span className="text-sm text-mute">Status</span>
-          <select name="status" defaultValue={status} className="input mt-1 py-1 text-base">
+      <div className="req-composer-bar">
+        <label className="flex items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-mute">Status</span>
+          <select name="status" defaultValue={status} className="input mt-0 py-1 text-sm">
             {Object.entries(labels).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -38,7 +38,9 @@ export function ReplyForm({ id, status }: { id: string; status: string }) {
             ))}
           </select>
         </label>
-        <SubmitButton className="btn btn-sm">Send</SubmitButton>
+        <SubmitButton className="btn btn-sm" pending="Sending…">
+          Send
+        </SubmitButton>
       </div>
       <FormMessage state={state} />
     </form>
@@ -97,7 +99,7 @@ export function LockButton({ id, locked }: { id: string; locked: boolean }) {
     <form action={action}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="locked" value={locked ? "0" : "1"} />
-      <SubmitButton className="btn btn-sm btn-alt">{locked ? "Unlock replies" : "Lock replies"}</SubmitButton>
+      <SubmitButton className="adm-manage">{locked ? "Unlock replies" : "Lock replies"}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
@@ -113,7 +115,7 @@ export function DeleteRequestButton({ id }: { id: string }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <SubmitButton className="btn btn-sm btn-alt text-error">Delete request</SubmitButton>
+      <SubmitButton className="sh-remove">Delete request</SubmitButton>
       <FormMessage state={state} />
     </form>
   );
@@ -124,18 +126,20 @@ export function MessageItem({ message }: { message: { id: string; body: string; 
   const [editState, editAction] = useActionState(adminEditMessage, initial);
   const [delState, delAction] = useActionState(adminDeleteMessage, initial);
   return (
-    <li className={`border-l-2 py-2 pl-3 ${message.fromTeam ? "border-gold" : "border-ink/40"}`}>
-      <p className="text-xs text-mute">
-        {message.fromTeam ? "Request Desk" : "Member"} · {message.when}
-        {message.edited && " · edited"}
-      </p>
-      <p className="mt-1 whitespace-pre-line">{message.body}</p>
-      <div className="mt-1 flex flex-wrap items-start gap-4">
+    <li className={`req-msg ${message.fromTeam ? "req-msg-team" : "req-msg-member"}`}>
+      <div className="req-bubble">
+        <p className="req-msg-meta">
+          {message.fromTeam ? "Request Desk" : "Member"} · {message.when}
+          {message.edited && " · edited"}
+        </p>
+        <p className="mt-1 whitespace-pre-line">{message.body}</p>
+      </div>
+      <div className="req-msg-tools">
         <details>
-          <summary className="link cursor-pointer text-sm">Edit</summary>
+          <summary className="cursor-pointer">Edit</summary>
           <form action={editAction} className="mt-2 space-y-2">
             <input type="hidden" name="messageId" value={message.id} />
-            <textarea name="body" defaultValue={message.body} rows={3} maxLength={2000} className="input" />
+            <textarea name="body" defaultValue={message.body} rows={3} maxLength={2000} className="input text-sm" />
             <SubmitButton className="btn btn-sm">Save</SubmitButton>
             <FormMessage state={editState} />
           </form>
@@ -147,7 +151,7 @@ export function MessageItem({ message }: { message: { id: string; body: string; 
           }}
         >
           <input type="hidden" name="messageId" value={message.id} />
-          <SubmitButton className="link text-sm text-error">Delete</SubmitButton>
+          <SubmitButton className="req-msg-delete">Delete</SubmitButton>
           <FormMessage state={delState} />
         </form>
       </div>
