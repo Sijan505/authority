@@ -33,10 +33,19 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       .object({ name: z.string().trim().min(1, e.name).max(120), email, password })
       .safeParse({ name: formData.get("name"), email: formData.get("email"), password: formData.get("password") });
     if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-    if (!emailConfigured()) return { message: e.emailDown };
     const { name, email: addr } = parsed.data;
 
     const existing = await db.user.findUnique({ where: { email: addr }, select: { id: true, emailVerifiedAt: true, status: true } });
+
+    // Until email is set up there is no confirmation link: the account works at once (lib/auth.ts
+    // lets unconfirmed accounts in only then). An address that already has an account is never
+    // overwritten. If the real owner later signs in with Google, a password set by someone else
+    // on an unconfirmed account is dropped (lib/auth.ts).
+    if (!emailConfigured()) {
+      if (existing) return { errors: { email: e.exists } };
+      await db.user.create({ data: { email: addr, name, passwordHash: await hashPassword(parsed.data.password) } });
+      return { ok: true, message: addr };
+    }
     if (existing?.emailVerifiedAt) {
       await mail(addr, "exists", `${siteUrl()}/app`);
       return { ok: true, message: addr };

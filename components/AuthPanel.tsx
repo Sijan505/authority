@@ -87,8 +87,8 @@ function Notice({
 }
 
 /**
- * The sign-in screen of the app: sign in, join, forgotten password, and Google. Joining and
- * resetting need email (lib/email.ts); until it is set up, only Google is offered.
+ * The sign-in screen of the app: sign in, join, forgotten password, and Google. Until email is
+ * set up (lib/email.ts), new accounts are ready at once and a forgotten password goes through us.
  */
 export function AuthPanel({ emailReady }: { emailReady: boolean }) {
   const params = useSearchParams();
@@ -152,15 +152,7 @@ export function AuthPanel({ emailReady }: { emailReady: boolean }) {
           className="au-card inq-next mt-7"
           style={{ animationDelay: "500ms" }}
         >
-          {!emailReady && (
-            <SignInButton
-              label={t.google}
-              callbackUrl="/app"
-              className="au-primary"
-            />
-          )}
-
-          {emailReady && (view === "signIn" || view === "join") && (
+          {(view === "signIn" || view === "join") && (
             <div
               role="tablist"
               aria-label={t.welcome}
@@ -183,7 +175,7 @@ export function AuthPanel({ emailReady }: { emailReady: boolean }) {
             </div>
           )}
 
-          {emailReady && (
+          {
             <div key={view} className="inq-step">
               {view === "signIn" && (
                 <SignInForm
@@ -194,6 +186,7 @@ export function AuthPanel({ emailReady }: { emailReady: boolean }) {
               )}
               {view === "join" && (
                 <JoinForm
+                  emailReady={emailReady}
                   email={email}
                   setEmail={setEmail}
                   onJoined={() => go("inbox")}
@@ -201,6 +194,7 @@ export function AuthPanel({ emailReady }: { emailReady: boolean }) {
               )}
               {view === "forgot" && (
                 <ForgotForm
+                  emailReady={emailReady}
                   email={email}
                   setEmail={setEmail}
                   onBack={() => go("signIn")}
@@ -237,9 +231,9 @@ export function AuthPanel({ emailReady }: { emailReady: boolean }) {
                 </div>
               )}
             </div>
-          )}
+          }
 
-          {emailReady && (view === "signIn" || view === "join") && (
+          {(view === "signIn" || view === "join") && (
             <>
               <div className="au-or" aria-hidden="true">
                 <span>{t.or}</span>
@@ -372,10 +366,12 @@ function SignInForm({
 }
 
 function JoinForm({
+  emailReady,
   email,
   setEmail,
   onJoined,
 }: {
+  emailReady: boolean;
   email: string;
   setEmail: (v: string) => void;
   onJoined: () => void;
@@ -383,10 +379,20 @@ function JoinForm({
   // Controlled, so a refused submit keeps what was typed (React resets uncontrolled fields after an action).
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const router = useRouter();
   const [state, action, pending] = useActionState(
     async (prev: ActionState, fd: FormData) => {
       const res = await signUp(prev, fd);
-      if (res.ok) onJoined();
+      if (res.ok && !emailReady) {
+        // No confirmation email to wait for: the account is ready, so sign straight in.
+        const signedIn = await signIn("password", {
+          email,
+          password,
+          redirect: false,
+        });
+        if (signedIn?.ok && !signedIn.error) router.refresh();
+        else return { message: t.errors.default };
+      } else if (res.ok) onJoined();
       return res;
     },
     {} as ActionState,
@@ -442,10 +448,12 @@ function JoinForm({
 }
 
 function ForgotForm({
+  emailReady,
   email,
   setEmail,
   onBack,
 }: {
+  emailReady: boolean;
   email: string;
   setEmail: (v: string) => void;
   onBack: () => void;
@@ -454,6 +462,22 @@ function ForgotForm({
     requestPasswordReset,
     {} as ActionState,
   );
+  if (!emailReady) {
+    return (
+      <div>
+        <h2 className="font-serif text-[1.75rem] leading-tight font-light">
+          {t.forgotView.heading}
+        </h2>
+        <p className="mt-2 text-[0.9375rem] text-mute">{t.forgotView.byHand}</p>
+        <Link href="/contact" className="au-primary mt-7">
+          {t.forgotView.contact}
+        </Link>
+        <button type="button" onClick={onBack} className="au-link mt-7">
+          ← {t.forgotView.back}
+        </button>
+      </div>
+    );
+  }
   return (
     <div>
       <h2 className="font-serif text-[1.75rem] leading-tight font-light">

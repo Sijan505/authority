@@ -5,6 +5,7 @@ import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
 import { checkAdminCredentials } from "@/lib/admin-password";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { emailConfigured } from "@/lib/email";
 import { verifyPassword } from "@/lib/password";
 import { ipFromHeaders, rateLimit } from "@/lib/rate-limit";
 
@@ -47,7 +48,8 @@ export const authOptions: NextAuthOptions = {
         const user = await db.user.findUnique({ where: { email }, omit: { passwordHash: false } });
         if (!(await verifyPassword(password, user?.passwordHash)) || !user) return null;
         if (user.status === "SUSPENDED") throw new Error("suspended");
-        if (!user.emailVerifiedAt) throw new Error("unverified");
+        // Confirmation is required once email can be sent; accounts made before that are asked then.
+        if (!user.emailVerifiedAt && emailConfigured()) throw new Error("unverified");
         return { id: user.id, email: user.email, name: user.name };
       },
     }),
