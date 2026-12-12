@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { userIdByMemberNumber } from "@/lib/app";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
+import { CreateLoginForm } from "./logins";
 
 /** Ids an admin's search points to directly: a member number ("001", "No. 1"), a card code or an account id. */
 async function directMatches(q: string) {
@@ -41,6 +42,7 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
               OR: [
                 { name: { contains: q, mode: "insensitive" } },
                 { email: { contains: q, mode: "insensitive" } },
+                { username: { contains: q.toLowerCase() } },
                 { contact: { contains: q, mode: "insensitive" } },
                 ...(direct.length ? [{ id: { in: direct } }] : []),
               ],
@@ -67,10 +69,18 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
     <>
       <h1 className="text-4xl font-medium text-brown">Members</h1>
 
+      <section className="mt-6 card">
+        <h2 className="text-xl font-medium text-brown">Create an app login</h2>
+        <p className="mt-1 mb-4 text-sm text-mute">
+          Members open the app with a username and code from you. To give an existing member a login, open them below and use App login.
+        </p>
+        <CreateLoginForm />
+      </section>
+
       <form method="get" className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end" role="search">
         <label className="flex-1 text-sm">
           Search members
-          <input name="q" type="search" defaultValue={q} placeholder="Name, email, phone, member no. (e.g. 001) or card code" className="input mt-1" autoFocus />
+          <input name="q" type="search" defaultValue={q} placeholder="Name, username, email, phone, member no. (e.g. 001) or card code" className="input mt-1" autoFocus />
         </label>
         <label className="text-sm">
           Field
@@ -110,7 +120,8 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
                   {u.status === "SUSPENDED" && <span className="text-sm text-error"> suspended</span>}
                 </p>
                 <p className="truncate text-sm text-mute">
-                  {u.email} · {u.field?.name ?? "No field"} · {u.city ?? "No city"}
+                  {u.username ? <span className="font-mono text-brown">@{u.username}</span> : "No app login"} · {u.email.endsWith("@member.invalid") ? "No email" : u.email} ·{" "}
+                  {u.field?.name ?? "No field"} · {u.city ?? "No city"}
                 </p>
                 <p className="text-sm">
                   {pro ? `Member until ${formatDate(u.subscriptions[0].expiresAt)}` : u.onboardedAt ? "Signed up, not a member" : "Hasn't finished setup"} · Joined{" "}

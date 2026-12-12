@@ -81,25 +81,25 @@ enum ReportStatus {
 }
 
 model User {
-  id              String     @id @default(cuid())
-  email           String     @unique // one account per email, whether it signs in with Google or a password
-  googleId        String?    @unique @map("google_id")
-  passwordHash    String?    @map("password_hash") // "scrypt$<salt hex>$<hash hex>"; null for Google-only accounts. Left out of queries by default (lib/db.ts)
-  emailVerifiedAt DateTime?  @map("email_verified_at") // set by Google sign-in or the link in the sign-up email
-  name            String?
-  image           String?
-  photo           Bytes? // uploaded profile photo (JPEG, ~512px square); left out of queries by default (lib/db.ts)
-  photoUpdatedAt  DateTime?  @map("photo_updated_at")
-  memberCode      String?    @unique @map("member_code") // secret code in the membership card QR (/verify/[code])
-  role            Role       @default(MEMBER)
-  status          UserStatus @default(ACTIVE)
-  fieldId         String?    @map("field_id")
-  city            String?
-  contact         String?
-  onboardedAt     DateTime?  @map("onboarded_at")
-  groupReadAt     DateTime?  @map("group_read_at") // last time they opened the members' group chat
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
+  id             String     @id @default(cuid())
+  email          String     @unique // one account per email; members an admin creates get "<username>@member.invalid"
+  googleId       String?    @unique @map("google_id")
+  username       String?    @unique // app sign-in name, lowercase; set by an admin (Admin → Members)
+  accessCodeHash String?    @map("access_code_hash") // the member's app code as "scrypt$<salt hex>$<hash hex>", never the code. Left out of queries by default (lib/db.ts)
+  name           String?
+  image          String?
+  photo          Bytes? // uploaded profile photo (JPEG, ~512px square); left out of queries by default (lib/db.ts)
+  photoUpdatedAt DateTime?  @map("photo_updated_at")
+  memberCode     String?    @unique @map("member_code") // secret code in the membership card QR (/verify/[code])
+  role           Role       @default(MEMBER)
+  status         UserStatus @default(ACTIVE)
+  fieldId        String?    @map("field_id")
+  city           String?
+  contact        String?
+  onboardedAt    DateTime?  @map("onboarded_at")
+  groupReadAt    DateTime?  @map("group_read_at") // last time they opened the members' group chat
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
 
   field               Field?             @relation(fields: [fieldId], references: [id])
   application         Application?
@@ -125,7 +125,6 @@ model User {
   articles            Article[]          @relation("ArticleAuthor")
   placesAdded         Place[]            @relation("PlaceAdder")
   placePhotos         PlacePhoto[]
-  authTokens          AuthToken[]
 
   @@index([fieldId])
   @@map("users")
@@ -644,21 +643,4 @@ model PlacePhoto {
   @@index([placeId])
   @@index([userId])
   @@map("place_photos")
-}
-
-/// One-time links emailed for password sign-in: confirming a new account's email ("verify") and
-/// setting a new password ("reset"). Only a SHA-256 of the token is stored.
-model AuthToken {
-  id        String    @id @default(cuid())
-  userId    String    @map("user_id")
-  purpose   String // "verify" | "reset"
-  tokenHash String    @unique @map("token_hash")
-  expiresAt DateTime  @map("expires_at")
-  usedAt    DateTime? @map("used_at")
-  createdAt DateTime  @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, purpose])
-  @@map("auth_tokens")
 }

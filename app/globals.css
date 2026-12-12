@@ -2200,9 +2200,10 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 }
 
 /*
- * ---------- Sign in / join (components/AuthPanel.tsx, app/reset-password) ----------
+ * ---------- App sign-in (components/AuthPanel.tsx) ----------
  * Quiet luxury in the house colours: ivory paper with a soft gold glow, a paper card with a gold
- * hairline on top, single-line fields that turn gold on focus, and a deep-brown button in spaced caps.
+ * hairline on top and a gold keyhole seal, single-line fields that turn gold on focus, and a
+ * deep-brown button in spaced caps.
  */
 .au-screen {
   color: var(--color-ink);
@@ -2210,13 +2211,6 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     radial-gradient(90% 55% at 50% -8%, rgb(200 150 42 / 0.2), transparent 65%),
     radial-gradient(70% 40% at 50% 108%, rgb(138 90 20 / 0.1), transparent 70%),
     var(--color-ivory);
-}
-.au-rule {
-  display: block;
-  width: 3rem;
-  height: 1px;
-  margin: 1.5rem auto 0;
-  background: linear-gradient(90deg, transparent, #c8962a, transparent);
 }
 .au-card {
   position: relative;
@@ -2233,37 +2227,6 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   inset: -1px -1px auto;
   height: 2px;
   background: linear-gradient(90deg, #3b1a12 0%, #a06a18 50%, #c8962a 100%);
-}
-.au-tabs {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: -0.25rem 0 1.75rem;
-  border-bottom: 1px solid var(--color-line);
-}
-.au-tab {
-  min-height: 2.75rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--color-mute);
-  transition: color 0.3s ease;
-  cursor: pointer;
-}
-.au-tab[aria-selected="true"] {
-  color: var(--color-ink);
-}
-.au-tab-bar {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 50%;
-  height: 2px;
-  background: var(--color-tika);
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.au-tabs[data-active="join"] .au-tab-bar {
-  transform: translateX(100%);
 }
 .au-label {
   display: block;
@@ -2333,24 +2296,6 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   opacity: 0.55;
   cursor: default;
 }
-.au-ghost {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 3.25rem;
-  font-size: 0.9375rem;
-  color: var(--color-ink);
-  background: transparent;
-  border: 1px solid var(--color-line);
-  transition:
-    border-color 0.25s ease,
-    background-color 0.25s ease;
-}
-.au-ghost:hover {
-  border-color: var(--color-tika);
-  background: rgb(200 150 42 / 0.06);
-}
 .au-or {
   display: flex;
   align-items: center;
@@ -2408,4 +2353,21 @@ html[data-app-theme="dark"]:has(.app-shell) .au-primary {
   color: #1d1b18;
   background: linear-gradient(180deg, #e2b65a 0%, #d9ac52 100%);
   box-shadow: none;
+}
+
+/* The keyhole seal sits in the top edge of the card; the code is typed in spaced capitals. */
+.au-seal-top {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  width: 3.25rem;
+  height: 3.25rem;
+  outline: 4px solid var(--color-ivory);
+}
+.au-code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }

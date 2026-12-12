@@ -8,6 +8,7 @@ import { memberNumberOf } from "@/lib/app";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
+import { MemberLoginForm } from "../logins";
 import { MembershipForm, ProfileForm, RemovePhotoButton, ResetCardButton } from "./forms";
 
 export const metadata = { title: "Member" };
@@ -59,7 +60,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
             {user.role === "ADMIN" && <span className="ml-2 align-middle text-sm text-gold-dark">admin</span>}
             {user.status === "SUSPENDED" && <span className="ml-2 align-middle text-sm text-error">suspended</span>}
           </h1>
-          <p className="mt-1 break-all text-sm text-mute">{user.email}</p>
+          <p className="mt-1 break-all text-sm text-mute">
+            {user.username && <span className="font-mono text-brown">@{user.username}</span>}
+            {user.username && !user.email.endsWith("@member.invalid") && " · "}
+            {!user.email.endsWith("@member.invalid") && user.email}
+          </p>
           <p className="mt-2 text-sm">
             {current ? (
               <>
@@ -79,6 +84,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="card">
+          <h2 className="mb-4 text-xl font-medium text-brown">App login</h2>
+          <MemberLoginForm userId={user.id} username={user.username} />
+        </section>
+
         <section className="card">
           <h2 className="mb-4 text-xl font-medium text-brown">Account settings</h2>
           <ProfileForm

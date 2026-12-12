@@ -5,7 +5,6 @@ import { AuthPanel } from "@/components/AuthPanel";
 import { Star } from "@/components/Decor";
 import { copy } from "@/content/copy";
 import type { Viewer } from "@/lib/access";
-import { emailConfigured } from "@/lib/email";
 import { proStatus } from "@/lib/membership";
 
 /**
@@ -13,11 +12,11 @@ import { proStatus } from "@/lib/membership";
  * account's membership payment. It covers the tab bar, so there is nowhere else to go.
  */
 export async function AppGate({ viewer }: { viewer: Viewer | null }) {
-  // Signed out: sign in, join or reset a password (email and password, or Google).
+  // Signed out: sign in with the username and code from the Authority team.
   if (!viewer) {
     return (
       <Suspense>
-        <AuthPanel emailReady={emailConfigured()} />
+        <AuthPanel />
       </Suspense>
     );
   }
