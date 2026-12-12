@@ -2719,6 +2719,160 @@ html:has(.admin-shell) .wordmark-gradient {
   border-color: rgb(200 150 42 / 0.5);
 }
 
+/* Admin offers (app/admin/offers): coupon cards, status dots, field chips. */
+.admin-shell .off-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+}
+.admin-shell .off-dot-live {
+  background: #2f6a2a;
+  box-shadow: 0 0 0 3px #e7f2e3;
+}
+.admin-shell .off-dot-scheduled {
+  background: #c8962a;
+  box-shadow: 0 0 0 3px var(--color-gold-pale);
+}
+.admin-shell .off-dot-expired {
+  background: #9a8a7a;
+  box-shadow: 0 0 0 3px rgb(110 90 74 / 0.12);
+}
+.admin-shell .off-dot-hidden {
+  background: var(--color-error);
+  box-shadow: 0 0 0 3px #f8e6e3;
+}
+.admin-shell .off-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.admin-shell .off-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+.admin-shell .off-chip:hover {
+  border-color: rgb(200 150 42 / 0.6);
+}
+.admin-shell .off-chip-on {
+  border-color: var(--color-tika);
+  background: var(--color-tika);
+  color: #fff;
+}
+.admin-shell .off-chip-n {
+  min-width: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgb(110 90 74 / 0.1);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+}
+.admin-shell .off-chip-on .off-chip-n {
+  background: rgb(255 255 255 / 0.22);
+}
+.admin-shell .off-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms,
+    transform 150ms;
+}
+.admin-shell .off-card:hover {
+  border-color: rgb(200 150 42 / 0.55);
+  box-shadow: 0 10px 26px -14px rgb(59 26 18 / 0.35);
+  transform: translateY(-1px);
+}
+.admin-shell .off-card-top {
+  padding: 1.1rem 1.25rem 1rem;
+  background: linear-gradient(160deg, rgb(245 236 208 / 0.75), transparent 70%);
+}
+.admin-shell .off-card-dim .off-card-top {
+  background: linear-gradient(160deg, rgb(110 90 74 / 0.06), transparent 70%);
+}
+.admin-shell .off-discount {
+  background: linear-gradient(90deg, #6b3a10, #a06a18 55%, #c8962a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.admin-shell .off-card-dim .off-discount {
+  background: none;
+  color: var(--color-mute);
+}
+/* Ticket perforation between the discount and the details. */
+.admin-shell .off-perf {
+  position: relative;
+  height: 0;
+  margin: 0 1rem;
+  border-top: 1.5px dashed var(--color-line);
+}
+.admin-shell .off-perf::before,
+.admin-shell .off-perf::after {
+  content: "";
+  position: absolute;
+  top: -0.6rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-ivory);
+}
+.admin-shell .off-perf::before {
+  left: -1.65rem;
+}
+.admin-shell .off-perf::after {
+  right: -1.65rem;
+}
+.admin-shell .off-meta {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 1.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+.admin-shell .off-meta > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.admin-shell .off-meta dt {
+  display: grid;
+  place-items: center;
+  color: var(--color-tika);
+}
+.admin-shell .off-meta dd {
+  min-width: 0;
+  color: var(--color-ink);
+}
+.admin-shell .off-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 0.75rem 1.25rem 1rem;
+}
+.admin-shell .off-form {
+  padding: 1.5rem;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {
