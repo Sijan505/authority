@@ -2009,27 +2009,35 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
  * bounces, its star draws itself and a gold glow breathes behind it.
  */
 .ins-phone {
+  /* Everything inside is sized from the phone's width, so it scales as one piece. */
+  --w: min(7.5rem, 32vw);
   position: relative;
   margin-inline: auto;
-  width: min(15rem, 62vw);
-  aspect-ratio: 9 / 18.5;
-  border-radius: 2.4rem;
+  width: var(--w);
+  aspect-ratio: 9 / 16;
+  border-radius: calc(var(--w) * 0.16);
   border: 2px solid var(--color-ink);
   background:
     radial-gradient(120% 70% at 50% 0%, rgb(200 150 42 / 0.16), transparent 60%),
     var(--color-paper);
   box-shadow:
     0 40px 60px -40px rgb(59 26 18 / 0.55),
-    inset 0 0 0 6px var(--color-ivory);
-  padding: 3.4rem 1.25rem 1.25rem;
+    inset 0 0 0 calc(var(--w) * 0.025) var(--color-ivory);
+  padding: calc(var(--w) * 0.22) calc(var(--w) * 0.08) calc(var(--w) * 0.08);
   animation: ins-phone-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (min-width: 768px) {
+  .ins-phone {
+    --w: 15rem;
+    aspect-ratio: 9 / 18.5;
+  }
 }
 .ins-notch {
   position: absolute;
-  top: 0.9rem;
+  top: calc(var(--w) * 0.06);
   left: 50%;
   width: 34%;
-  height: 1.15rem;
+  height: calc(var(--w) * 0.075);
   translate: -50% 0;
   border-radius: 999px;
   background: var(--color-ink);
@@ -2037,7 +2045,7 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 .ins-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 0.85rem;
+  gap: calc(var(--w) * 0.055);
 }
 .ins-app {
   aspect-ratio: 1;
@@ -2088,10 +2096,10 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 .ins-label {
   position: absolute;
   inset-inline: 0;
-  bottom: 1.6rem;
+  bottom: calc(var(--w) * 0.1);
   text-align: center;
   font-family: var(--font-serif);
-  font-size: 0.75rem;
+  font-size: calc(var(--w) * 0.05);
   letter-spacing: 0.4em;
   color: var(--color-mute);
   opacity: 0;

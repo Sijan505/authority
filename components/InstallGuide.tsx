@@ -176,6 +176,7 @@ export function InstallGuide() {
   const [dismissed, setDismissed] = useState(false);
   const [copied, setCopied] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -208,6 +209,11 @@ export function InstallGuide() {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // Each step starts at the top (the intro is taller than a phone screen, so it's often scrolled).
+  useEffect(() => {
+    scrollRef.current?.scrollTo(0, 0);
+  }, [stage]);
 
   const close = () => {
     setOpen(false);
@@ -263,10 +269,10 @@ export function InstallGuide() {
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-y-auto px-6 pb-16 md:px-10">
+      <div ref={scrollRef} className="flex flex-1 flex-col overflow-y-auto px-6 pb-16 md:px-10">
         <div key={stage} className="inq-step mx-auto my-auto w-full max-w-[960px]">
           {stage === "intro" && (
-            <div className="grid items-center gap-12 md:grid-cols-[1.15fr_1fr] md:gap-16">
+            <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr] md:gap-16">
               <div>
                 <div className="mb-6 flex items-center gap-3">
                   <svg viewBox="0 0 48 48" className="inq-star h-8 w-8 text-tika" fill="none" aria-hidden="true">
@@ -274,7 +280,7 @@ export function InstallGuide() {
                   </svg>
                   <p className="text-xs tracking-[0.32em] text-tika uppercase">{t.intro.eyebrow}</p>
                 </div>
-                <h2 id={titleId} className="text-[clamp(2.5rem,7vw,5rem)] leading-[1.02] font-light">
+                <h2 id={titleId} className="text-[clamp(2.125rem,7vw,5rem)] leading-[1.02] font-light">
                   {t.intro.heading}
                 </h2>
                 <p className="mt-6 max-w-[46ch] text-lg text-mute">{t.intro.body}</p>
@@ -356,17 +362,17 @@ export function InstallGuide() {
                 </>
               )}
 
-              <button type="button" onClick={() => setStage("intro")} className="mt-10 min-h-11 px-0 text-sm text-mute hover:text-ink">
+              <button type="button" onClick={() => setStage("intro")} className="mt-10 block min-h-11 px-0 text-sm text-mute hover:text-ink">
                 ← {t.back}
               </button>
             </div>
           )}
 
           {stage === "done" && (
-            <div className="grid items-center gap-12 md:grid-cols-[1.15fr_1fr] md:gap-16">
+            <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr] md:gap-16">
               <div>
                 <p className="mb-6 text-xs tracking-[0.32em] text-tika uppercase">✓ {t.done.eyebrow}</p>
-                <h2 id={titleId} className="text-[clamp(2.5rem,7vw,5rem)] leading-[1.02] font-light">
+                <h2 id={titleId} className="text-[clamp(2.125rem,7vw,5rem)] leading-[1.02] font-light">
                   {t.done.heading}
                 </h2>
                 <p className="mt-6 max-w-[46ch] text-lg text-mute">{t.done.body}</p>

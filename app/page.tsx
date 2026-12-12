@@ -49,9 +49,6 @@ export default async function Home() {
               </Reveal>
               <Reveal delay={120}>
                 <p className="max-w-[56ch]">{home.hero.body}</p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <InstallAppButton className="btn btn-alt" />
-                </div>
               </Reveal>
             </div>
             <p className="mt-14 hidden text-xs tracking-[0.32em] text-mute uppercase md:block" aria-hidden="true">
