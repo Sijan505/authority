@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { latestArticles } from "@/lib/editorial";
 import { listFields } from "@/lib/queries";
 
-export const metadata = { title: "Discover" };
+export const metadata = { title: "Articles" };
 
 /**
  * Every published article, magazine-style: search, field chips, the newest piece as a cover

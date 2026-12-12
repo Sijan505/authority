@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
+import { SocialSwitch } from "@/components/SocialSwitch";
 import { LiveRefresh } from "@/components/social";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -32,7 +33,9 @@ export default async function MessagesPage() {
   if (viewer?.plan !== "PRO") {
     return (
       <main>
-        <AppHeader label={t.messages} title={t.messages} />
+        <AppHeader label={copy.app.tabs.connect} title={t.messages}>
+          <SocialSwitch active="messages" />
+        </AppHeader>
         <MembersLocked signedIn={!!viewer} callbackUrl="/app/messages" />
       </main>
     );
@@ -71,8 +74,9 @@ export default async function MessagesPage() {
   return (
     <main>
       <LiveRefresh every={8000} />
-      <AppHeader label={t.messages} title={t.messages}>
+      <AppHeader label={copy.app.tabs.connect} title={t.messages}>
         <p className="mt-2 text-[0.875rem] text-mute">{t.messagesIntro}</p>
+        <SocialSwitch active="messages" userId={me} />
       </AppHeader>
       <div className="mx-auto max-w-xl pt-5 pb-10">
         {/* Your connections as a row of photos; a ring marks unread messages. */}

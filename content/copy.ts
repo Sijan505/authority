@@ -595,7 +595,7 @@ export const copy = {
       website: "Go to the website",
       suspended: "This account is suspended. Contact us if you think this is a mistake.",
     },
-    tabs: { home: "Home", members: "Members", messages: "Messages", discover: "Discover", concierge: "Concierge", forum: "Forum", account: "Account" },
+    tabs: { home: "Home", members: "Members", messages: "Messages", connect: "Connect", articles: "Articles", discover: "Discover", concierge: "Concierge", forum: "Forum", account: "Account" },
     intro: { guest: "By the tastemaker, for the tastemaker.", card: "Membership card", welcome: (name: string) => `Welcome back, ${name}` },
     update: { ready: "A new version of Authority is ready.", refresh: "Refresh" },
     theme: { heading: "Appearance", light: "Light", dark: "Dark", auto: "Match phone" },
@@ -645,7 +645,7 @@ export const copy = {
       save: "Save photo",
     },
     discover: {
-      heading: "Discover",
+      heading: "Articles",
       title: "Stories from every field",
       intro: "The latest from Authority's writers, from every field.",
       empty: "No articles yet.",

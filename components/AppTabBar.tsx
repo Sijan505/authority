@@ -23,13 +23,19 @@ const icons: Record<string, React.ReactNode> = {
       <path d="M3.5 20h17" />
     </>
   ),
-  members: (
+  articles: (
     <>
-      <circle cx="9" cy="9" r="3" />
-      <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M15.5 6.2a3 3 0 0 1 0 5.6M17.5 14.8c1.6.6 2.6 2 3 4.2" />
+      <path d="M5 4.5h11.5v15H6.5A1.5 1.5 0 0 1 5 18z" />
+      <path d="M16.5 8.5H19V18a1.5 1.5 0 0 1-3 0M8 8h5.5M8 11h5.5M8 14h3.5" />
     </>
   ),
-  messages: <path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" />,
+  // Messages and members in one tab: two speech bubbles, one behind the other.
+  connect: (
+    <>
+      <path d="M3.5 5h12v8.5H9L5.5 16.5v-3h-2z" />
+      <path d="M15.5 9h5v8.5h-2v3L15 17.5H9.5v-4" />
+    </>
+  ),
   account: (
     <>
       <circle cx="12" cy="8.5" r="3.5" />
@@ -38,10 +44,10 @@ const icons: Record<string, React.ReactNode> = {
   ),
 };
 
-const tabs = [
+const tabs: { key: string; href: string; label: string; match?: string[] }[] = [
   { key: "home", href: "/app", label: t.home },
-  { key: "members", href: "/app/members", label: t.members },
-  { key: "messages", href: "/app/messages", label: t.messages },
+  { key: "articles", href: "/app/discover", label: t.articles, match: ["/app/discover"] },
+  { key: "connect", href: "/app/messages", label: t.connect, match: ["/app/messages", "/app/members"] },
   { key: "concierge", href: "/app/concierge", label: t.concierge },
   { key: "account", href: "/app/account", label: t.account },
 ];
@@ -88,14 +94,14 @@ export function AppTabBar() {
     };
   }, [shown, pathname]);
 
-  const count: Record<string, number> = { members: badges.requests, messages: badges.messages };
+  const count: Record<string, number> = { connect: badges.requests + badges.messages };
   if (!shown) return null;
 
   return (
     <nav aria-label="App" className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 text-ink backdrop-blur">
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {tabs.map((tab) => {
-          const active = tab.href === "/app" ? pathname === "/app" : pathname.startsWith(tab.href);
+          const active = tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p));
           return (
             <li key={tab.key}>
               <Link

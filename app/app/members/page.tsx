@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { ConnectButton } from "@/components/social";
 import { MembersLocked } from "@/components/MembersLocked";
+import { SocialSwitch } from "@/components/SocialSwitch";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -25,7 +26,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
   if (viewer?.plan !== "PRO") {
     return (
       <main>
-        <AppHeader label={t.members} title={t.members} />
+        <AppHeader label={copy.app.tabs.connect} title={t.members}>
+          <SocialSwitch active="members" />
+        </AppHeader>
         <MembersLocked signedIn={!!viewer} callbackUrl="/app/members" />
       </main>
     );
@@ -77,8 +80,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
 
   return (
     <main>
-      <AppHeader label={t.members} title={t.members}>
+      <AppHeader label={copy.app.tabs.connect} title={t.members}>
         <p className="mt-2 text-[0.875rem] text-mute">{t.membersIntro}</p>
+        <SocialSwitch active="members" userId={me} />
       </AppHeader>
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
