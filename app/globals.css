@@ -2200,60 +2200,179 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 }
 
 /*
- * ---------- App sign-in (components/AuthPanel.tsx) ----------
- * Quiet luxury in the house colours: ivory paper with a soft gold glow, a paper card with a gold
- * hairline on top and a gold keyhole seal, single-line fields that turn gold on focus, and a
- * deep-brown button in spaced caps.
+ * ---------- Sign-in (components/AuthPanel.tsx: the app and /signin) ----------
+ * Dark and gold, like a private club at night: an espresso-black room with warm gold light,
+ * a double gold hairline frame, a glass card with gold corner brackets, gold fields and a
+ * gold button with a slow sheen. Always dark, whatever the app's theme.
  */
 .au-screen {
-  color: var(--color-ink);
+  --au-gold: #d9b15f;
+  --au-gold-deep: #a8761f;
+  --au-ivory: #f5ecd8;
+  --au-mute: rgb(245 236 216 / 0.62);
+  color: var(--au-ivory);
   background:
-    radial-gradient(90% 55% at 50% -8%, rgb(200 150 42 / 0.2), transparent 65%),
-    radial-gradient(70% 40% at 50% 108%, rgb(138 90 20 / 0.1), transparent 70%),
-    var(--color-ivory);
+    radial-gradient(80% 50% at 50% -6%, rgb(217 177 95 / 0.22), transparent 62%),
+    radial-gradient(60% 40% at 50% 112%, rgb(168 118 31 / 0.18), transparent 70%),
+    radial-gradient(120% 90% at 50% 50%, #1c120c 0%, #120b07 60%, #0b0604 100%);
+  color-scheme: dark;
+}
+/* Art-deco frame: two gold hairlines just inside the screen edge. */
+.au-frame {
+  position: fixed;
+  inset: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  border: 1px solid rgb(217 177 95 / 0.28);
+  pointer-events: none;
+}
+.au-frame::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgb(217 177 95 / 0.12);
+}
+.au-star {
+  color: var(--au-gold);
+  filter: drop-shadow(0 0 10px rgb(217 177 95 / 0.55));
+}
+.au-kicker {
+  font-size: 0.6875rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--au-gold);
+}
+.au-wordmark {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  background: linear-gradient(180deg, #f7e2ad 0%, #d9b15f 45%, #a8761f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 18px rgb(217 177 95 / 0.25));
+}
+.au-tagline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--au-mute);
+}
+.au-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--au-gold);
+  font-size: 0.75rem;
+}
+.au-divider::before,
+.au-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(217 177 95 / 0.6));
+}
+.au-divider::after {
+  background: linear-gradient(90deg, rgb(217 177 95 / 0.6), transparent);
 }
 .au-card {
   position: relative;
-  padding: 1.75rem 1.5rem 1.75rem;
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
+  padding: 2.25rem 1.5rem 1.75rem;
+  background: linear-gradient(180deg, rgb(255 244 220 / 0.06), rgb(255 244 220 / 0.025));
+  border: 1px solid rgb(217 177 95 / 0.3);
   box-shadow:
-    0 1px 2px rgb(59 26 18 / 0.04),
-    0 30px 60px -36px rgb(59 26 18 / 0.35);
+    0 40px 80px -40px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 240 200 / 0.06);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
-.au-card::before {
+/* Gold corner brackets. */
+.au-card::before,
+.au-card::after {
   content: "";
   position: absolute;
-  inset: -1px -1px auto;
-  height: 2px;
-  background: linear-gradient(90deg, #3b1a12 0%, #a06a18 50%, #c8962a 100%);
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0 solid var(--au-gold);
+  pointer-events: none;
+}
+.au-card::before {
+  top: -1px;
+  left: -1px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+.au-card::after {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+.au-seal {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  color: #2a1a0e;
+  background:
+    radial-gradient(80% 80% at 30% 20%, rgb(255 255 255 / 0.45), transparent 60%),
+    linear-gradient(145deg, #f0d08a 0%, #c8962a 55%, #8a5a14 100%);
+  box-shadow:
+    0 0 0 4px #150d08,
+    0 0 0 5px rgb(217 177 95 / 0.35),
+    0 10px 30px -6px rgb(217 177 95 / 0.45);
+}
+.au-heading {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--au-ivory);
+}
+.au-intro {
+  font-size: 0.9375rem;
+  color: var(--au-mute);
 }
 .au-label {
   display: block;
   font-size: 0.6875rem;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--color-mute);
+  color: var(--au-gold);
 }
 .au-input {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 3.5rem 0.5rem 0;
   font-size: 1.0625rem;
-  color: var(--color-ink);
+  color: var(--au-ivory);
+  caret-color: var(--au-gold);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid rgb(217 177 95 / 0.35);
   border-radius: 0;
   outline: none;
-  transition: border-color 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 .au-input:focus {
-  border-bottom-color: var(--color-tika);
-  box-shadow: 0 1px 0 0 var(--color-tika);
+  border-bottom-color: var(--au-gold);
+  box-shadow: 0 1px 0 0 var(--au-gold), 0 8px 16px -12px rgb(217 177 95 / 0.8);
 }
-.au-input[aria-invalid="true"] {
-  border-bottom-color: var(--color-error);
+/* Keep autofilled fields dark (Safari and Chrome paint them light otherwise). */
+.au-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--au-ivory);
+  -webkit-box-shadow: 0 0 0 1000px #1a110b inset;
+  transition: background-color 9999s;
+}
+.au-code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 .au-show {
   position: absolute;
@@ -2263,59 +2382,74 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   min-height: 2.25rem;
   padding-inline: 0.25rem;
   font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-tika);
+  color: var(--au-mute);
   cursor: pointer;
 }
+.au-show:hover {
+  color: var(--au-gold);
+}
 .au-primary {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 3.25rem;
   font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-weight: 600;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: #fcfbf0;
-  background: linear-gradient(180deg, #4a2418 0%, #3b1a12 100%);
-  box-shadow: inset 0 -2px 0 0 #c8962a;
+  color: #24160c;
+  background: linear-gradient(180deg, #f0d08a 0%, #d9b15f 45%, #b8862a 100%);
+  box-shadow:
+    0 12px 28px -12px rgb(217 177 95 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
   cursor: pointer;
   transition:
     filter 0.25s ease,
-    transform 0.25s ease;
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+/* A slow sheen across the gold. */
+.au-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: skewX(-20deg);
+  animation: au-sheen 4.5s ease-in-out 1.2s infinite;
+}
+@keyframes au-sheen {
+  0% {
+    left: -60%;
+  }
+  35%,
+  100% {
+    left: 130%;
+  }
 }
 .au-primary:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.08);
 }
 .au-primary:active {
   transform: translateY(1px);
 }
 .au-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: default;
 }
-.au-or {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin: 1.5rem 0;
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--color-mute);
-}
-.au-or::before,
-.au-or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-line);
+.au-primary:disabled::after {
+  animation: none;
+  opacity: 0;
 }
 .au-link {
   display: inline-block;
   min-height: 2.25rem;
-  color: var(--color-tika);
+  color: var(--au-gold);
   font-size: 0.875rem;
   cursor: pointer;
   text-underline-offset: 4px;
@@ -2323,51 +2457,21 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 .au-link:hover {
   text-decoration: underline;
 }
-.au-notice {
-  margin-top: 1.25rem;
+.au-notice-error {
   padding: 0.75rem 0.9rem;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--color-ink);
-  background: rgb(200 150 42 / 0.1);
-  border-left: 2px solid var(--color-tika);
+  color: #f8dcd2;
+  background: rgb(190 60 40 / 0.16);
+  border-left: 2px solid #d9604a;
 }
-.au-notice-error {
-  background: rgb(180 40 30 / 0.07);
-  border-left-color: var(--color-error);
+.au-footnote {
+  font-size: 0.875rem;
+  color: var(--au-mute);
 }
-.au-seal {
-  display: inline-grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 999px;
-  font-size: 1.25rem;
-  color: #fcfbf0;
-  background:
-    radial-gradient(80% 80% at 30% 20%, rgb(255 255 255 / 0.28), transparent 60%),
-    linear-gradient(145deg, #d4a640 0%, #a8761f 55%, #7a4f10 100%);
-  box-shadow: 0 10px 24px -10px rgb(122 79 16 / 0.7);
-}
-html[data-app-theme="dark"]:has(.app-shell) .au-primary {
-  color: #1d1b18;
-  background: linear-gradient(180deg, #e2b65a 0%, #d9ac52 100%);
-  box-shadow: none;
-}
-
-/* The keyhole seal sits in the top edge of the card; the code is typed in spaced capitals. */
-.au-seal-top {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% -50%;
-  width: 3.25rem;
-  height: 3.25rem;
-  outline: 4px solid var(--color-ivory);
-}
-.au-code {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 1.125rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+@media (prefers-reduced-motion: reduce) {
+  .au-primary::after {
+    animation: none;
+    opacity: 0;
+  }
 }

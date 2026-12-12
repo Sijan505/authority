@@ -1,7 +1,6 @@
 import "server-only";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
 import { checkAdminCredentials } from "@/lib/admin-password";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -15,15 +14,25 @@ export function adminEmails() {
     .filter(Boolean);
 }
 
+/** The admin's account for the admin username and code: the first ADMIN_EMAILS address, made an admin. */
+async function adminAccount(ip: string) {
+  const email = adminEmails()[0] ?? "admin@authority.local";
+  const user = await db.user.upsert({
+    where: { email },
+    create: { email, name: "Admin", role: "ADMIN", onboardedAt: null },
+    update: { role: "ADMIN" },
+  });
+  if (user.status === "SUSPENDED") return null;
+  await audit(db, { actorId: user.id, action: "admin.password_login", targetType: "user", targetId: user.id, details: { ip } });
+  // "via" makes the session an admin-login one, which lasts ADMIN_PASSWORD_SESSION_HOURS (lib/access.ts).
+  return { id: user.id, email: user.email, name: user.name, via: "admin-login" };
+}
+
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
-  pages: { signIn: "/signin", error: "/signin" },
+  pages: { signIn: "/signin", error: "/signin" }, // the username-and-code screen
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-    }),
     // Members sign in to the app with a username and a code an admin gave them
     // (components/AuthPanel.tsx; made in Admin → Members, app/actions/admin-logins.ts).
     CredentialsProvider({
@@ -44,6 +53,13 @@ export const authOptions: NextAuthOptions = {
         if (!(await rateLimit(`member-login:${ipFromHeaders(h)}`, 10, 15 * 60))) throw new Error("rate");
         if (!(await rateLimit(`member-login:${username}`, 10, 60 * 60))) throw new Error("rate");
 
+        // The admin signs in on the same screen with ADMIN_USERNAME and its code (ADMIN_PASSWORD_HASH).
+        const adminName = (process.env.ADMIN_USERNAME ?? "").trim().toLowerCase();
+        if (adminName && username === adminName) {
+          if (!(await rateLimit("admin-login:all", 20, 60 * 60))) throw new Error("rate");
+          return checkAdminCredentials(username, code.trim()) ? adminAccount(ipFromHeaders(h)) : null;
+        }
+
         const user = await db.user.findUnique({ where: { username }, omit: { accessCodeHash: false } });
         if (!(await verifyCode(code, user?.accessCodeHash)) || !user) return null;
         if (user.status === "SUSPENDED") throw new Error("suspended");
@@ -51,7 +67,7 @@ export const authOptions: NextAuthOptions = {
         return { id: user.id, email: user.email, name: user.name };
       },
     }),
-    // Username + password for the admin panel only (see /admin-login).
+    // The admin username and code on its own page too (/admin-login).
     CredentialsProvider({
       id: "admin-login",
       name: "Admin",
@@ -70,70 +86,22 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.username || !credentials.password) return null;
         if (!checkAdminCredentials(credentials.username, credentials.password)) return null;
 
-        // The password admin shares one account with the first ADMIN_EMAILS address (if any).
-        const email = adminEmails()[0] ?? "admin@authority.local";
-        const user = await db.user.upsert({
-          where: { email },
-          create: { email, name: "Admin", role: "ADMIN", onboardedAt: null },
-          update: { role: "ADMIN" },
-        });
-        if (user.status === "SUSPENDED") return null;
-        await audit(db, { actorId: user.id, action: "admin.password_login", targetType: "user", targetId: user.id, details: { ip } });
-        return { id: user.id, email: user.email, name: user.name };
+        return adminAccount(ip);
       },
     }),
   ],
   callbacks: {
-    async signIn({ account, profile }) {
-      if (account?.provider === "admin-login" || account?.provider === "member-code") return true; // checked in authorize()
-      if (account?.provider !== "google") return false;
-      const google = profile as GoogleProfile | undefined;
-      if (!google?.email || !google.email_verified) return "/signin?error=unverified";
-
-      const email = google.email.toLowerCase();
-      const role = adminEmails().includes(email) ? "ADMIN" : "MEMBER";
-      const existing = await db.user.findUnique({ where: { email } });
-
-      if (!existing) {
-        // First sign-in: create the account. `email` is unique, so a parallel
-        // first sign-in cannot create a second account.
-        try {
-          const user = await db.user.create({
-            data: { email, googleId: account.providerAccountId, name: google.name, image: google.picture, role },
-          });
-          if (role === "ADMIN") {
-            await audit(db, { actorId: null, action: "role.grant_admin", targetType: "user", targetId: user.id, details: { source: "ADMIN_EMAILS" } });
-          }
-        } catch (err) {
-          if ((err as { code?: string }).code !== "P2002") throw err;
-        }
-        return true;
-      }
-
-      if (existing.googleId && existing.googleId !== account.providerAccountId) return "/signin?error=default";
-      if (existing.status === "SUSPENDED") return "/signin?error=suspended";
-
-      await db.user.update({
-        where: { id: existing.id },
-        data: { googleId: account.providerAccountId, image: google.picture, role },
-      });
-      if (existing.role !== role) {
-        await audit(db, {
-          actorId: null,
-          action: role === "ADMIN" ? "role.grant_admin" : "role.revoke_admin",
-          targetType: "user",
-          targetId: existing.id,
-          details: { source: "ADMIN_EMAILS" },
-        });
-      }
-      return true;
+    // Only the two username sign-ins exist; each checks everything in its authorize().
+    async signIn({ account }) {
+      return account?.provider === "member-code" || account?.provider === "admin-login";
     },
 
-    async jwt({ token, account }) {
+    async jwt({ token, account, user }) {
       if (account && token.email) {
-        const user = await db.user.findUnique({ where: { email: token.email.toLowerCase() }, select: { id: true } });
-        token.uid = user?.id;
-        token.method = account.provider;
+        const row = await db.user.findUnique({ where: { email: token.email.toLowerCase() }, select: { id: true } });
+        token.uid = row?.id;
+        // The admin username on the sign-in screen counts as an admin-login session (see adminAccount).
+        token.method = (user as { via?: string } | undefined)?.via ?? account.provider;
         token.loginAt = Date.now();
       }
       return token;

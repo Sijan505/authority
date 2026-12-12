@@ -31,15 +31,7 @@ export const copy = {
   },
 
   signIn: {
-    google: "Sign in with Google",
-    heading: "Sign in to Authority",
-    body: "Use your Google account. New members are asked a few short questions after signing in.",
-    errors: {
-      suspended: "This account is suspended. Please contact us if you think this is a mistake.",
-      rate: "Too many sign-in attempts. Please wait a few minutes and try again.",
-      unverified: "Your Google email is not verified. Please verify it with Google and try again.",
-      default: "Sign-in failed. Please try again.",
-    } as Record<string, string>,
+    button: "Sign in",
   },
 
   home: {
@@ -173,7 +165,7 @@ export const copy = {
         },
         {
           q: "What happens to my data?",
-          a: "You sign in with Google and tell us your field. See the",
+          a: "You sign in with the username and code we give you, and tell us your field. See the",
           flag: "To confirm: full privacy policy and member-directory visibility controls.",
           privacyLink: true,
         },
@@ -389,7 +381,7 @@ export const copy = {
     intro: {
       eyebrow: "The Authority app",
       heading: "Authority, on your home screen.",
-      body: "Places, articles, members and your membership card, one tap away. It installs straight from this website: no app store, nothing to pay. Open it, sign in with Google and become a member.",
+      body: "Places, articles, members and your membership card, one tap away. It installs straight from this website: no app store, nothing to pay. Open it and sign in with the username and code from the Authority team.",
       start: "Install the app",
       time: "About 20 seconds",
     },
@@ -398,7 +390,7 @@ export const copy = {
       steps: [
         { title: "Tap Share", body: "The square with an arrow: at the bottom of Safari, or top right in Chrome." },
         { title: "Choose “Add to Home Screen”", body: "Scroll down the list if you don't see it straight away." },
-        { title: "Tap “Add”", body: "Authority appears on your home screen. Open it and sign in with Google." },
+        { title: "Tap “Add”", body: "Authority appears on your home screen. Open it and sign in with your username and code." },
       ],
       hint: "Share is down here",
     },
@@ -413,7 +405,7 @@ export const copy = {
       steps: [
         { title: "Tap the menu ⋮", body: "Top right in Chrome." },
         { title: "Choose “Install app”", body: "Or “Add to Home screen”, depending on your phone." },
-        { title: "Confirm", body: "Then open Authority from your home screen and sign in with Google." },
+        { title: "Confirm", body: "Then open Authority from your home screen and sign in with your username and code." },
       ],
     },
     prompt: {
@@ -431,7 +423,7 @@ export const copy = {
     done: {
       eyebrow: "Installed",
       heading: "Welcome to the app.",
-      body: "Open Authority from your home screen or app list, then sign in with Google.",
+      body: "Open Authority from your home screen or app list, then sign in with your username and code.",
       close: "Done",
     },
   },
@@ -652,14 +644,14 @@ export const copy = {
       kicker: "By the tastemaker, for the tastemaker",
       heading: "Welcome to Authority",
       body: "A members club for Nepal's tastemakers in fashion, hospitality, food and the arts.",
-      signIn: "Sign in with Google",
+      signIn: "Sign in",
       register: "Register your interest",
     },
     // Shown in the installed app to anyone an admin hasn't verified as a member yet.
     gate: {
       kicker: "Members only",
       signedOutHeading: "Welcome to Authority",
-      signedOutBody: "The Authority app is for verified members. Sign in with the Google account you used for your membership.",
+      signedOutBody: "The Authority app is for verified members. Sign in with the username and code from the Authority team.",
       onboardingHeading: "Finish setting up",
       onboardingBody: "Choose your field and complete your profile on the website, then come back here.",
       onboardingCta: "Finish setup",
