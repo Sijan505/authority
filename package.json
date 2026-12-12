@@ -14,7 +14,7 @@
     "test": "vitest run",
     "admin:password": "node scripts/set-admin-password.mjs",
     "ship": "git push && vercel deploy --prod --yes",
-    "vercel-build": "prisma migrate deploy && tsx prisma/seed-fields.ts && tsx scripts/once-remove-members.ts && next build"
+    "vercel-build": "prisma migrate deploy && tsx prisma/seed-fields.ts && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
