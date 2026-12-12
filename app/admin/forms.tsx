@@ -13,17 +13,24 @@ export function ReviewPaymentForm({ paymentId }: { paymentId: string }) {
   const [state, action] = useActionState(reviewPayment, initial);
   if (state.ok) return <p className="text-brown">{state.message}</p>;
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} className="space-y-3">
       <input type="hidden" name="paymentId" value={paymentId} />
       <label htmlFor={`note-${paymentId}`} className="sr-only">
         Note
       </label>
-      <input id={`note-${paymentId}`} name="note" maxLength={500} placeholder="Note (optional)" className="input mt-0 text-base" />
-      <div className="flex gap-2">
-        <SubmitButton name="decision" value="verify" className="btn btn-sm">
+      <textarea
+        id={`note-${paymentId}`}
+        name="note"
+        maxLength={500}
+        rows={2}
+        placeholder="Note for the member (optional)"
+        className="input mt-0 w-full resize-none text-sm"
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <SubmitButton name="decision" value="verify" className="btn btn-sm w-full">
           Verify
         </SubmitButton>
-        <SubmitButton name="decision" value="reject" className="btn-ghost">
+        <SubmitButton name="decision" value="reject" className="btn-ghost w-full">
           Reject
         </SubmitButton>
       </div>

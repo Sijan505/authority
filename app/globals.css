@@ -1929,6 +1929,176 @@ html:has(.admin-shell) .wordmark-gradient {
   text-decoration-color: var(--color-tika);
 }
 
+/* Admin payments (app/admin/payments/page.tsx): summary tiles, review cards, status badges. */
+.admin-shell .pay-eyebrow {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.admin-shell .pay-stat {
+  position: relative;
+  overflow: hidden;
+}
+.admin-shell .pay-stat-alert {
+  border-color: rgb(200 150 42 / 0.55);
+  background: linear-gradient(180deg, #fff9e8 0%, var(--color-paper) 70%);
+}
+.admin-shell .pay-stat-alert::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ddb767, #b98a3b);
+}
+.admin-shell .pay-count {
+  min-width: 1.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .pay-card {
+  display: grid;
+  padding: 0;
+  overflow: hidden;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.admin-shell .pay-card:hover {
+  border-color: rgb(200 150 42 / 0.5);
+  box-shadow: 0 6px 20px -8px rgb(59 26 18 / 0.18);
+}
+@media (min-width: 768px) {
+  .admin-shell .pay-card {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+.admin-shell .pay-card-body {
+  padding: 1.25rem 1.5rem;
+}
+.admin-shell .pay-card-action {
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid var(--color-line);
+  background: rgb(245 236 208 / 0.35);
+}
+@media (min-width: 768px) {
+  .admin-shell .pay-card-action {
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+}
+.admin-shell .pay-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 55%, #b98a3b 100%);
+  color: #3b1a12;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+.admin-shell .pay-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+}
+.admin-shell .pay-tag-gold {
+  border-color: rgb(200 150 42 / 0.4);
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-weight: 500;
+}
+.admin-shell .pay-details {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-line);
+}
+.admin-shell .pay-details dt {
+  color: var(--color-mute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-shell .pay-details dd {
+  margin-top: 0.15rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+.admin-shell .pay-ref {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-ivory);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+.admin-shell .pay-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-shell .pay-status::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+.admin-shell .pay-status-ok {
+  background: #e7f2e3;
+  color: #2f6a2a;
+}
+.admin-shell .pay-status-no {
+  background: #f8e6e3;
+  color: var(--color-error);
+}
+.admin-shell .pay-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 2.5rem 1rem;
+  border: 1px dashed rgb(200 150 42 / 0.45);
+  border-radius: 12px;
+  background: var(--color-paper);
+  text-align: center;
+}
+.admin-shell .pay-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-gold-pale);
+  color: var(--color-tika);
+  font-weight: 600;
+}
+
 /* ---------- Members' picks in Gaas, Baas and Kapas (components/MemberPlaces.tsx) ---------- */
 /* The dashed "add photos" tile, on the cream paper. */
 .mp-drop {
