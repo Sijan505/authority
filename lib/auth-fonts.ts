@@ -1,6 +1,6 @@
 import { Cinzel, Cormorant_Garamond } from "next/font/google";
 
-// Fonts used only by the sign-in screen (components/AuthPanel.tsx): Cinzel's carved Roman
+// The website's and the sign-in screen's fonts (app/layout.tsx, components/AuthPanel.tsx): Cinzel's carved Roman
 // capitals for the wordmark, labels and button; Cormorant Garamond for reading and typing.
 
 export const cinzel = Cinzel({

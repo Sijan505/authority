@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader, Tiro_Devanagari_Hindi } from "next/font/google";
+import { cinzel, cormorant } from "@/lib/auth-fonts";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { Analytics } from "@/components/Analytics";
 import { AppTabBar } from "@/components/AppTabBar";
@@ -41,11 +42,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: copy.meta.title, description: copy.meta.description },
 };
 
-export const viewport: Viewport = { themeColor: "#fcfbf0" };
+export const viewport: Viewport = { themeColor: "#2b0911" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${newsreader.variable} ${hanken.variable} ${tiro.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${newsreader.variable} ${hanken.variable} ${tiro.variable} ${cinzel.variable} ${cormorant.variable} antialiased`}>
       <body className="flex min-h-svh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ivory focus:p-2 focus:text-ink">
           Skip to content

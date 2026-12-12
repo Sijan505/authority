@@ -6,20 +6,22 @@
  * Older token names (ivory, brown, gold, tika…) are kept so every page follows the theme.
  */
 @theme {
-  --color-ivory: #fcfbf0; /* cream paper background */
-  --color-paper: #fffef8; /* raised surfaces: inputs, cards */
-  --color-brown: #3b1a12; /* headings, deep brown */
-  --color-ink: #3b1a12; /* body text */
-  --color-mute: #6e5a4a; /* secondary text, 6.3:1 on paper */
-  --color-line: #e6dcc0; /* hairlines */
-  --color-tika: #8a5a14; /* dark gold accent, 5.7:1 on paper */
-  --color-gold-dark: #8a5a14; /* small accent text */
-  --color-gold: #c8962a; /* bright gold, decorative only */
-  --color-gold-pale: #efdfb2; /* placeholder columns */
-  --color-error: #9b1c1c;
-  --font-display: var(--font-newsreader), "Newsreader", Georgia, serif;
-  --font-serif: var(--font-newsreader), "Newsreader", Georgia, serif;
-  --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  /* The website: velvet maroon and antique gold, like the sign-in screen. The app, the member
+     dashboard and the admin console put back the cream palette (the "Warm editorial theme" block). */
+  --color-ivory: #2b0911; /* velvet background */
+  --color-paper: #3a0e18; /* raised surfaces: inputs, cards */
+  --color-brown: #f3dfb8; /* headings, warm ivory */
+  --color-ink: #f7ecd9; /* body text */
+  --color-mute: #d4c0ad; /* secondary text */
+  --color-line: #6b4530; /* hairlines, muted gold */
+  --color-tika: #d6b06a; /* antique gold accent */
+  --color-gold-dark: #e0bd74;
+  --color-gold: #d6b06a;
+  --color-gold-pale: #4a1621; /* placeholder columns, hovers */
+  --color-error: #f6a194;
+  --font-display: var(--font-cinzel), "Cinzel", Georgia, serif;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-deva: var(--font-tiro), "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
 }
 
@@ -27,8 +29,8 @@
 :root {
   /* 1% of the member card width (cqw). Older Safari has no cqw: instrumentation-client.ts sets it in px on each card. */
   --cqw: 1cqw;
-  --accent: #8a5a14;
-  --tint: #efdfb2;
+  --accent: #d6b06a;
+  --tint: #4a1621;
 }
 
 html {
@@ -997,7 +999,12 @@ body:has(.app-tabbar) .inq-prompt {
  * follow without per-page changes; the website's own pages keep the cream-and-gold palette.
  */
 html:has(.editorial),
-html:has(.app-shell) {
+html:has(.app-shell),
+html:has(.admin-shell) {
+  --font-display: var(--font-newsreader), "Newsreader", Georgia, serif;
+  --font-serif: var(--font-newsreader), "Newsreader", Georgia, serif;
+  --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  --color-error: #9b1c1c;
   --color-ivory: #fcfbf0; /* cream paper, from the Issue 01 cover */
   --color-paper: #fffef8; /* cards */
   --color-ink: #3b1a12; /* deep brown */
@@ -2198,6 +2205,195 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     animation: none;
   }
 }
+
+/*
+ * ---------- The website: velvet and antique gold ----------
+ * The public site matches the sign-in screen: deep maroon with a faint gold lattice, Cinzel's
+ * carved capitals for the wordmark, navigation, labels and buttons, Cormorant Garamond for
+ * reading, gold-framed cards and fields, gold-foil primary buttons. The palette itself is the
+ * @theme tokens at the top; the app, the member dashboard and the admin console put back their
+ * own cream theme and fonts (the "Warm editorial theme" block).
+ */
+:root:not(:has(.app-shell, .editorial, .admin-shell)) {
+  color-scheme: dark;
+  --site-gold: #d6b06a;
+  --site-gold-soft: rgb(214 176 106 / 0.45);
+  --site-foil: linear-gradient(180deg, #f6e1ab 0%, #ddb767 45%, #b98a3b 100%);
+  background: var(--color-ivory);
+  & body {
+    font-size: 1.1875rem;
+    background: transparent;
+  }
+  /* A warm glow at the top of the screen, fixed while the page scrolls. */
+  & body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(90% 50% at 50% 0%, rgb(214 176 106 / 0.12), transparent 60%),
+      radial-gradient(ellipse at 50% 15%, #5e1322 0%, #3a0a15 55%, #22060c 100%);
+  }
+  /* The faint gold lattice, like the sign-in screen's. */
+  & body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    background:
+      repeating-linear-gradient(45deg, var(--site-gold) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(-45deg, var(--site-gold) 0 1px, transparent 1px 22px);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 80%);
+    mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 80%);
+  }
+  & ::selection {
+    background: rgb(214 176 106 / 0.35);
+  }
+  & :is(h1, h2, h3) {
+    font-weight: 500;
+    line-height: 1.12;
+  }
+  & .wordmark-gradient {
+    font-family: var(--font-cinzel), Georgia, serif;
+    background: linear-gradient(180deg, #faeac0 0%, #e0bd74 40%, #b8893a 75%, #8e6526 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  & .site-header {
+    background: rgb(34 6 12 / 0.82);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-color: var(--site-gold-soft);
+  }
+  & :is(.nav-link, .mobile-menu nav .nav-link) {
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    &:hover {
+      color: var(--site-gold);
+    }
+  }
+  & .label {
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--site-gold);
+  }
+  & .input {
+    background: rgb(20 4 8 / 0.4);
+    border-color: var(--site-gold-soft);
+    box-shadow: inset 0 1px 10px rgb(0 0 0 / 0.25);
+    font-size: 1.1875rem;
+    &:focus {
+      outline: none;
+      border-color: var(--site-gold);
+      box-shadow:
+        inset 0 1px 10px rgb(0 0 0 / 0.25),
+        0 0 0 3px rgb(214 176 106 / 0.15);
+    }
+  }
+  & :is(.card, .ed-card) {
+    background: rgb(58 14 24 / 0.72);
+    border-color: var(--site-gold-soft);
+    box-shadow: inset 0 0 0 4px rgb(34 6 12 / 0.5), inset 0 0 0 5px rgb(214 176 106 / 0.12);
+  }
+  /* Buttons: Cinzel capitals. Primary is gold foil; outline is a gold frame. */
+  & :is(.btn, .btn-ghost, .chip-face) {
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+  & .btn {
+    padding: 0.95rem 1.8rem;
+    background: var(--site-foil);
+    border-color: #f3dca3;
+    color: #3a0a13;
+    box-shadow: 0 12px 28px -14px rgb(214 176 106 / 0.6);
+    transition:
+      filter 0.25s ease,
+      transform 0.25s ease;
+    &:hover {
+      background: var(--site-foil);
+      border-color: #f3dca3;
+      color: #3a0a13;
+      filter: brightness(1.08);
+    }
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+  & :is(.btn-alt, .btn-light) {
+    background: transparent;
+    color: var(--site-gold);
+    border-color: var(--site-gold-soft);
+    box-shadow: none;
+    &:hover {
+      background: rgb(214 176 106 / 0.1);
+      border-color: var(--site-gold);
+      color: #f6e1ab;
+      filter: none;
+    }
+  }
+  & .btn-ghost {
+    border-color: var(--site-gold-soft);
+    &:hover {
+      border-color: var(--site-gold);
+      color: var(--site-gold);
+    }
+  }
+  & .chip-face {
+    border-color: var(--site-gold-soft);
+  }
+  & .peer:checked ~ .chip-face {
+    background: var(--site-foil);
+    border-color: #f3dca3;
+    color: #3a0a13;
+  }
+  & .link {
+    text-decoration-color: var(--site-gold-soft);
+    &:hover {
+      color: var(--site-gold);
+      text-decoration-color: var(--site-gold);
+    }
+  }
+  & .gold-rule {
+    background: linear-gradient(90deg, transparent, var(--site-gold-soft), transparent);
+  }
+  & .inq-bar {
+    background: var(--site-foil);
+  }
+  /* "Inverse" pieces (dark bands, the inquiry prompt) become deeper velvet framed in gold,
+     not cream: bg-ink / text-ivory would otherwise flip to light paper with maroon type. */
+  & .bg-ink {
+    background-color: rgb(24 4 8 / 0.78);
+    border-block: 1px solid var(--site-gold-soft);
+  }
+  & .text-ivory {
+    color: var(--color-ink);
+  }
+  & .inq-prompt.bg-ink {
+    border: 1px solid var(--site-gold-soft);
+    background-color: #22060c;
+  }
+  /* The hero AUTHORITY: each letter in gold foil (the inline colours are the cream site's). */
+  & .hero-letter {
+    font-family: var(--font-cinzel), Georgia, serif;
+    color: transparent !important;
+    background: linear-gradient(180deg, #faeac0 0%, #e0bd74 40%, #b8893a 75%, #8e6526 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}
+
 
 /*
  * ---------- Sign-in (components/AuthPanel.tsx: the app and /signin) ----------
