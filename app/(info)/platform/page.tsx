@@ -83,9 +83,6 @@ export default function PlatformPage() {
         <RuleGrid items={p.perks.items} panel />
         <p className="mt-14 max-w-[70ch] text-sm opacity-75">{p.perks.note}</p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Link href="/membership" className="btn btn-light">
-            {copy.home.hero.primary}
-          </Link>
           <Link href="/contact" className="btn btn-light">
             {copy.home.join.contact}
           </Link>

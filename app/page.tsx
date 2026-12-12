@@ -51,9 +51,6 @@ export default async function Home() {
                 <p className="max-w-[56ch]">{home.hero.body}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <InquiryButton className="btn" />
-                  <Link href="/membership" className="btn btn-alt">
-                    {home.hero.primary}
-                  </Link>
                 </div>
               </Reveal>
             </div>
