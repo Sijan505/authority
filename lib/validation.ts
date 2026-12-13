@@ -62,9 +62,10 @@ export const paymentSchema = z
     path: ["reference"],
   });
 
+// The text may be left empty when a photo is attached (checked in addComment).
 export const commentSchema = z.object({
   articleId: id,
-  body: text(2000).min(1, "Write something first."),
+  body: text(2000),
 });
 
 export const postSchema = z.object({

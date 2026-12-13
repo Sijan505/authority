@@ -7,6 +7,7 @@ import { FieldTheme } from "@/components/FieldTheme";
 import { copy } from "@/content/copy";
 import { canUsePro, getViewer, hiddenUserIds, type Viewer } from "@/lib/access";
 import { articlePhotoUrl } from "@/lib/article-photos";
+import { commentPhotoUrl } from "@/lib/comment-photos";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site-url";
 import { articleSummarySelect, publishedWhere } from "@/lib/queries";
@@ -169,7 +170,7 @@ async function Comments({ articleId, viewer }: { articleId: string; viewer: View
     where: { articleId, userId: { notIn: hidden } },
     orderBy: { createdAt: "asc" },
     take: 200,
-    include: { user: { select: { id: true, name: true } } },
+    include: { user: { select: { id: true, name: true } }, photo: { select: { id: true, width: true, height: true } } },
   });
 
   return (
@@ -183,7 +184,21 @@ async function Comments({ articleId, viewer }: { articleId: string; viewer: View
               <p className="text-sm font-semibold text-brown">
                 {c.user.name} <span className="font-normal text-ink/80">· {formatDate(c.createdAt)}</span>
               </p>
-              <p className="mt-1 whitespace-pre-line">{c.removedAt ? copy.comments.removed : c.body}</p>
+              {(c.removedAt || c.body) && <p className="mt-1 whitespace-pre-line">{c.removedAt ? copy.comments.removed : c.body}</p>}
+              {!c.removedAt && c.photo && (
+                // Tap for the full-size photo. Served from our own API, so next/image doesn't apply.
+                <a href={commentPhotoUrl(c.photo.id)} target="_blank" rel="noopener" className="mt-2 block w-fit">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={commentPhotoUrl(c.photo.id, true)}
+                    alt={copy.comments.photoAlt(c.user.name ?? "")}
+                    width={c.photo.width}
+                    height={c.photo.height}
+                    loading="lazy"
+                    className="h-auto max-h-80 w-auto max-w-full rounded-xl border border-line object-contain"
+                  />
+                </a>
+              )}
               {!c.removedAt && c.user.id !== viewer.user.id && (
                 <div className="mt-1 flex gap-4">
                   <ReportButton targetType="comment" targetId={c.id} />

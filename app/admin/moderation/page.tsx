@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
 import { requireAdmin } from "@/lib/access";
+import { commentPhotoUrl } from "@/lib/comment-photos";
 import { db } from "@/lib/db";
 import { ModerationForm } from "../forms";
 
@@ -35,7 +36,7 @@ export default async function AdminModeration() {
       orderBy: { createdAt: "asc" },
       include: {
         reporter: { select: { name: true, email: true } },
-        comment: { include: { user: { select: { name: true, email: true } }, article: { select: { title: true, slug: true } } } },
+        comment: { include: { user: { select: { name: true, email: true } }, article: { select: { title: true, slug: true } }, photo: { select: { id: true } } } },
         post: { include: { user: { select: { name: true, email: true } }, field: { select: { name: true } } } },
       },
     }),
@@ -146,6 +147,13 @@ export default async function AdminModeration() {
                         <blockquote className="mt-2 whitespace-pre-line text-sm text-ink">
                           {target.removedAt ? <em className="text-mute">Already removed</em> : target.body}
                         </blockquote>
+                        {"photo" in target && target.photo && (
+                          // The reported comment's photo, so moderators see everything that was posted.
+                          <a href={commentPhotoUrl(target.photo.id)} target="_blank" rel="noopener" className="mt-3 block w-fit">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={commentPhotoUrl(target.photo.id, true)} alt="Photo attached to the reported comment" className="max-h-48 rounded-lg border border-line" />
+                          </a>
+                        )}
                       </figure>
                     )}
                   </div>

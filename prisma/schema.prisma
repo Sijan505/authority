@@ -265,12 +265,28 @@ model Comment {
   removedAt DateTime? @map("removed_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
-  article Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article       @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   reports Report[]
+  photo   CommentPhoto?
 
   @@index([articleId, createdAt])
   @@map("comments")
+}
+
+/// A photo attached to a comment (one at most), re-encoded as JPEG without metadata.
+/// Kept apart from comments so listing comments never loads the image bytes.
+model CommentPhoto {
+  id        String @id @default(cuid())
+  commentId String @unique @map("comment_id")
+  data      Bytes
+  dataSmall Bytes  @map("data_small")
+  width     Int
+  height    Int
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@map("comment_photos")
 }
 
 model DiscussionPost {

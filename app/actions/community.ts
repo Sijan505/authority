@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { copy } from "@/content/copy";
 import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds, memberFieldWhere } from "@/lib/access";
 import { runAction } from "@/lib/action";
+import { processArticlePhoto } from "@/lib/article-photos-server";
+import { COMMENT_PHOTO_MAX_BYTES } from "@/lib/comment-photos";
 import { db } from "@/lib/db";
 import { blockSchema, commentSchema, fieldErrors, postSchema, reportSchema, type ActionState } from "@/lib/validation";
 
@@ -28,7 +30,25 @@ export async function addComment(_prev: ActionState, formData: FormData): Promis
     // Pro members may comment only on articles in their own field.
     if (!article || !canUsePro(viewer, article.fieldId)) throw new AccessError(copy.errors.forbidden);
 
-    await db.comment.create({ data: { articleId: article.id, userId: viewer.user.id, body: parsed.data.body } });
+    // An optional photo, already shrunk on the phone; re-encoded here so no EXIF or GPS is kept.
+    const file = formData.get("photo");
+    let photo = null;
+    if (file instanceof File && file.size > 0) {
+      if (file.size > COMMENT_PHOTO_MAX_BYTES) return { errors: { photo: copy.comments.photoTooBig } };
+      const processed = await processArticlePhoto(new Uint8Array(await file.arrayBuffer()), "The photo");
+      if (typeof processed === "string") return { errors: { photo: copy.comments.photoType } };
+      photo = processed;
+    }
+    if (!parsed.data.body && !photo) return { errors: { body: copy.comments.empty_body } };
+
+    await db.comment.create({
+      data: {
+        articleId: article.id,
+        userId: viewer.user.id,
+        body: parsed.data.body,
+        ...(photo ? { photo: { create: photo } } : {}),
+      },
+    });
     revalidatePath(`/articles/${article.slug}`);
     return { ok: true };
   });

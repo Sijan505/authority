@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { addComment, addPost, reportContent, toggleBlock } from "@/app/actions/community";
 import { FieldError, FormMessage, SubmitButton } from "@/components/forms";
 import { copy } from "@/content/copy";
+import { COMMENT_PHOTO_EDGE, COMMENT_PHOTO_MAX_BYTES } from "@/lib/comment-photos";
 import type { ActionState } from "@/lib/validation";
 
 const initial: ActionState = {};
@@ -17,27 +18,162 @@ function useResetOnSuccess(state: ActionState) {
   return ref;
 }
 
+/**
+ * Scales a picked or camera photo down to COMMENT_PHOTO_EDGE px on its long side, the right way up,
+ * as a JPEG under COMMENT_PHOTO_MAX_BYTES, so even a 48-megapixel photo uploads quickly. An <img>
+ * decodes it first (phones handle big photos and iPhone HEIC that way); createImageBitmap is the fallback.
+ */
+async function shrinkCommentPhoto(file: File): Promise<Blob | null> {
+  const draw = (src: CanvasImageSource, w: number, h: number) => {
+    if (!w || !h) throw new Error("empty image");
+    const k = Math.min(1, COMMENT_PHOTO_EDGE / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  };
+  let canvas: HTMLCanvasElement;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    canvas = draw(img, img.naturalWidth, img.naturalHeight);
+  } catch {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      canvas = draw(bitmap, bitmap.width, bitmap.height);
+      bitmap.close();
+    } catch {
+      return null;
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  for (const q of [0.82, 0.72, 0.6]) {
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= COMMENT_PHOTO_MAX_BYTES) return blob;
+  }
+  return null;
+}
+
+/** Hidden file input behind a pill button; `camera` opens the phone's camera directly. */
+function PhotoButton({ label, camera, disabled, onPick }: { label: string; camera?: boolean; disabled: boolean; onPick: (f: File) => void }) {
+  return (
+    <label
+      className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 text-sm hover:bg-gold-pale has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika ${disabled ? "pointer-events-none opacity-50" : ""}`}
+    >
+      <input
+        type="file"
+        accept="image/*"
+        capture={camera ? "environment" : undefined}
+        className="sr-only"
+        disabled={disabled}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) onPick(f);
+        }}
+      />
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {camera ? (
+          <path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />
+        ) : (
+          <path d="M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01" />
+        )}
+      </svg>
+      {label}
+    </label>
+  );
+}
+
 export function CommentForm({ articleId }: { articleId: string }) {
   const [state, action] = useActionState(addComment, initial);
   const ref = useResetOnSuccess(state);
+  const t = copy.comments;
+  const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+
+  const clearShot = () =>
+    setShot((old) => {
+      if (old) URL.revokeObjectURL(old.url);
+      return null;
+    });
+  // Once a comment posts, drop its photo too (React's "adjust state on a new result" pattern).
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state.ok && shot) {
+      URL.revokeObjectURL(shot.url);
+      setShot(null);
+    }
+  }
+
+  const pick = async (file: File) => {
+    setBusy(true);
+    setPhotoError("");
+    const blob = await shrinkCommentPhoto(file);
+    setBusy(false);
+    if (!blob) return setPhotoError(t.photoFailed);
+    clearShot();
+    setShot({ blob, url: URL.createObjectURL(blob) });
+  };
+
+  // The small copy made on the phone is what gets uploaded, never the original file.
+  const submit = (fd: FormData) => {
+    if (shot) fd.set("photo", shot.blob, "photo.jpg");
+    return action(fd);
+  };
+
   return (
-    <form ref={ref} action={action} className="mt-6">
+    <form ref={ref} action={submit} className="mt-6">
       <input type="hidden" name="articleId" value={articleId} />
       <label htmlFor="comment-body" className="label">
-        {copy.comments.label}
+        {t.label}
       </label>
       <textarea
         id="comment-body"
         name="body"
         rows={3}
         maxLength={2000}
-        required
         className="input"
         aria-invalid={!!state.errors?.body || undefined}
         aria-describedby={state.errors?.body ? "e-comment" : undefined}
       />
       <FieldError id="e-comment" message={state.errors?.body} />
-      <SubmitButton className="btn btn-accent btn-sm mt-3">{copy.comments.submit}</SubmitButton>
+
+      {shot && (
+        <div className="relative mt-3 w-fit">
+          {/* A local preview (blob: URL), so next/image doesn't apply. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={shot.url} alt="" className="max-h-60 rounded-xl border border-line object-contain" />
+          <button
+            type="button"
+            onClick={clearShot}
+            aria-label={t.removePhoto}
+            className="absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-ivory hover:bg-ink"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <PhotoButton label={t.addPhoto} disabled={busy} onPick={pick} />
+        <PhotoButton label={t.takePhoto} camera disabled={busy} onPick={pick} />
+        <span className="text-[0.8125rem] text-mute" aria-live="polite">
+          {busy ? t.preparing : !shot ? t.photoHint : ""}
+        </span>
+      </div>
+      <FieldError id="e-comment-photo" message={photoError || state.errors?.photo} />
+
+      <SubmitButton className="btn btn-accent btn-sm mt-3">{t.submit}</SubmitButton>
       <FormMessage state={state.ok ? {} : state} />
     </form>
   );

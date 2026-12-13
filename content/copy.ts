@@ -964,6 +964,18 @@ export const copy = {
     empty: "No comments yet.",
     proOnly: "Members in this field can read and post comments.",
     removed: "[removed by a moderator]",
+    // Photos with comments: from the library or the camera, e.g. where and how you're reading.
+    addPhoto: "Add photo",
+    takePhoto: "Take photo",
+    removePhoto: "Remove photo",
+    photoHint: "Share a photo, like where you're reading this.",
+    photoAlt: (name: string) => `Photo shared by ${name}`,
+    photoOnly: "Shared a photo",
+    preparing: "Preparing photo…",
+    photoTooBig: "That photo is too large. Please try another.",
+    photoType: "That file isn't a photo we can use. Try a JPG or PNG.",
+    photoFailed: "We couldn't open that photo. Please try another.",
+    empty_body: "Write something or add a photo first.",
   },
 
   membership: {

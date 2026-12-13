@@ -250,7 +250,7 @@ export function FacultyPanel({ comments, locked, upgradeHref = "/dashboard/membe
                 <span className="ed-quote" aria-hidden="true">
                   “
                 </span>
-                <span className="line-clamp-4">{c.body}</span>
+                <span className="line-clamp-4">{c.body || copy.comments.photoOnly}</span>
               </p>
               <div className="mt-3 flex items-center gap-2.5 pl-6 text-[0.8125rem]">
                 <span className="ed-initial" aria-hidden="true">
