@@ -3672,30 +3672,35 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 
 /*
  * ---------- Sign-in (components/AuthPanel.tsx: the app and /signin) ----------
- * Velvet and antique gold: deep maroon with a faint gold lattice, Cinzel's carved capitals for the
- * wordmark, labels and button (fonts in lib/auth-fonts.ts), Cormorant Garamond for reading and
- * typing, gold-framed fields and a gold-foil button. Always this look, whatever the app's theme.
+ * The website's look: cream paper, dark-brown ink and gold, with Cinzel's carved capitals for the
+ * wordmark, labels and button (fonts in lib/auth-fonts.ts) and Cormorant Garamond for reading and
+ * typing. Gold (#b07a14, 3.6:1 on cream) is kept to rules, frames, focus and large type; small text
+ * uses brown or muted brown so it passes AA. Always this look, whatever the app's theme.
  */
 .au-screen {
-  --au-gold: #d6b06a;
-  --au-gold-soft: rgb(214 176 106 / 0.45);
-  --au-ivory: #f7ecd9;
-  --au-mute: rgb(247 236 217 / 0.68);
+  --au-cream: #fcfbf0;
+  --au-paper: #fffef8;
+  --au-ink: #2e1209;
+  --au-gold: #b07a14;
+  --au-gold-soft: rgb(176 122 20 / 0.4);
+  --au-line: #d9d0bc;
+  --au-mute: #6b5a4e;
+  --au-error: #9b2226;
   --au-display: var(--font-cinzel), "Trajan Pro", Georgia, serif;
   --au-text: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   font-family: var(--au-text);
-  color: var(--au-ivory);
+  color: var(--au-ink);
   background:
-    radial-gradient(90% 55% at 50% 0%, rgb(214 176 106 / 0.16), transparent 60%),
-    radial-gradient(ellipse at 50% 30%, #6a1626 0%, #3f0b16 48%, #22060c 100%);
-  color-scheme: dark;
+    radial-gradient(90% 50% at 50% 0%, rgb(176 122 20 / 0.07), transparent 65%),
+    var(--au-cream);
+  color-scheme: light;
 }
-/* A faint gold lattice, like a woven textile, fading towards the edges. */
+/* A very faint gold lattice, like the paper's weave, fading towards the edges. */
 .au-lattice {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.09;
+  opacity: 0.05;
   background:
     repeating-linear-gradient(45deg, var(--au-gold) 0 1px, transparent 1px 22px),
     repeating-linear-gradient(-45deg, var(--au-gold) 0 1px, transparent 1px 22px);
@@ -3726,11 +3731,9 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   height: 3.75rem;
   border-radius: 999px;
   color: var(--au-gold);
+  background: var(--au-paper);
   border: 1px solid var(--au-gold-soft);
-  box-shadow:
-    0 0 0 4px rgb(214 176 106 / 0.08),
-    0 0 30px rgb(214 176 106 / 0.25),
-    inset 0 0 18px rgb(214 176 106 / 0.12);
+  box-shadow: 0 0 0 4px rgb(176 122 20 / 0.08);
 }
 .au-kicker {
   font-family: var(--au-display);
@@ -3740,6 +3743,7 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   text-transform: uppercase;
   color: var(--au-mute);
 }
+/* The website's wordmark gradient: deep brown to gold. */
 .au-wordmark {
   font-family: var(--au-display);
   font-weight: 500;
@@ -3747,11 +3751,10 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   line-height: 1.1;
   letter-spacing: 0.16em;
   padding-left: 0.16em;
-  background: linear-gradient(180deg, #faeac0 0%, #e0bd74 40%, #b8893a 75%, #8e6526 100%);
+  background: linear-gradient(90deg, #2e1209 0%, #6b3a10 40%, #b07a14 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 2px 14px rgb(214 176 106 / 0.3));
 }
 .au-tagline {
   font-style: italic;
@@ -3763,7 +3766,7 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   font-weight: 500;
   font-size: 2rem;
   line-height: 1.15;
-  color: var(--au-ivory);
+  color: var(--au-ink);
 }
 .au-intro {
   font-size: 1.125rem;
@@ -3775,25 +3778,22 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   margin-bottom: 0.4rem;
   font-family: var(--au-display);
   font-size: 0.6875rem;
+  font-weight: 600;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--au-gold);
+  color: var(--au-ink);
 }
 .au-box {
   position: relative;
-  border: 1px solid var(--au-gold-soft);
-  background: rgb(20 4 8 / 0.35);
-  box-shadow: inset 0 1px 12px rgb(0 0 0 / 0.25);
+  border: 1px solid var(--au-line);
+  background: var(--au-paper);
   transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .au-box:focus-within {
   border-color: var(--au-gold);
-  box-shadow:
-    inset 0 1px 12px rgb(0 0 0 / 0.25),
-    0 0 0 3px rgb(214 176 106 / 0.14),
-    0 0 22px rgb(214 176 106 / 0.18);
+  box-shadow: 0 0 0 3px rgb(176 122 20 / 0.18);
 }
 .au-input {
   width: 100%;
@@ -3801,17 +3801,17 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   padding: 0.6rem 4.25rem 0.6rem 1rem;
   font-family: var(--au-text);
   font-size: 1.375rem;
-  color: var(--au-ivory);
+  color: var(--au-ink);
   caret-color: var(--au-gold);
   background: transparent;
   border: 0;
   border-radius: 0;
   outline: none;
 }
-/* Keep autofilled fields maroon (Safari and Chrome paint them light otherwise). */
+/* Keep autofilled fields on paper (Chrome and Safari tint them blue or yellow otherwise). */
 .au-input:-webkit-autofill {
-  -webkit-text-fill-color: var(--au-ivory);
-  -webkit-box-shadow: 0 0 0 1000px #2c0810 inset;
+  -webkit-text-fill-color: var(--au-ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--au-paper) inset;
   transition: background-color 9999s;
 }
 .au-code {
@@ -3829,17 +3829,16 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   padding-inline: 0.25rem;
   font-family: var(--au-display);
   font-size: 0.625rem;
+  font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--au-mute);
   cursor: pointer;
 }
 .au-show:hover {
-  color: var(--au-gold);
+  color: var(--au-ink);
 }
 .au-primary {
-  position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3852,59 +3851,34 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   letter-spacing: 0.36em;
   padding-left: 0.36em;
   text-transform: uppercase;
-  color: #3a0a13;
-  background: linear-gradient(180deg, #f6e1ab 0%, #ddb767 45%, #b98a3b 100%);
-  border: 1px solid #f3dca3;
-  box-shadow:
-    0 0 0 3px rgb(58 10 19 / 0.9),
-    0 0 0 4px var(--au-gold-soft),
-    0 14px 30px -12px rgb(214 176 106 / 0.55);
+  color: var(--au-cream);
+  background: var(--au-ink);
+  border: 1px solid var(--au-ink);
   cursor: pointer;
   transition:
-    filter 0.25s ease,
-    transform 0.25s ease,
-    opacity 0.25s ease;
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease,
+    opacity 150ms ease;
 }
-/* A slow sheen across the gold. */
-.au-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 -60%;
-  width: 40%;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.6), transparent);
-  transform: skewX(-20deg);
-  animation: au-sheen 5s ease-in-out 1.2s infinite;
+.au-primary:hover:not(:disabled) {
+  background: var(--au-gold);
+  border-color: var(--au-gold);
 }
-@keyframes au-sheen {
-  0% {
-    left: -60%;
-  }
-  35%,
-  100% {
-    left: 130%;
-  }
-}
-.au-primary:hover {
-  filter: brightness(1.07);
-}
-.au-primary:active {
+.au-primary:active:not(:disabled) {
   transform: translateY(1px);
 }
 .au-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
-}
-.au-primary:disabled::after {
-  animation: none;
-  opacity: 0;
 }
 .au-error {
   padding: 0.7rem 0.9rem;
   font-size: 1.0625rem;
   line-height: 1.4;
-  color: #fde7e0;
-  background: rgb(0 0 0 / 0.28);
-  border: 1px solid rgb(232 120 100 / 0.55);
+  color: var(--au-error);
+  background: rgb(155 34 38 / 0.05);
+  border: 1px solid rgb(155 34 38 / 0.35);
 }
 .au-footnote {
   font-size: 1.0625rem;
@@ -3913,13 +3887,16 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 .au-link {
   display: inline-block;
   min-height: 2.25rem;
-  color: var(--au-gold);
+  color: var(--au-mute);
   font-style: italic;
-  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--au-gold-soft);
   text-underline-offset: 4px;
+  cursor: pointer;
 }
 .au-link:hover {
-  text-decoration: underline;
+  color: var(--au-ink);
+  text-decoration-color: var(--au-gold);
 }
 .au-back {
   font-family: var(--au-display);
@@ -3927,10 +3904,8 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   font-size: 0.6875rem;
   letter-spacing: 0.24em;
   text-transform: uppercase;
+  text-decoration: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .au-primary::after {
-    animation: none;
-    opacity: 0;
-  }
+.au-back:hover {
+  text-decoration: underline;
 }
