@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
 import { LOGO_PATH } from "@/components/Decor";
+import { MessagePhoto } from "@/components/MessagePhoto";
 import { LiveRefresh, MessageMenu, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -36,7 +37,7 @@ export default async function ConciergeThread({ params }: PageProps<"/app/concie
 
   const request = await db.conciergeRequest.findUnique({
     where: { id },
-    include: { messages: { orderBy: { createdAt: "asc" } } },
+    include: { messages: { orderBy: { createdAt: "asc" }, include: { photo: { select: { id: true, width: true, height: true } } } } },
   });
   if (!request || request.userId !== viewer.user.id) notFound();
 
@@ -89,7 +90,8 @@ export default async function ConciergeThread({ params }: PageProps<"/app/concie
                 <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine && <span className="w-7 shrink-0">{endsRun && <TeamAvatar />}</span>}
                   <MessageMenu kind="concierge" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} readOnly={!mine} className="max-w-[75%]">
-                    <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line`}>{m.body}</p>
+                    {m.photo && <MessagePhoto kind="concierge" photo={m.photo} from={mine ? viewer.user.name : copy.social.team} mine={mine} />}
+                    {m.body && <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.photo ? "mt-1" : ""}`}>{m.body}</p>}
                   </MessageMenu>
                 </div>
                 {endsRun && (

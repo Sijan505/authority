@@ -9,7 +9,9 @@ import {
   adminSetRepliesLocked,
   replyToRequest,
 } from "@/app/actions/concierge";
+import { usePhotoAttach } from "@/components/community";
 import { FieldError, FormMessage, SubmitButton } from "@/components/forms";
+import { conciergePhotoUrl } from "@/lib/comment-photos";
 import { conciergeCategories } from "@/config/site";
 import { copy } from "@/content/copy";
 import type { ActionState } from "@/lib/validation";
@@ -19,15 +21,21 @@ const initial: ActionState = {};
 /** Status, and an optional message the member sees in their app. */
 export function ReplyForm({ id, status }: { id: string; status: string }) {
   const [state, action] = useActionState(replyToRequest, initial);
+  const photo = usePhotoAttach(state);
   const labels = copy.app.concierge.status;
   return (
-    <form action={action} className="req-composer mt-4">
+    <form action={photo.attach(action)} className="req-composer mt-4">
       <input type="hidden" name="id" value={id} />
       <label className="block">
         <span className="sr-only">Reply to the member (shown in their app)</span>
         <textarea name="message" rows={3} maxLength={2000} className="req-composer-input" placeholder="Write a reply… the member sees it in their app" />
       </label>
+      {photo.preview && <div className="px-3 pb-2">{photo.preview}</div>}
       <div className="req-composer-bar">
+        <span className="flex items-center gap-1">
+          {photo.buttons(true)}
+          {photo.busy && <span className="text-xs text-mute">{copy.comments.preparing}</span>}
+        </span>
         <label className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-mute">Status</span>
           <select name="status" defaultValue={status} className="input mt-0 py-1 text-sm">
@@ -42,6 +50,7 @@ export function ReplyForm({ id, status }: { id: string; status: string }) {
           Send
         </SubmitButton>
       </div>
+      {photo.error && <p className="px-3 pb-2 text-sm text-error">{photo.error}</p>}
       <FormMessage state={state} />
     </form>
   );
@@ -122,7 +131,11 @@ export function DeleteRequestButton({ id }: { id: string }) {
 }
 
 /** One message in the thread, with Edit and Delete. */
-export function MessageItem({ message }: { message: { id: string; body: string; fromTeam: boolean; when: string; edited: boolean } }) {
+export function MessageItem({
+  message,
+}: {
+  message: { id: string; body: string; fromTeam: boolean; when: string; edited: boolean; photo: { id: string; width: number; height: number } | null };
+}) {
   const [editState, editAction] = useActionState(adminEditMessage, initial);
   const [delState, delAction] = useActionState(adminDeleteMessage, initial);
   return (
@@ -132,7 +145,21 @@ export function MessageItem({ message }: { message: { id: string; body: string; 
           {message.fromTeam ? "Request Desk" : "Member"} · {message.when}
           {message.edited && " · edited"}
         </p>
-        <p className="mt-1 whitespace-pre-line">{message.body}</p>
+        {message.body && <p className="mt-1 whitespace-pre-line">{message.body}</p>}
+        {message.photo && (
+          <a href={conciergePhotoUrl(message.photo.id)} target="_blank" rel="noopener" className="mt-2 block w-fit">
+            {/* Served from our own API, so next/image doesn't apply. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={conciergePhotoUrl(message.photo.id, true)}
+              alt={message.fromTeam ? "Photo sent by the Request Desk" : "Photo sent by the member"}
+              width={message.photo.width}
+              height={message.photo.height}
+              loading="lazy"
+              className="h-auto max-h-64 w-auto max-w-full rounded-xl border border-line"
+            />
+          </a>
+        )}
       </div>
       <div className="req-msg-tools">
         <details>

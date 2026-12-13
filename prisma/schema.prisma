@@ -428,9 +428,24 @@ model ConciergeMessage {
   createdAt DateTime  @default(now()) @map("created_at")
 
   request ConciergeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  photo   ConciergePhoto?
 
   @@index([requestId, createdAt])
   @@map("concierge_messages")
+}
+
+/// A photo sent on the Request Desk, by the member or the team (one per message), re-encoded as JPEG without metadata.
+model ConciergePhoto {
+  id        String @id @default(cuid())
+  messageId String @unique @map("message_id")
+  data      Bytes
+  dataSmall Bytes  @map("data_small")
+  width     Int
+  height    Int
+
+  message ConciergeMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("concierge_photos")
 }
 
 // Members connecting with each other: one row per pair, created by the requester.

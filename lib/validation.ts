@@ -226,9 +226,10 @@ export const conciergeEditSchema = conciergeSchema.extend({ id });
 export const conciergeMessageEditSchema = z.object({ messageId: id, body: text(2000).min(1, "A message can't be empty. Delete it instead.") });
 
 /** A member writing back on their own request. */
+// The text may be empty when a photo is attached (checked in replyAsMember).
 export const conciergeMemberReplySchema = z.object({
   requestId: id,
-  body: text(2000).min(1, "Write a reply first."),
+  body: text(2000),
 });
 
 // ---- Members connecting and messaging ----

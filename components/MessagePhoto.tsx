@@ -1,5 +1,5 @@
 import { copy } from "@/content/copy";
-import { messagePhotoUrl } from "@/lib/comment-photos";
+import { conciergePhotoUrl, messagePhotoUrl } from "@/lib/comment-photos";
 
 /** A photo in a chat bubble's place: small in the thread, tap for full size. Served from our own API, so next/image doesn't apply. */
 export function MessagePhoto({
@@ -8,16 +8,17 @@ export function MessagePhoto({
   from,
   mine,
 }: {
-  kind: "dm" | "group";
+  kind: "dm" | "group" | "concierge";
   photo: { id: string; width: number; height: number };
   from: string | null;
   mine: boolean;
 }) {
+  const url = (small = false) => (kind === "concierge" ? conciergePhotoUrl(photo.id, small) : messagePhotoUrl(kind, photo.id, small));
   return (
-    <a href={messagePhotoUrl(kind, photo.id)} target="_blank" rel="noopener" className={`block w-fit ${mine ? "ml-auto" : ""}`}>
+    <a href={url()} target="_blank" rel="noopener" className={`block w-fit ${mine ? "ml-auto" : ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={messagePhotoUrl(kind, photo.id, true)}
+        src={url(true)}
         alt={copy.social.photoAlt(from ?? "")}
         width={photo.width}
         height={photo.height}

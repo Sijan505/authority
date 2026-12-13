@@ -8,6 +8,7 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
+import { readPhoto } from "@/lib/upload-photo";
 import {
   conciergeEditSchema,
   conciergeMemberReplySchema,
@@ -57,9 +58,13 @@ export async function replyAsMember(_prev: ActionState, formData: FormData): Pro
     const request = await db.conciergeRequest.findUnique({ where: { id: requestId }, select: { userId: true, category: true, status: true, repliesLocked: true } });
     if (!request || request.userId !== viewer.user.id) throw new AccessError(copy.errors.forbidden);
     if (request.repliesLocked) return { message: copy.app.concierge.lockedReplies };
+    // An optional photo, re-encoded so no EXIF or GPS is kept.
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { message: photo.error };
+    if (!body && !photo) return { message: copy.social.writeFirst };
 
     await db.$transaction([
-      db.conciergeMessage.create({ data: { requestId, fromTeam: false, authorId: viewer.user.id, body } }),
+      db.conciergeMessage.create({ data: { requestId, fromTeam: false, authorId: viewer.user.id, body, ...(photo ? { photo: { create: photo } } : {}) } }),
       // A reply on a finished request puts it back in the team's hands.
       db.conciergeRequest.update({
         where: { id: requestId },
@@ -123,22 +128,28 @@ export async function replyToRequest(_prev: ActionState, formData: FormData): Pr
 
     const before = await db.conciergeRequest.findUnique({ where: { id }, select: { userId: true, status: true, category: true } });
     if (!before) return { message: "This request no longer exists." };
-    if (!message && status === before.status) return { ok: true, message: "No changes." };
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { message: photo.error };
+    // A message is text, a photo, or both.
+    const wrote = Boolean(message || photo);
+    if (!wrote && status === before.status) return { ok: true, message: "No changes." };
 
     await db.$transaction([
-      ...(message ? [db.conciergeMessage.create({ data: { requestId: id, fromTeam: true, authorId: admin.user.id, body: message } })] : []),
-      db.conciergeRequest.update({ where: { id }, data: { status, ...(message ? { needsTeam: false, memberUnread: true } : {}) } }),
-      audit(db, { actorId: admin.user.id, action: "concierge.reply", targetType: "concierge_request", targetId: id, details: { status, wroteMessage: Boolean(message) } }),
+      ...(wrote
+        ? [db.conciergeMessage.create({ data: { requestId: id, fromTeam: true, authorId: admin.user.id, body: message ?? "", ...(photo ? { photo: { create: photo } } : {}) } })]
+        : []),
+      db.conciergeRequest.update({ where: { id }, data: { status, ...(wrote ? { needsTeam: false, memberUnread: true } : {}) } }),
+      audit(db, { actorId: admin.user.id, action: "concierge.reply", targetType: "concierge_request", targetId: id, details: { status, wroteMessage: wrote, photo: Boolean(photo) } }),
     ]);
 
     const label = copy.app.concierge.status[status] ?? status;
     await notify(before.userId, {
       type: "concierge.reply",
-      ...(message ? copy.social.notice.concierge(before.category) : copy.social.notice.conciergeStatus(before.category, label)),
+      ...(wrote ? copy.social.notice.concierge(before.category) : copy.social.notice.conciergeStatus(before.category, label)),
       link: `/app/concierge/${id}`,
     });
     refresh(id);
-    return { ok: true, message: message ? "Reply sent." : "Status updated." };
+    return { ok: true, message: wrote ? "Reply sent." : "Status updated." };
   });
 }
 

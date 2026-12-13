@@ -32,7 +32,7 @@ export default async function ConciergePage({ searchParams }: PageProps<"/app/co
         where: { userId: viewer!.user.id },
         orderBy: { updatedAt: "desc" },
         take: 30,
-        include: { messages: { orderBy: { createdAt: "desc" }, take: 1 } },
+        include: { messages: { orderBy: { createdAt: "desc" }, take: 1, include: { photo: { select: { id: true } } } } },
       })
     : [];
 
@@ -92,7 +92,7 @@ export default async function ConciergePage({ searchParams }: PageProps<"/app/co
                           </span>
                           <span className="mt-0.5 flex items-center gap-2">
                             <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${r.memberUnread ? "font-medium text-ink" : "text-mute"}`}>
-                              {last ? `${last.fromTeam ? copy.social.teamShort : copy.social.you}: ${last.body}` : r.details}
+                              {last ? `${last.fromTeam ? copy.social.teamShort : copy.social.you}: ${last.body || (last.photo ? `📷 ${copy.social.photoPreview}` : "")}` : r.details}
                             </span>
                             {r.memberUnread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-tika" aria-label={t.newReply} />}
                           </span>

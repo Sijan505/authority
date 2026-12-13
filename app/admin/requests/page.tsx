@@ -58,7 +58,7 @@ export default async function AdminRequests({ searchParams }: PageProps<"/admin/
     take: 200,
     include: {
       user: { select: { name: true, email: true, contact: true, field: { select: { name: true } } } },
-      messages: { orderBy: { createdAt: "asc" } },
+      messages: { orderBy: { createdAt: "asc" }, include: { photo: { select: { id: true, width: true, height: true } } } },
     },
   });
   const rank = (r: (typeof requests)[number]) => (r.needsTeam && !r.repliesLocked ? 0 : r.status === "NEW" || r.status === "IN_PROGRESS" ? 1 : 2);
@@ -195,7 +195,7 @@ export default async function AdminRequests({ searchParams }: PageProps<"/admin/
                     {r.messages.length > 0 && (
                       <ol className="req-thread mt-4">
                         {r.messages.map((m) => (
-                          <MessageItem key={m.id} message={{ id: m.id, body: m.body, fromTeam: m.fromTeam, when: when(m.createdAt), edited: !!m.editedAt }} />
+                          <MessageItem key={m.id} message={{ id: m.id, body: m.body, fromTeam: m.fromTeam, when: when(m.createdAt), edited: !!m.editedAt, photo: m.photo }} />
                         ))}
                       </ol>
                     )}
