@@ -11,16 +11,44 @@ const OUT = 512; // saved photo: 512×512 JPEG
 const MAX_SOURCE = 2048; // big phone photos are scaled down first to save memory
 const MAX_ZOOM = 4;
 
-/** Decodes the picked file the right way up, scaled to at most MAX_SOURCE px. */
-async function decode(file: File) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, MAX_SOURCE / Math.max(bitmap.width, bitmap.height));
+/** Draws an image onto a new canvas, scaled down to at most MAX_SOURCE px on the long side. */
+function shrink(img: CanvasImageSource, width: number, height: number) {
+  if (!width || !height) throw new Error("empty image");
+  const k = Math.min(1, MAX_SOURCE / Math.max(width, height));
   const c = document.createElement("canvas");
-  c.width = Math.round(bitmap.width * k);
-  c.height = Math.round(bitmap.height * k);
-  c.getContext("2d")!.drawImage(bitmap, 0, 0, c.width, c.height);
-  bitmap.close();
+  c.width = Math.max(1, Math.round(width * k));
+  c.height = Math.max(1, Math.round(height * k));
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, c.width, c.height);
   return c;
+}
+
+/**
+ * Decodes the picked file the right way up, scaled to at most MAX_SOURCE px. Any size of photo
+ * works (a 50 MB, 48-megapixel camera photo included): only the small copy is ever uploaded.
+ * An <img> comes first: phones decode big photos through it without running out of memory,
+ * and Safari opens iPhone HEIC photos with it. createImageBitmap is the fallback.
+ */
+async function decode(file: File) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    return shrink(img, img.naturalWidth, img.naturalHeight);
+  } catch {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    try {
+      return shrink(bitmap, bitmap.width, bitmap.height);
+    } finally {
+      bitmap.close();
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 /** A copy of the canvas turned 90° clockwise. */
@@ -228,7 +256,9 @@ export function PhotoUpload({
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [opening, setOpening] = useState(false);
+  const [pendingSave, start] = useTransition();
+  const pending = pendingSave || opening;
   const state = rmState.message && !upState.message ? rmState : upState;
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -236,10 +266,13 @@ export function PhotoUpload({
     e.target.value = ""; // picking the same file again still triggers a change
     if (!file) return;
     setError(null);
+    setOpening(true); // a big photo can take a moment to open on a phone
     try {
       setSource(await decode(file));
     } catch {
       setError(t.invalid);
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -280,7 +313,7 @@ export function PhotoUpload({
         {children}
         <div className="mt-3 flex items-center gap-3 text-[0.8125rem]">
           <label htmlFor="photo-input" className={`cursor-pointer font-medium text-tika ${pending ? "pointer-events-none opacity-60" : ""}`}>
-            {pending ? t.saving : current || preview ? t.change : t.add}
+            {opening ? t.opening : pending ? t.saving : current || preview ? t.change : t.add}
           </label>
           {hasUploaded && !preview && (
             <>
@@ -306,7 +339,7 @@ export function PhotoUpload({
         <input type="file" accept="image/*" onChange={onPick} className="sr-only" id="photo-input" />
         <div className="flex flex-wrap gap-2">
           <label htmlFor="photo-input" className={`btn btn-sm cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>
-            {pending ? t.saving : current || preview ? t.change : t.add}
+            {opening ? t.opening : pending ? t.saving : current || preview ? t.change : t.add}
           </label>
           {hasUploaded && !preview && (
             <button type="button" className="btn btn-sm btn-alt" disabled={pending} onClick={() => start(() => remove())}>
