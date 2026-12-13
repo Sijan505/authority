@@ -10,7 +10,7 @@ import {
   PlacesNotice,
   sectionLook,
 } from "@/components/places";
-import { browseCities, distanceOptions, sectionByKey } from "@/config/places";
+import { type BrowseCity, browseCities, distanceOptions, sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { Avatar } from "@/components/Avatar";
@@ -27,7 +27,10 @@ export async function generateMetadata({
   return { title: section?.name ?? "Places" };
 }
 
-/** Gaas, Baas or Kapas in the viewer's city: Authority's picks, then members' own picks. */
+/**
+ * Gaas, Baas or Kapas in the viewer's city: Authority's picks, then members' own picks.
+ * Admins choose any city, or All cities (?city=all) to see every city's lists one after another.
+ */
 export default async function PlacesList({
   params,
   searchParams,
@@ -97,8 +100,10 @@ export default async function PlacesList({
 
   const { city, canPick } = resolveCity(viewer.user.city, sp.city, viewer.isAdmin);
   const base = `/app/places/${section.key}`;
+  // Admins only: every covered city at once.
+  const allCities = viewer.isAdmin && sp.city === "all";
 
-  if (!city) {
+  if (!city && !allCities) {
     return (
       <main>
         {header}
@@ -109,6 +114,14 @@ export default async function PlacesList({
             </h2>
             <p className="mt-2 text-mute">{t.pickCity.body}</p>
             <div className="mt-5 flex flex-wrap gap-2">
+              {viewer.isAdmin && (
+                <Link
+                  href={`${base}?city=all`}
+                  className="btn btn-sm btn-alt !rounded-full"
+                >
+                  {t.allCities}
+                </Link>
+              )}
               {browseCities.map((c) => (
                 <Link
                   key={c}
@@ -133,19 +146,23 @@ export default async function PlacesList({
 
   const filters = parseFilters(section, sp);
   const filtered = filters.category !== null || filters.maxKm !== null;
-  const self = `${base}${canPick ? `?city=${city}` : ""}`;
-  let result: Awaited<ReturnType<typeof listSection>> | null = null;
-  try {
-    result = await listSection(section, city, filters);
-  } catch (err) {
-    console.error(`[places] list ${section.key} ${city}:`, err);
-  }
-  const detailHref = (id: string) =>
-    `${base}/${id}${canPick ? `?city=${city}` : ""}`;
-  const newHref = `${base}/new${canPick ? `?city=${city}` : ""}`;
+  const cityParam = allCities ? "all" : city!;
+  const self = `${base}${canPick ? `?city=${cityParam}` : ""}`;
+  const lists = await Promise.all(
+    (allCities ? browseCities : [city!]).map(async (c: BrowseCity) => {
+      try {
+        return { city: c, result: await listSection(section, c, filters) };
+      } catch (err) {
+        console.error(`[places] list ${section.key} ${c}:`, err);
+        return { city: c, result: null };
+      }
+    }),
+  );
+  const result = allCities ? null : lists[0].result;
+  const detailHref = (id: string, c: BrowseCity) =>
+    `${base}/${id}${canPick ? `?city=${c}` : ""}`;
+  const newHref = `${base}/new${canPick ? `?city=${cityParam}` : ""}`;
   const m = t.member;
-  const authorityItems = result?.items.filter((i) => i.authorityPick) ?? [];
-  const memberItems = result?.items.filter((i) => i.memberPick) ?? [];
   // Members add their own picks here, alongside Authority's.
   const addCard = (
     <Link
@@ -183,7 +200,7 @@ export default async function PlacesList({
   // Filter links keep the other choices; tapping the active chip again clears it.
   const href = (change: Record<string, string | null>) => {
     const params = new URLSearchParams();
-    if (canPick) params.set("city", city);
+    if (canPick) params.set("city", cityParam);
     const next = {
       category: filters.category,
       maxKm: filters.maxKm === null ? null : String(filters.maxKm),
@@ -196,6 +213,88 @@ export default async function PlacesList({
   };
   const chip = (on: boolean) =>
     `shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] transition-colors ${on ? "bg-ink text-ivory" : "bg-gold-pale text-ink hover:bg-line"}`;
+
+  // One city's lists: Authority's picks, then members' picks (or a syncing / error notice).
+  const cityResults = (c: BrowseCity, res: (typeof lists)[number]["result"]) => {
+    const authorityItems = res?.items.filter((i) => i.authorityPick) ?? [];
+    const memberItems = res?.items.filter((i) => i.memberPick) ?? [];
+    return !res ? (
+      <PlacesNotice
+        heading={t.error.heading}
+        body={t.error.body}
+        action={{ href: self, label: t.error.retry }}
+      />
+    ) : res.syncing ? (
+      <>
+        <AutoRefresh seconds={10} />
+        <PlacesNotice
+          heading={t.syncing.heading}
+          body={t.syncing.body(c)}
+          action={{ href: self, label: t.syncing.refresh }}
+        />
+      </>
+    ) : (
+      <div className="space-y-8">
+        {!allCities && addCard}
+        <section aria-labelledby={`authority-h-${c}`}>
+          <SectionTitle
+            id={`authority-h-${c}`}
+            title={t.authorityHeading}
+            count={
+              authorityItems.length
+                ? t.count(authorityItems.length)
+                : null
+            }
+          />
+          {authorityItems.length === 0 ? (
+            <PlacesNotice
+              heading={t.empty.heading}
+              body={filtered ? t.empty.filtered : t.empty.body(c)}
+            />
+          ) : (
+            <ul className="space-y-3">
+              {authorityItems.map((item, i) => (
+                <PlaceRow
+                  key={item.placeId}
+                  item={item}
+                  rank={i + 1}
+                  href={detailHref(item.placeId, c)}
+                  look={look.style}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby={`members-h-${c}`}>
+          <SectionTitle
+            id={`members-h-${c}`}
+            title={t.membersHeading}
+            count={
+              memberItems.length
+                ? t.membersCount(memberItems.length)
+                : null
+            }
+          />
+          {memberItems.length === 0 ? (
+            <p className="ed-card p-5 text-center text-[0.9375rem] text-mute">
+              {filtered ? t.empty.filtered : m.emptyMembers}
+            </p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3">
+              {memberItems.map((item) => (
+                <MemberTile
+                  key={item.placeId}
+                  item={item}
+                  href={detailHref(item.placeId, c)}
+                  look={look.style}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    );
+  };
 
   return (
     <main>
@@ -216,7 +315,7 @@ export default async function PlacesList({
               >
                 <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
               </svg>
-              {city}
+              {allCities ? t.allCities : city}
             </span>
             {canPick && (
               <Link
@@ -302,7 +401,7 @@ export default async function PlacesList({
             <p className="text-[0.8125rem] text-mute">
               {result.origin.kind === "you"
                 ? t.location.you
-                : t.location.centre(city)}
+                : t.location.centre(city!)}
             </p>
             <LocationSync
               hasLocation={result.origin.kind === "you"}
@@ -316,81 +415,22 @@ export default async function PlacesList({
         )}
 
         <div className="mt-5">
-          {!result ? (
-            <PlacesNotice
-              heading={t.error.heading}
-              body={t.error.body}
-              action={{ href: self, label: t.error.retry }}
-            />
-          ) : result.syncing ? (
-            <>
-              <AutoRefresh seconds={10} />
-              <PlacesNotice
-                heading={t.syncing.heading}
-                body={t.syncing.body(city)}
-                action={{ href: self, label: t.syncing.refresh }}
-              />
-            </>
-          ) : (
-            <div className="space-y-8">
-              {addCard}
-              <section aria-labelledby="authority-h">
-                <SectionTitle
-                  id="authority-h"
-                  title={t.authorityHeading}
-                  count={
-                    authorityItems.length
-                      ? t.count(authorityItems.length)
-                      : null
-                  }
-                />
-                {authorityItems.length === 0 ? (
-                  <PlacesNotice
-                    heading={t.empty.heading}
-                    body={filtered ? t.empty.filtered : t.empty.body(city)}
-                  />
-                ) : (
-                  <ul className="space-y-3">
-                    {authorityItems.map((item, i) => (
-                      <PlaceRow
-                        key={item.placeId}
-                        item={item}
-                        rank={i + 1}
-                        href={detailHref(item.placeId)}
-                        look={look.style}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </section>
-              <section aria-labelledby="members-h">
-                <SectionTitle
-                  id="members-h"
-                  title={t.membersHeading}
-                  count={
-                    memberItems.length
-                      ? t.membersCount(memberItems.length)
-                      : null
-                  }
-                />
-                {memberItems.length === 0 ? (
-                  <p className="ed-card p-5 text-center text-[0.9375rem] text-mute">
-                    {filtered ? t.empty.filtered : m.emptyMembers}
-                  </p>
-                ) : (
-                  <ul className="grid grid-cols-2 gap-3">
-                    {memberItems.map((item) => (
-                      <MemberTile
-                        key={item.placeId}
-                        item={item}
-                        href={detailHref(item.placeId)}
-                        look={look.style}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </section>
+          {allCities ? (
+            <div className="space-y-12">
+              {lists.map(({ city: c, result: res }) => (
+                <section key={c} aria-labelledby={`city-h-${c}`}>
+                  <h2
+                    id={`city-h-${c}`}
+                    className="mb-4 border-b border-line pb-2 font-serif text-[1.625rem]"
+                  >
+                    {c}
+                  </h2>
+                  {cityResults(c, res)}
+                </section>
+              ))}
             </div>
+          ) : (
+            cityResults(city!, result)
           )}
           <OsmAttribution className="mt-6" />
         </div>

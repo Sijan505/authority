@@ -824,6 +824,7 @@ export const copy = {
     },
     changeCity: "Browse another city",
     change: "Change",
+    allCities: "All cities",
     filters: {
       heading: "Filter",
       category: "Category",
