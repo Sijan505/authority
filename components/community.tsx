@@ -62,11 +62,14 @@ async function shrinkCommentPhoto(file: File): Promise<Blob | null> {
   return null;
 }
 
-/** Hidden file input behind a pill button; `camera` opens the phone's camera directly. */
-function PhotoButton({ label, camera, disabled, onPick }: { label: string; camera?: boolean; disabled: boolean; onPick: (f: File) => void }) {
+/** Hidden file input behind a button; `camera` opens the phone's camera directly, `compact` shows just the icon. */
+function PhotoButton({ label, camera, compact, disabled, onPick }: { label: string; camera?: boolean; compact?: boolean; disabled: boolean; onPick: (f: File) => void }) {
   return (
     <label
-      className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 text-sm hover:bg-gold-pale has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika ${disabled ? "pointer-events-none opacity-50" : ""}`}
+      title={compact ? label : undefined}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika ${
+        compact ? "h-10 w-10 text-mute hover:bg-gold-pale hover:text-ink" : "min-h-10 border border-line px-3.5 text-sm hover:bg-gold-pale"
+      } ${disabled ? "pointer-events-none opacity-50" : ""}`}
     >
       <input
         type="file"
@@ -87,25 +90,28 @@ function PhotoButton({ label, camera, disabled, onPick }: { label: string; camer
           <path d="M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01" />
         )}
       </svg>
-      {label}
+      <span className={compact ? "sr-only" : undefined}>{label}</span>
     </label>
   );
 }
 
-export function CommentForm({ articleId }: { articleId: string }) {
-  const [state, action] = useActionState(addComment, initial);
-  const ref = useResetOnSuccess(state);
+/**
+ * One optional photo for a comment or forum post: Add photo / Take photo buttons, a preview with ×,
+ * and `attach`, which wraps the form action so the phone-shrunk copy is uploaded as "photo"
+ * (never the original file). The photo is dropped once the form posts successfully.
+ */
+function usePhotoAttach(state: ActionState) {
   const t = copy.comments;
   const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [photoError, setPhotoError] = useState("");
+  const [failed, setFailed] = useState("");
 
-  const clearShot = () =>
+  const clear = () =>
     setShot((old) => {
       if (old) URL.revokeObjectURL(old.url);
       return null;
     });
-  // Once a comment posts, drop its photo too (React's "adjust state on a new result" pattern).
+  // After a successful post, drop the photo too (React's "adjust state on a new result" pattern).
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
@@ -117,22 +123,53 @@ export function CommentForm({ articleId }: { articleId: string }) {
 
   const pick = async (file: File) => {
     setBusy(true);
-    setPhotoError("");
+    setFailed("");
     const blob = await shrinkCommentPhoto(file);
     setBusy(false);
-    if (!blob) return setPhotoError(t.photoFailed);
-    clearShot();
+    if (!blob) return setFailed(t.photoFailed);
+    clear();
     setShot({ blob, url: URL.createObjectURL(blob) });
   };
 
-  // The small copy made on the phone is what gets uploaded, never the original file.
-  const submit = (fd: FormData) => {
+  const attach = (action: (fd: FormData) => void) => (fd: FormData) => {
     if (shot) fd.set("photo", shot.blob, "photo.jpg");
     return action(fd);
   };
 
+  const preview = shot ? (
+    <div className="relative mt-3 w-fit">
+      {/* A local preview (blob: URL), so next/image doesn't apply. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={shot.url} alt="" className="max-h-60 rounded-xl border border-line object-contain" />
+      <button
+        type="button"
+        onClick={clear}
+        aria-label={t.removePhoto}
+        className="absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-ivory hover:bg-ink"
+      >
+        ×
+      </button>
+    </div>
+  ) : null;
+
+  const buttons = (compact = false) => (
+    <>
+      <PhotoButton label={t.addPhoto} compact={compact} disabled={busy} onPick={pick} />
+      <PhotoButton label={t.takePhoto} camera compact={compact} disabled={busy} onPick={pick} />
+    </>
+  );
+
+  return { attach, preview, buttons, busy, hasPhoto: !!shot, error: failed || state.errors?.photo };
+}
+
+export function CommentForm({ articleId }: { articleId: string }) {
+  const [state, action] = useActionState(addComment, initial);
+  const ref = useResetOnSuccess(state);
+  const t = copy.comments;
+  const photo = usePhotoAttach(state);
+
   return (
-    <form ref={ref} action={submit} className="mt-6">
+    <form ref={ref} action={photo.attach(action)} className="mt-6">
       <input type="hidden" name="articleId" value={articleId} />
       <label htmlFor="comment-body" className="label">
         {t.label}
@@ -147,31 +184,14 @@ export function CommentForm({ articleId }: { articleId: string }) {
         aria-describedby={state.errors?.body ? "e-comment" : undefined}
       />
       <FieldError id="e-comment" message={state.errors?.body} />
-
-      {shot && (
-        <div className="relative mt-3 w-fit">
-          {/* A local preview (blob: URL), so next/image doesn't apply. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shot.url} alt="" className="max-h-60 rounded-xl border border-line object-contain" />
-          <button
-            type="button"
-            onClick={clearShot}
-            aria-label={t.removePhoto}
-            className="absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-ink/70 text-ivory hover:bg-ink"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
+      {photo.preview}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <PhotoButton label={t.addPhoto} disabled={busy} onPick={pick} />
-        <PhotoButton label={t.takePhoto} camera disabled={busy} onPick={pick} />
+        {photo.buttons()}
         <span className="text-[0.8125rem] text-mute" aria-live="polite">
-          {busy ? t.preparing : !shot ? t.photoHint : ""}
+          {photo.busy ? t.preparing : !photo.hasPhoto ? t.photoHint : ""}
         </span>
       </div>
-      <FieldError id="e-comment-photo" message={photoError || state.errors?.photo} />
+      <FieldError id="e-comment-photo" message={photo.error} />
 
       <SubmitButton className="btn btn-accent btn-sm mt-3">{t.submit}</SubmitButton>
       <FormMessage state={state.ok ? {} : state} />
@@ -193,6 +213,7 @@ export function PostForm({
   const ref = useResetOnSuccess(state);
   const t = copy.discussion;
   const id = parentId ? `reply-${parentId}` : "post-body";
+  const photo = usePhotoAttach(state);
   const fieldPicker =
     fields && !parentId ? (
       <div className="mb-2">
@@ -216,32 +237,35 @@ export function PostForm({
   // The app's feed: a rounded box with a blue Post / Reply, like a social app.
   if (variant === "app") {
     return (
-      <form ref={ref} action={action} className={parentId ? "mt-2" : ""}>
+      <form ref={ref} action={photo.attach(action)} className={parentId ? "mt-2" : ""}>
         {parentId && <input type="hidden" name="parentId" value={parentId} />}
         {fieldPicker}
         <label htmlFor={id} className="sr-only">
           {parentId ? t.replyLabel : t.label}
         </label>
-        <div className={`ig-input flex items-end gap-1 py-1 pr-1 pl-4 ${parentId ? "rounded-[22px]" : "rounded-2xl"}`}>
+        <div className={`ig-input flex items-end gap-0.5 py-1 pr-1 pl-4 ${parentId ? "rounded-[22px]" : "rounded-2xl"}`}>
           <textarea
             id={id}
             name="body"
             rows={parentId ? 1 : 2}
             maxLength={2000}
-            required
             placeholder={parentId ? t.replyLabel : t.placeholder}
-            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
+            className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
           />
+          {photo.buttons(true)}
           <SubmitButton className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{parentId ? t.reply : t.submit}</SubmitButton>
         </div>
+        {photo.busy && <p className="mt-1 text-[0.8125rem] text-mute">{copy.comments.preparing}</p>}
+        {photo.preview}
         <FieldError id={`${id}-e`} message={state.errors?.body} />
+        <FieldError id={`${id}-photo-e`} message={photo.error} />
         <FormMessage state={state.ok ? {} : state} />
       </form>
     );
   }
 
   return (
-    <form ref={ref} action={action} className={parentId ? "mt-3" : ""}>
+    <form ref={ref} action={photo.attach(action)} className={parentId ? "mt-3" : ""}>
       {parentId && <input type="hidden" name="parentId" value={parentId} />}
       {fieldPicker}
       <label htmlFor={id} className={parentId ? "sr-only" : "label"}>
@@ -252,11 +276,16 @@ export function PostForm({
         name="body"
         rows={parentId ? 2 : 3}
         maxLength={2000}
-        required
         placeholder={parentId ? t.replyLabel : undefined}
         className="input"
       />
       <FieldError id={`${id}-e`} message={state.errors?.body} />
+      {photo.preview}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {photo.buttons()}
+        {photo.busy && <span className="text-[0.8125rem] text-mute">{copy.comments.preparing}</span>}
+      </div>
+      <FieldError id={`${id}-photo-e`} message={photo.error} />
       <SubmitButton className={`btn btn-accent btn-sm mt-3`}>{parentId ? t.reply : t.submit}</SubmitButton>
       <FormMessage state={state.ok ? {} : state} />
     </form>

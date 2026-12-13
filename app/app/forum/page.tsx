@@ -8,6 +8,7 @@ import { BlockButton, PostForm, ReportButton } from "@/components/community";
 import { copy } from "@/content/copy";
 import { hiddenUserIds, memberFieldWhere, requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
+import { PostPhoto } from "@/components/PostPhoto";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
 
@@ -62,7 +63,8 @@ export default async function ForumPage() {
       include: {
         user: { select: userSelect },
         field: { select: { name: true } },
-        replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, include: { user: { select: userSelect } } },
+        photo: { select: { id: true, width: true, height: true } },
+        replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, include: { user: { select: userSelect }, photo: { select: { id: true, width: true, height: true } } } },
       },
     }),
     viewer.staff ? listFields() : Promise.resolve([]),
@@ -94,9 +96,12 @@ export default async function ForumPage() {
           </details>
         )}
       </div>
-      <p className={`mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-line ${item.removedAt ? "text-mute italic" : ""}`}>
-        {item.removedAt ? t.removed : item.body}
-      </p>
+      {(item.removedAt || item.body) && (
+        <p className={`mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-line ${item.removedAt ? "text-mute italic" : ""}`}>
+          {item.removedAt ? t.removed : item.body}
+        </p>
+      )}
+      {!item.removedAt && item.photo && <PostPhoto photo={item.photo} author={item.user.name} />}
     </>
   );
 

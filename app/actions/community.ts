@@ -17,6 +17,15 @@ async function proViewer() {
   });
 }
 
+/** The optional photo from a comment or post form, re-encoded without EXIF or GPS; an error message if unusable. */
+async function readPhoto(formData: FormData) {
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (file.size > COMMENT_PHOTO_MAX_BYTES) return { error: copy.comments.photoTooBig };
+  const processed = await processArticlePhoto(new Uint8Array(await file.arrayBuffer()), "The photo");
+  return typeof processed === "string" ? { error: copy.comments.photoType } : processed;
+}
+
 export async function addComment(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("comment", LIMIT, async (): Promise<ActionState> => {
     const viewer = await proViewer();
@@ -31,14 +40,8 @@ export async function addComment(_prev: ActionState, formData: FormData): Promis
     if (!article || !canUsePro(viewer, article.fieldId)) throw new AccessError(copy.errors.forbidden);
 
     // An optional photo, already shrunk on the phone; re-encoded here so no EXIF or GPS is kept.
-    const file = formData.get("photo");
-    let photo = null;
-    if (file instanceof File && file.size > 0) {
-      if (file.size > COMMENT_PHOTO_MAX_BYTES) return { errors: { photo: copy.comments.photoTooBig } };
-      const processed = await processArticlePhoto(new Uint8Array(await file.arrayBuffer()), "The photo");
-      if (typeof processed === "string") return { errors: { photo: copy.comments.photoType } };
-      photo = processed;
-    }
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { errors: { photo: photo.error } };
     if (!parsed.data.body && !photo) return { errors: { body: copy.comments.empty_body } };
 
     await db.comment.create({
@@ -81,8 +84,18 @@ export async function addPost(_prev: ActionState, formData: FormData): Promise<A
     }
     if (!fieldId) throw new AccessError(copy.errors.forbidden);
 
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { errors: { photo: photo.error } };
+    if (!parsed.data.body && !photo) return { errors: { body: copy.comments.empty_body } };
+
     await db.discussionPost.create({
-      data: { fieldId, userId: viewer.user.id, body: parsed.data.body, parentId: parsed.data.parentId ?? null },
+      data: {
+        fieldId,
+        userId: viewer.user.id,
+        body: parsed.data.body,
+        parentId: parsed.data.parentId ?? null,
+        ...(photo ? { photo: { create: photo } } : {}),
+      },
     });
     revalidatePath("/dashboard/discussion");
     revalidatePath("/app/forum");

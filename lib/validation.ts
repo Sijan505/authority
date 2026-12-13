@@ -69,8 +69,9 @@ export const commentSchema = z.object({
   body: text(2000),
 });
 
+// The text may be left empty when a photo is attached (checked in addPost).
 export const postSchema = z.object({
-  body: text(2000).min(1, "Write something first."),
+  body: text(2000),
   parentId: id.optional(),
 });
 
@@ -233,9 +234,9 @@ export const conciergeMemberReplySchema = z.object({
 // ---- Members connecting and messaging ----
 
 export const userIdSchema = z.object({ userId: id });
-export const respondSchema = z.object({ connectionId: id, decision: z.enum(["accept", "decline"]) });
 /** A bare record id (cuid). */
 export const idSchema = id;
+export const respondSchema = z.object({ connectionId: id, decision: z.enum(["accept", "decline"]) });
 export const messageSchema = z.object({ to: id, body: text(2000).min(1, "Write a message first.") });
 export const groupMessageSchema = z.object({ body: text(2000).min(1, "Write a message first.") });
 export const groupMessageIdSchema = z.object({ messageId: id });
@@ -302,7 +303,6 @@ export const shareholderSchema = z.object({
 
 export const monthSchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Invalid month.") });
 
-export function fieldErrors(error: z.ZodError) {
 // A date and time typed in Nepal time (datetime-local).
 const nepalDateTime = (message: string) =>
   z
@@ -349,6 +349,7 @@ export const eventSchema = z
   })
   .refine((e) => !e.endsAt || e.endsAt > e.startsAt, { message: "The end must be after the start.", path: ["endsAt"] });
 
+export function fieldErrors(error: z.ZodError) {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "form");

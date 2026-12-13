@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { formatDate } from "@/components/ArticleCard";
 import { BlockButton, PostForm, ReportButton } from "@/components/community";
+import { PostPhoto } from "@/components/PostPhoto";
 import { copy } from "@/content/copy";
 import { hiddenUserIds, memberFieldWhere, requirePro } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -21,10 +22,11 @@ export default async function DiscussionPage() {
     take: 50,
     include: {
       user: { select: { id: true, name: true } },
+      photo: { select: { id: true, width: true, height: true } },
       replies: {
         where: { userId: { notIn: hidden } },
         orderBy: { createdAt: "asc" },
-        include: { user: { select: { id: true, name: true } } },
+        include: { user: { select: { id: true, name: true } }, photo: { select: { id: true, width: true, height: true } } },
       },
     },
   });
@@ -35,7 +37,8 @@ export default async function DiscussionPage() {
       <p className="text-sm font-semibold text-brown">
         {item.user.name} <span className="font-normal">· {formatDate(item.createdAt)}</span>
       </p>
-      <p className="mt-1 whitespace-pre-line">{item.removedAt ? t.removed : item.body}</p>
+      {(item.removedAt || item.body) && <p className="mt-1 whitespace-pre-line">{item.removedAt ? t.removed : item.body}</p>}
+      {!item.removedAt && item.photo && <PostPhoto photo={item.photo} author={item.user.name} />}
       {!item.removedAt && item.user.id !== viewer.user.id && (
         <div className="mt-1 flex gap-4">
           <ReportButton targetType="post" targetId={item.id} />

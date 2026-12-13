@@ -7,3 +7,6 @@ export const COMMENT_PHOTO_EDGE = 1600;
 
 /** Where a comment's photo is served; `small` gives the 800 px copy. */
 export const commentPhotoUrl = (id: string, small = false) => `/api/comment-photo/${id}${small ? "?size=small" : ""}`;
+
+/** Where a forum post's photo is served; `small` gives the 800 px copy. */
+export const postPhotoUrl = (id: string, small = false) => `/api/post-photo/${id}${small ? "?size=small" : ""}`;

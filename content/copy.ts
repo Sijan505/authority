@@ -1015,6 +1015,7 @@ export const copy = {
     photoType: "That file isn't a photo we can use. Try a JPG or PNG.",
     photoFailed: "We couldn't open that photo. Please try another.",
     empty_body: "Write something or add a photo first.",
+    postPhotoAlt: (name: string) => `Photo posted by ${name}`,
   },
 
   membership: {
@@ -1265,8 +1266,8 @@ export const copy = {
       payments: "Payments",
       articles: "Articles",
       offers: "Offers",
-      members: "Members",
       events: "Events",
+      members: "Members",
       moderation: "Moderation",
       inquiries: "Interest",
       requests: "Requests",
