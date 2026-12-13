@@ -818,7 +818,7 @@ export const copy = {
     },
     pickCity: {
       heading: "Choose a city to explore",
-      body: "Authority covers Kathmandu, Chitwan and Pokhara for now. Pick one to browse, or set your city in Account.",
+      body: "Pick one of the cities Authority covers to browse, or set your city in Account.",
       account: "Change my city in Account",
     },
     changeCity: "Browse another city",

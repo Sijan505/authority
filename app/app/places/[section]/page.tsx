@@ -95,7 +95,7 @@ export default async function PlacesList({
     );
   }
 
-  const { city, canPick } = resolveCity(viewer.user.city, sp.city);
+  const { city, canPick } = resolveCity(viewer.user.city, sp.city, viewer.isAdmin);
   const base = `/app/places/${section.key}`;
 
   if (!city) {

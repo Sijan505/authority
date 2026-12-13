@@ -47,7 +47,7 @@ export default async function PlacePage({
     );
   }
 
-  const { city, canPick } = resolveCity(viewer.user.city, sp.city);
+  const { city, canPick } = resolveCity(viewer.user.city, sp.city, viewer.isAdmin);
   // Hidden by an admin, or not listed in this section.
   const place = await placeDetail(id, section, city);
   if (!place) notFound();

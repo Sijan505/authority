@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/places/[section]
   if (!section || !isPlaceId(id)) return Response.json({ error: "Not found." }, { status: 404, headers });
   const viewer = await getViewer();
   if (!viewer || viewer.suspended) return Response.json({ error: "Please sign in." }, { status: 401, headers });
-  const { city } = resolveCity(viewer.user.city, new URL(req.url).searchParams.get("city"));
+  const { city } = resolveCity(viewer.user.city, new URL(req.url).searchParams.get("city"), viewer.isAdmin);
 
   try {
     const place = await placeDetail(id, section, city);

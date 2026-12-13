@@ -30,7 +30,7 @@ export default async function NewMemberPlace({
   const viewer = await requireAppAccess();
   const t = copy.places;
   const f = t.member.form;
-  const { city, canPick } = resolveCity(viewer.user.city, sp.city);
+  const { city, canPick } = resolveCity(viewer.user.city, sp.city, viewer.isAdmin);
   const base = `/app/places/${section.key}`;
   const back = `${base}${canPick && city ? `?city=${city}` : ""}`;
   const look = sectionLook(section.key);

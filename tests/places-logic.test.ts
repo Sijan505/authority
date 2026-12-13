@@ -26,6 +26,12 @@ describe("city", () => {
     expect(resolveCity(null, "Pokhara")).toEqual({ city: "Pokhara", canPick: true });
     expect(resolveCity("Other", "Lalitpur")).toEqual({ city: null, canPick: true });
   });
+
+  it("lets admins open every covered city, whatever their own city is", () => {
+    for (const c of Object.keys(cityCentres)) expect(resolveCity("Chitwan", c, true)).toEqual({ city: c, canPick: true });
+    expect(resolveCity("Kathmandu", undefined, true)).toEqual({ city: null, canPick: true });
+    expect(resolveCity("Kathmandu", "Lalitpur", true)).toEqual({ city: null, canPick: true });
+  });
 });
 
 describe("distance", () => {

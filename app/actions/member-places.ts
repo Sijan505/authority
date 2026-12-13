@@ -100,7 +100,7 @@ export async function addMemberPlace(
       const d = v.data;
       const section = sectionByKey(d.section);
       if (!section) return { message: t.errors.form };
-      const { city } = resolveCity(viewer.user.city, d.city);
+      const { city } = resolveCity(viewer.user.city, d.city, viewer.isAdmin);
       if (!city) return { message: t.errors.city };
       const cat = section.categories.find((c) => c.key === d.category);
       if (!cat)
@@ -191,7 +191,7 @@ export async function addMemberPlace(
         },
       });
       revalidatePath("/app/places", "layout");
-      target = `/app/places/${section.key}/${osmId}${viewer.user.city === city ? "" : `?city=${city}`}`;
+      target = `/app/places/${section.key}/${osmId}${!viewer.isAdmin && viewer.user.city === city ? "" : `?city=${city}`}`;
       return { ok: true, message: t.added };
     },
   );

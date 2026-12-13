@@ -112,13 +112,15 @@ export function parseFilters(
 
 /**
  * The city whose places a user sees: the one they chose at onboarding. Users whose city is
- * "Other" (or who haven't chosen yet) pick one of the covered cities with ?city=.
+ * "Other" (or who haven't chosen yet) pick one of the covered cities with ?city=. Admins
+ * (anyCity) always pick, so they can open every city in config/places.ts, new ones included.
  */
 export function resolveCity(
   userCity: string | null | undefined,
   requested: unknown,
+  anyCity = false,
 ): { city: BrowseCity | null; canPick: boolean } {
-  if (isBrowseCity(userCity)) return { city: userCity, canPick: false };
+  if (!anyCity && isBrowseCity(userCity)) return { city: userCity, canPick: false };
   return { city: isBrowseCity(requested) ? requested : null, canPick: true };
 }
 
