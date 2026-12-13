@@ -77,7 +77,7 @@ export default async function MessagesPage() {
     db.groupMessage.findFirst({
       where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
       orderBy: { createdAt: "desc" },
-      select: { body: true, kind: true, createdAt: true, userId: true, user: { select: { name: true } } },
+      select: { body: true, kind: true, createdAt: true, userId: true, user: { select: { name: true } }, photo: { select: { id: true } } },
     }),
     groupUnread(me, viewer.user.groupReadAt),
     db.user.count({ where: activeMemberWhere() }),
@@ -95,7 +95,7 @@ export default async function MessagesPage() {
       db.message.findFirst({
         where: { OR: [{ senderId: me, recipientId: p.id }, { senderId: p.id, recipientId: me }] },
         orderBy: { createdAt: "desc" },
-        select: { body: true, createdAt: true, senderId: true },
+        select: { body: true, createdAt: true, senderId: true, photo: { select: { id: true } } },
       }),
     ),
   );
@@ -104,6 +104,8 @@ export default async function MessagesPage() {
     .sort((a, b) => (b.last?.createdAt.getTime() ?? 0) - (a.last?.createdAt.getTime() ?? 0));
 
   const preview = (text: string, fromMe: boolean) => `${fromMe ? `${t.you}: ` : ""}${text}`;
+  // A message that is only a photo shows as "📷 Photo" in the list.
+  const textOf = (m: { body: string; photo: { id: string } | null }) => m.body || (m.photo ? `📷 ${t.photoPreview}` : "");
 
   return (
     <main>
@@ -142,7 +144,7 @@ export default async function MessagesPage() {
                   ? copy.group.preview
                   : groupLast.kind === "join"
                     ? groupLast.body
-                    : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${groupLast.body}`}
+                    : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${textOf(groupLast)}`}
               </span>
               <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
             </div>
@@ -205,7 +207,7 @@ export default async function MessagesPage() {
                         </span>
                         <span className="mt-0.5 flex items-center justify-between gap-3">
                           <span className={`truncate text-[0.875rem] ${n ? "font-medium text-ink" : "text-mute"}`}>
-                            {p.last ? (n > 1 ? t.newMessages(n) : preview(p.last.body, p.last.senderId === me)) : <em className="not-italic text-tika">{t.write}</em>}
+                            {p.last ? (n > 1 ? t.newMessages(n) : preview(textOf(p.last), p.last.senderId === me)) : <em className="not-italic text-tika">{t.write}</em>}
                           </span>
                           {n > 0 && <Count n={n} />}
                         </span>

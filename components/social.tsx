@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { createPortal, useFormStatus } from "react-dom";
 import { deleteMyConciergeMessage, editMyConciergeMessage } from "@/app/actions/concierge";
 import { connect, disconnect, editMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
+import { usePhotoAttach } from "@/components/community";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
 import type { ActionState } from "@/lib/validation";
@@ -101,15 +102,21 @@ export function MessageComposer({ to }: { to?: string }) {
   const [state, action] = useActionState(to ? sendMessage : sendGroupMessage, initial);
   const placeholder = to ? t.write : copy.group.write;
   const formRef = useRef<HTMLFormElement>(null);
+  const photo = usePhotoAttach(state);
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
 
   return (
-    <form ref={formRef} action={action} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
+    <form ref={formRef} action={photo.attach(action)} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
       {to && <input type="hidden" name="to" value={to} />}
-      <div className="ig-input mx-auto flex max-w-xl items-end gap-1 rounded-[24px] py-1 pr-1 pl-4">
+      {(photo.preview || photo.busy) && (
+        <div className="mx-auto mb-1 max-w-xl px-1">
+          {photo.busy ? <p className="text-[0.8125rem] text-mute">{copy.comments.preparing}</p> : photo.preview}
+        </div>
+      )}
+      <div className="ig-input mx-auto flex max-w-xl items-end gap-0.5 rounded-[24px] py-1 pr-1 pl-4">
         <label htmlFor="m-body" className="sr-only">
           {placeholder}
         </label>
@@ -118,7 +125,6 @@ export function MessageComposer({ to }: { to?: string }) {
           name="body"
           rows={1}
           maxLength={2000}
-          required
           placeholder={placeholder}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
@@ -126,11 +132,13 @@ export function MessageComposer({ to }: { to?: string }) {
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
+          className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
         />
+        {photo.buttons(true)}
         <Submit className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{t.send}</Submit>
       </div>
       <Error state={state} />
+      {photo.error && <p className="mx-auto mt-1 max-w-xl text-sm text-error">{photo.error}</p>}
     </form>
   );
 }

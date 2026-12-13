@@ -100,7 +100,7 @@ function PhotoButton({ label, camera, compact, disabled, onPick }: { label: stri
  * and `attach`, which wraps the form action so the phone-shrunk copy is uploaded as "photo"
  * (never the original file). The photo is dropped once the form posts successfully.
  */
-function usePhotoAttach(state: ActionState) {
+export function usePhotoAttach(state: ActionState) {
   const t = copy.comments;
   const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
   const [busy, setBusy] = useState(false);

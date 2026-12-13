@@ -460,12 +460,28 @@ model Message {
   readAt      DateTime? @map("read_at")
   createdAt   DateTime  @default(now()) @map("created_at")
 
-  sender    User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  recipient User @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender    User          @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User          @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  photo     MessagePhoto?
 
   @@index([senderId, recipientId, createdAt])
   @@index([recipientId, readAt])
   @@map("messages")
+}
+
+/// A photo sent in a private message (one at most), re-encoded as JPEG without metadata.
+/// Kept apart from messages so loading a conversation never loads the image bytes.
+model MessagePhoto {
+  id        String @id @default(cuid())
+  messageId String @unique @map("message_id")
+  data      Bytes
+  dataSmall Bytes  @map("data_small")
+  width     Int
+  height    Int
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("message_photos")
 }
 
 // The members' group chat: every active member is in it (app/app/messages/group).
@@ -481,10 +497,25 @@ model GroupMessage {
   removedAt DateTime? @map("removed_at") // removed by an admin; an author's unsend deletes the row
   createdAt DateTime  @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photo GroupMessagePhoto?
 
   @@index([createdAt])
   @@map("group_messages")
+}
+
+/// A photo posted in the members' group chat (one per message), re-encoded as JPEG without metadata.
+model GroupMessagePhoto {
+  id             String @id @default(cuid())
+  groupMessageId String @unique @map("group_message_id")
+  data           Bytes
+  dataSmall      Bytes  @map("data_small")
+  width          Int
+  height         Int
+
+  groupMessage GroupMessage @relation(fields: [groupMessageId], references: [id], onDelete: Cascade)
+
+  @@map("group_message_photos")
 }
 
 // In-app notifications; each new one is also pushed to the member's phones.

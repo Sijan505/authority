@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
+import { MessagePhoto } from "@/components/MessagePhoto";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
@@ -34,7 +35,7 @@ export default async function GroupChatPage() {
     where: { OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
     orderBy: { createdAt: "desc" },
     take: 150,
-    include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } } },
+    include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } }, photo: { select: { id: true, width: true, height: true } } },
   });
   const messages = recent.reverse();
   const thread = layoutThread(messages.map((m) => ({ ...m, author: m.userId, joins: m.kind === "message" })));
@@ -106,7 +107,12 @@ export default async function GroupChatPage() {
                         canRemove={viewer.isAdmin && !m.removedAt}
                         className="max-w-[75%]"
                       >
-                        <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.removedAt ? "italic opacity-60" : ""}`}>{m.removedAt ? t.removed : m.body}</p>
+                        {!m.removedAt && m.photo && <MessagePhoto kind="group" photo={m.photo} from={m.user.name} mine={mine} />}
+                        {(m.removedAt || m.body) && (
+                          <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.removedAt ? "italic opacity-60" : ""} ${!m.removedAt && m.photo ? "mt-1" : ""}`}>
+                            {m.removedAt ? t.removed : m.body}
+                          </p>
+                        )}
                       </MessageMenu>
                     </div>
                     {endsRun && (

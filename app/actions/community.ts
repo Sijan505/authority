@@ -4,9 +4,8 @@ import { revalidatePath } from "next/cache";
 import { copy } from "@/content/copy";
 import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds, memberFieldWhere } from "@/lib/access";
 import { runAction } from "@/lib/action";
-import { processArticlePhoto } from "@/lib/article-photos-server";
-import { COMMENT_PHOTO_MAX_BYTES } from "@/lib/comment-photos";
 import { db } from "@/lib/db";
+import { readPhoto } from "@/lib/upload-photo";
 import { blockSchema, commentSchema, fieldErrors, postSchema, reportSchema, type ActionState } from "@/lib/validation";
 
 const LIMIT = { max: 20, windowSeconds: 300 };
@@ -15,15 +14,6 @@ async function proViewer() {
   return assertPro().catch((e) => {
     throw e instanceof AccessError ? e : new AccessError(copy.errors.forbidden);
   });
-}
-
-/** The optional photo from a comment or post form, re-encoded without EXIF or GPS; an error message if unusable. */
-async function readPhoto(formData: FormData) {
-  const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) return null;
-  if (file.size > COMMENT_PHOTO_MAX_BYTES) return { error: copy.comments.photoTooBig };
-  const processed = await processArticlePhoto(new Uint8Array(await file.arrayBuffer()), "The photo");
-  return typeof processed === "string" ? { error: copy.comments.photoType } : processed;
 }
 
 export async function addComment(_prev: ActionState, formData: FormData): Promise<ActionState> {

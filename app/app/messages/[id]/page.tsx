@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
+import { MessagePhoto } from "@/components/MessagePhoto";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { AppHeader } from "@/components/AppHeader";
 import { copy } from "@/content/copy";
@@ -45,6 +46,7 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
     where: { OR: [{ senderId: me, recipientId: id }, { senderId: id, recipientId: me }] },
     orderBy: { createdAt: "desc" },
     take: 100,
+    include: { photo: { select: { id: true, width: true, height: true } } },
   });
   const messages = recent.reverse();
   const thread = layoutThread(messages.map((m) => ({ ...m, author: m.senderId })));
@@ -96,7 +98,8 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
                 <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine && <span className="w-7 shrink-0">{endsRun && <Avatar name={person.name} image={photoUrl(person)} size={28} />}</span>}
                   <MessageMenu kind="dm" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} className="max-w-[75%]">
-                    <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line`}>{m.body}</p>
+                    {m.photo && <MessagePhoto kind="dm" photo={m.photo} from={mine ? viewer.user.name : person.name} mine={mine} />}
+                    {m.body && <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.photo ? "mt-1" : ""}`}>{m.body}</p>}
                   </MessageMenu>
                 </div>
                 {endsRun && (

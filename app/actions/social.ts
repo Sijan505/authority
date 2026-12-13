@@ -8,6 +8,7 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
+import { readPhoto } from "@/lib/upload-photo";
 import { adminHasWritten, areConnected, blockedEitherWay, connectionBetween, isActiveMember } from "@/lib/social";
 import { groupMessageIdSchema, groupMessageSchema, messageEditSchema, messageRefSchema, messageSchema, pushSubscriptionSchema, respondSchema, userIdSchema, type ActionState } from "@/lib/validation";
 
@@ -117,8 +118,12 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
       await assertCanReach(viewer.user.id, to);
       if (!(await areConnected(viewer.user.id, to))) throw new AccessError(t.connectFirst);
     }
+    // An optional photo, re-encoded so no EXIF or GPS is kept.
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { message: photo.error };
+    if (!body && !photo) return { message: t.writeFirst };
 
-    await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body } });
+    await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body, ...(photo ? { photo: { create: photo } } : {}) } });
     // One unread "new message" notice per conversation, not one per message.
     const already = await db.notification.findFirst({ where: { userId: to, actorId: viewer.user.id, type: "message", readAt: null } });
     if (already) await db.notification.update({ where: { id: already.id }, data: { createdAt: new Date() } });
@@ -135,9 +140,12 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
     const viewer = await assertPro();
     const parsed = groupMessageSchema.safeParse({ body: formData.get("body") ?? "" });
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
+    const photo = await readPhoto(formData);
+    if (photo && "error" in photo) return { message: photo.error };
+    if (!parsed.data.body && !photo) return { message: t.writeFirst };
     const now = new Date();
     await db.$transaction([
-      db.groupMessage.create({ data: { userId: viewer.user.id, body: parsed.data.body, createdAt: now } }),
+      db.groupMessage.create({ data: { userId: viewer.user.id, body: parsed.data.body, createdAt: now, ...(photo ? { photo: { create: photo } } : {}) } }),
       db.user.update({ where: { id: viewer.user.id }, data: { groupReadAt: now } }),
     ]);
     revalidatePath("/app/messages", "layout");

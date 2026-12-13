@@ -237,8 +237,9 @@ export const userIdSchema = z.object({ userId: id });
 /** A bare record id (cuid). */
 export const idSchema = id;
 export const respondSchema = z.object({ connectionId: id, decision: z.enum(["accept", "decline"]) });
-export const messageSchema = z.object({ to: id, body: text(2000).min(1, "Write a message first.") });
-export const groupMessageSchema = z.object({ body: text(2000).min(1, "Write a message first.") });
+// A message's text may be empty when a photo is attached (checked in sendMessage / sendGroupMessage).
+export const messageSchema = z.object({ to: id, body: text(2000) });
+export const groupMessageSchema = z.object({ body: text(2000) });
 export const groupMessageIdSchema = z.object({ messageId: id });
 export const messageRefSchema = z.object({ kind: z.enum(["dm", "group"]), messageId: id });
 export const messageEditSchema = messageRefSchema.extend({ body: text(2000).min(1, "Write a message first.") });

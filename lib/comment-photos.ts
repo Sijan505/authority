@@ -10,3 +10,7 @@ export const commentPhotoUrl = (id: string, small = false) => `/api/comment-phot
 
 /** Where a forum post's photo is served; `small` gives the 800 px copy. */
 export const postPhotoUrl = (id: string, small = false) => `/api/post-photo/${id}${small ? "?size=small" : ""}`;
+
+/** Where a message's photo is served (`dm` or `group`); `small` gives the 800 px copy. */
+export const messagePhotoUrl = (kind: "dm" | "group", id: string, small = false) =>
+  `/api/message-photo/${kind}/${id}${small ? "?size=small" : ""}`;
