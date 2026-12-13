@@ -79,6 +79,12 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
               {user.contact && user.contact !== user.email && <> · {user.contact}</>}
             </p>
           </div>
+          {/* Admins message active members in the app, without connecting. */}
+          {current && user.role === "MEMBER" && user.status === "ACTIVE" && user.onboardedAt && user.id !== admin.user.id && (
+            <Link href={`/app/messages/${user.id}`} className="btn btn-sm">
+              Message
+            </Link>
+          )}
         </div>
 
         <dl className="adm-facts mt-6">

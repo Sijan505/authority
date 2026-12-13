@@ -61,6 +61,30 @@ export async function areConnected(a: string, b: string) {
   return c?.status === "ACCEPTED";
 }
 
+// Admins message members without connecting; a member can reply once an admin has written to them.
+
+/** Admin accounts that aren't suspended. */
+export const adminUserWhere = (): Prisma.UserWhereInput => ({ role: "ADMIN", status: { not: "SUSPENDED" } });
+
+/** True if adminId is an admin who has sent this member a private message (so the member may reply). */
+export async function adminHasWritten(adminId: string, memberId: string) {
+  const [admin, sent] = await Promise.all([
+    db.user.count({ where: { id: adminId, ...adminUserWhere() } }),
+    db.message.count({ where: { senderId: adminId, recipientId: memberId } }),
+  ]);
+  return admin > 0 && sent > 0;
+}
+
+/** Admins who have written to this member: their conversations show in the member's inbox. */
+export async function adminsWhoWrote(memberId: string) {
+  const rows = await db.message.findMany({
+    where: { recipientId: memberId, sender: adminUserWhere() },
+    distinct: ["senderId"],
+    select: { senderId: true },
+  });
+  return rows.map((r) => r.senderId);
+}
+
 /** Counts for the app's tab badges and bell. */
 export async function socialCounts(userId: string) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { groupReadAt: true } });

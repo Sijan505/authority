@@ -14,32 +14,37 @@ export const metadata = { title: "Members" };
 
 type Tab = "all" | "requests" | "connected";
 
-/** Find members across every field, answer requests, and see connections. Members only. */
+/**
+ * Find members across every field, answer requests, and see connections. Members, and admins
+ * (who see everyone and message without connecting). A city shows only for connections.
+ */
 export default async function MembersPage({ searchParams }: PageProps<"/app/members">) {
   const viewer = await requireAppAccess();
   const t = copy.social;
   const sp = await searchParams;
-  const tab: Tab = sp.tab === "requests" || sp.tab === "connected" ? sp.tab : "all";
+  const admin = viewer.isAdmin;
+  // Admins don't connect, so they only have the full list.
+  const tab: Tab = !admin && (sp.tab === "requests" || sp.tab === "connected") ? sp.tab : "all";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   const field = typeof sp.field === "string" ? sp.field : "";
 
-  if (viewer?.plan !== "PRO") {
+  if (viewer.plan !== "PRO" && !admin) {
     return (
       <main>
         <AppHeader label={copy.app.tabs.connect} title={t.members}>
           <SocialSwitch active="members" />
         </AppHeader>
-        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl="/app/members" />
+        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl="/app/members" />
       </main>
     );
   }
 
   const me = viewer.user.id;
-  const hidden = await blockedIds(me);
+  const hidden = admin ? [] : await blockedIds(me);
   const [fields, mine, pendingIn] = await Promise.all([
     db.field.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true } }),
-    db.connection.findMany({ where: { OR: [{ requesterId: me }, { addresseeId: me }] } }),
-    db.connection.count({ where: { addresseeId: me, status: "PENDING" } }),
+    admin ? [] : db.connection.findMany({ where: { OR: [{ requesterId: me }, { addresseeId: me }] } }),
+    admin ? 0 : db.connection.count({ where: { addresseeId: me, status: "PENDING" } }),
   ]);
   const byOther = new Map(mine.map((c) => [c.requesterId === me ? c.addresseeId : c.requesterId, c]));
 
@@ -81,31 +86,33 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
   return (
     <main>
       <AppHeader label={copy.app.tabs.connect} title={t.members}>
-        <p className="mt-2 text-[0.875rem] text-mute">{t.membersIntro}</p>
+        <p className="mt-2 text-[0.875rem] text-mute">{admin ? t.adminMembersIntro : t.membersIntro}</p>
         <SocialSwitch active="members" userId={me} />
       </AppHeader>
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
         {/* All / Requests / Connected as a sliding pill control. */}
-        <nav aria-label={t.members} className="grid grid-cols-3 gap-1 rounded-full bg-gold-pale p-1">
-          {(["all", "requests", "connected"] as Tab[]).map((key) => (
-            <Link
-              key={key}
-              href={tabLink(key)}
-              aria-current={tab === key ? "page" : undefined}
-              className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full text-sm transition-colors ${tab === key ? "bg-paper font-medium text-ink shadow-sm" : "text-mute hover:text-ink"}`}
-            >
-              {t.tabs[key]}
-              {key === "requests" && pendingIn > 0 && (
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.6875rem] font-medium">{pendingIn}</span>
-              )}
-            </Link>
-          ))}
-        </nav>
+        {!admin && (
+          <nav aria-label={t.members} className="grid grid-cols-3 gap-1 rounded-full bg-gold-pale p-1">
+            {(["all", "requests", "connected"] as Tab[]).map((key) => (
+              <Link
+                key={key}
+                href={tabLink(key)}
+                aria-current={tab === key ? "page" : undefined}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-full text-sm transition-colors ${tab === key ? "bg-paper font-medium text-ink shadow-sm" : "text-mute hover:text-ink"}`}
+              >
+                {t.tabs[key]}
+                {key === "requests" && pendingIn > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.6875rem] font-medium">{pendingIn}</span>
+                )}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {tab === "all" && (
           <>
-            <form className="ig-input mt-4 flex items-center gap-2 rounded-full pr-1.5 pl-4" role="search">
+            <form className={`ig-input ${admin ? "" : "mt-4"} flex items-center gap-2 rounded-full pr-1.5 pl-4`} role="search">
               <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0 text-mute" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 <path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5" />
               </svg>
@@ -147,10 +154,10 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
                       </span>
                     </span>
                     <span className="mt-3 block w-full truncate font-medium">{p.name}</span>
-                    <span className="block h-5 w-full truncate text-[0.8125rem] text-mute">{p.city}</span>
+                    <span className="block h-5 w-full truncate text-[0.8125rem] text-mute">{admin || relation === "connected" ? p.city : ""}</span>
                   </Link>
                   <div className="mt-3 w-full">
-                    {relation === "connected" ? (
+                    {admin || relation === "connected" ? (
                       <Link href={`/app/messages/${p.id}`} className="btn btn-sm btn-alt w-full !rounded-lg">
                         {t.message}
                       </Link>

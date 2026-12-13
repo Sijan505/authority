@@ -8,7 +8,7 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
-import { areConnected, blockedEitherWay, connectionBetween, isActiveMember } from "@/lib/social";
+import { adminHasWritten, areConnected, blockedEitherWay, connectionBetween, isActiveMember } from "@/lib/social";
 import { groupMessageIdSchema, groupMessageSchema, messageEditSchema, messageRefSchema, messageSchema, pushSubscriptionSchema, respondSchema, userIdSchema, type ActionState } from "@/lib/validation";
 
 const t = copy.social;
@@ -93,15 +93,30 @@ export async function disconnect(_prev: ActionState, formData: FormData): Promis
   });
 }
 
-/** Send a private message to a connected member. */
+/** A member or an admin: the people who can send private messages. */
+async function assertMessenger() {
+  const viewer = await assertViewer();
+  if (viewer.isAdmin) return viewer;
+  return assertPro();
+}
+
+/**
+ * Send a private message. Members message their connections, and reply to an admin who wrote
+ * to them; admins message any active member without connecting.
+ */
 export async function sendMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("message", { max: 120, windowSeconds: 600 }, async (): Promise<ActionState> => {
-    const viewer = await assertPro();
+    const viewer = await assertMessenger();
     const parsed = messageSchema.safeParse({ to: formData.get("to"), body: formData.get("body") ?? "" });
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
     const { to, body } = parsed.data;
-    await assertCanReach(viewer.user.id, to);
-    if (!(await areConnected(viewer.user.id, to))) throw new AccessError(t.connectFirst);
+    if (to === viewer.user.id) throw new AccessError(copy.errors.forbidden);
+    if (viewer.isAdmin) {
+      if (!(await isActiveMember(to))) throw new AccessError(t.unavailable);
+    } else if (!(await adminHasWritten(to, viewer.user.id))) {
+      await assertCanReach(viewer.user.id, to);
+      if (!(await areConnected(viewer.user.id, to))) throw new AccessError(t.connectFirst);
+    }
 
     await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body } });
     // One unread "new message" notice per conversation, not one per message.
@@ -167,7 +182,7 @@ function refreshMessages(kind: "dm" | "group", otherId: string | null) {
 /** Edit a message you sent, within MESSAGE_EDIT_MINUTES of sending it. */
 export async function editMessage(input: { kind: "dm" | "group"; messageId: string; body: string }): Promise<ActionState> {
   return runAction("message-edit", { max: 60, windowSeconds: 600 }, async (): Promise<ActionState> => {
-    const viewer = await assertPro();
+    const viewer = await assertMessenger();
     const parsed = messageEditSchema.safeParse(input);
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
     const { kind, messageId, body } = parsed.data;

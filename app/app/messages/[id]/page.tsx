@@ -9,29 +9,36 @@ import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
-import { activeMemberWhere, areConnected, blockedEitherWay } from "@/lib/social";
+import { activeMemberWhere, adminHasWritten, adminUserWhere, areConnected, blockedEitherWay } from "@/lib/social";
 
 export const metadata = { title: "Conversation" };
 
-/** A private conversation with one connected member. Opening it marks their messages read. */
+/**
+ * A private conversation. Members talk with their connections, and with an admin who has written
+ * to them; admins can open a conversation with any active member. Opening it marks their messages read.
+ */
 export default async function ConversationPage({ params }: PageProps<"/app/messages/[id]">) {
   const { id } = await params;
   const viewer = await requireAppAccess();
   const t = copy.social;
-  if (viewer?.plan !== "PRO") {
+  const admin = viewer.isAdmin;
+  if (viewer.plan !== "PRO" && !admin) {
     return (
       <main>
         <AppHeader label={t.messages} />
-        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl={`/app/messages/${id}`} />
+        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl={`/app/messages/${id}`} />
       </main>
     );
   }
   const me = viewer.user.id;
-  const [person, connected, blocked] = await Promise.all([
-    db.user.findFirst({ where: { id, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
-    areConnected(me, id),
-    blockedEitherWay(me, id),
+  const select = { id: true, name: true, image: true, photoUpdatedAt: true } as const;
+  // Admins talk to any active member. A member talks to a member, or to an admin who wrote to them.
+  const [member, team] = await Promise.all([
+    db.user.findFirst({ where: { id, ...activeMemberWhere() }, select }),
+    admin ? null : adminHasWritten(id, me).then((ok) => (ok ? db.user.findFirst({ where: { id, ...adminUserWhere() }, select }) : null)),
   ]);
+  const person = member ?? team;
+  const [connected, blocked] = admin || team ? [true, false] : await Promise.all([areConnected(me, id), blockedEitherWay(me, id)]);
   if (!person || blocked || id === me) notFound();
 
   const recent = await db.message.findMany({
@@ -59,17 +66,27 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
           <Link href="/app/messages" aria-label={t.messages} className="grid h-11 w-11 place-items-center text-xl">
             ‹
           </Link>
-          <Link href={`/app/members/${person.id}`} className="flex min-w-0 items-center gap-3">
-            <Avatar name={person.name} image={photoUrl(person)} size={40} />
-            <span className="min-w-0">
-              <span className="block truncate font-serif text-[1.125rem]">{person.name}</span>
+          {team ? (
+            <span className="flex min-w-0 items-center gap-3">
+              <Avatar name={person.name} image={photoUrl(person)} size={40} />
+              <span className="min-w-0">
+                <span className="block truncate font-serif text-[1.125rem]">{person.name}</span>
+                <span className="block text-[0.6875rem] tracking-[0.2em] text-tika uppercase">{t.team}</span>
+              </span>
             </span>
-          </Link>
+          ) : (
+            <Link href={`/app/members/${person.id}`} className="flex min-w-0 items-center gap-3">
+              <Avatar name={person.name} image={photoUrl(person)} size={40} />
+              <span className="min-w-0">
+                <span className="block truncate font-serif text-[1.125rem]">{person.name}</span>
+              </span>
+            </Link>
+          )}
         </div>
       </header>
 
       <div className="mx-auto max-w-xl px-4 pt-4">
-        <p className="mb-4 text-center text-xs text-mute">{t.privacy}</p>
+        <p className="mb-4 text-center text-xs text-mute">{team || admin ? t.teamPrivacy : t.privacy}</p>
         <ol>
           {thread.map(({ m, divider, pos, endsRun }) => {
             const mine = m.senderId === me;

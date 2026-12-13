@@ -10,7 +10,7 @@ import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { groupUnread } from "@/lib/group";
-import { activeMemberWhere, blockedIds } from "@/lib/social";
+import { activeMemberWhere, adminUserWhere, adminsWhoWrote, blockedIds } from "@/lib/social";
 
 export const metadata = { title: "Messages" };
 
@@ -31,27 +31,47 @@ const Count = ({ n }: { n: number }) => (
   </span>
 );
 
-/** Conversations with connected members, latest first, with unread counts. */
+/**
+ * Conversations, latest first, with unread counts: a member's connections and any admin who wrote
+ * to them; for an admin, every member they have talked with. Only members see the group room.
+ */
 export default async function MessagesPage() {
   const viewer = await requireAppAccess();
   const t = copy.social;
-  if (viewer?.plan !== "PRO") {
+  const admin = viewer.isAdmin;
+  if (viewer.plan !== "PRO" && !admin) {
     return (
       <main>
         <AppHeader label={copy.app.tabs.connect} title={t.messages}>
           <SocialSwitch active="messages" />
         </AppHeader>
-        <MembersLocked signedIn={!!viewer} admin={!!viewer?.isAdmin} callbackUrl="/app/messages" />
+        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl="/app/messages" />
       </main>
     );
   }
   const me = viewer.user.id;
-  const hidden = await blockedIds(me);
-  const connections = await db.connection.findMany({ where: { status: "ACCEPTED", OR: [{ requesterId: me }, { addresseeId: me }] } });
-  const ids = connections.map((c) => (c.requesterId === me ? c.addresseeId : c.requesterId)).filter((id) => !hidden.includes(id));
+  const hidden = admin ? [] : await blockedIds(me);
+  let ids: string[];
+  let teamIds: string[] = [];
+  if (admin) {
+    // Everyone the admin has written to or heard from.
+    const [to, from] = await Promise.all([
+      db.message.findMany({ where: { senderId: me }, distinct: ["recipientId"], select: { recipientId: true } }),
+      db.message.findMany({ where: { recipientId: me }, distinct: ["senderId"], select: { senderId: true } }),
+    ]);
+    ids = [...new Set([...to.map((m) => m.recipientId), ...from.map((m) => m.senderId)])];
+  } else {
+    const connections = await db.connection.findMany({ where: { status: "ACCEPTED", OR: [{ requesterId: me }, { addresseeId: me }] } });
+    ids = connections.map((c) => (c.requesterId === me ? c.addresseeId : c.requesterId)).filter((id) => !hidden.includes(id));
+    teamIds = await adminsWhoWrote(me);
+  }
+  const peopleWhere = admin
+    ? { id: { in: ids }, ...activeMemberWhere() }
+    : { OR: [{ id: { in: ids }, ...activeMemberWhere() }, { id: { in: teamIds }, ...adminUserWhere() }] };
+  ids = [...ids, ...teamIds];
 
   const [people, unread, groupLast, groupNew, memberCount, faces] = await Promise.all([
-    db.user.findMany({ where: { id: { in: ids }, ...activeMemberWhere() }, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
+    db.user.findMany({ where: peopleWhere, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
     db.message.groupBy({ by: ["senderId"], where: { recipientId: me, readAt: null, senderId: { in: ids } }, _count: { _all: true } }),
     db.groupMessage.findFirst({
       where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
@@ -88,44 +108,46 @@ export default async function MessagesPage() {
     <main>
       <LiveRefresh every={8000} />
       <AppHeader label={copy.app.tabs.connect} title={t.messages}>
-        <p className="mt-2 text-[0.875rem] text-mute">{t.messagesIntro}</p>
+        <p className="mt-2 text-[0.875rem] text-mute">{admin ? t.adminMessagesIntro : t.messagesIntro}</p>
         <SocialSwitch active="messages" userId={me} />
       </AppHeader>
       <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
         {/* Authority Members: the group room for every member, set apart as a featured card. */}
-        <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
-          <div className="flex items-start gap-4">
-            <GroupCrest size={56} />
-            <div className="min-w-0 flex-1">
-              <p className="ed-kicker text-tika">{t.groupKicker}</p>
-              <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>
-              <p className="mt-0.5 text-[0.8125rem] text-mute">{copy.group.intro}</p>
+        {!admin && (
+          <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
+            <div className="flex items-start gap-4">
+              <GroupCrest size={56} />
+              <div className="min-w-0 flex-1">
+                <p className="ed-kicker text-tika">{t.groupKicker}</p>
+                <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>
+                <p className="mt-0.5 text-[0.8125rem] text-mute">{copy.group.intro}</p>
+              </div>
+              {groupNew > 0 ? <Count n={groupNew} /> : <span className="mt-1 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>}
             </div>
-            {groupNew > 0 ? <Count n={groupNew} /> : <span className="mt-1 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>}
-          </div>
-          <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
-            {faces.length > 0 && (
-              <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
-                {faces.map((f) => (
-                  <span key={f.id} className="rounded-full ring-2 ring-paper">
-                    <Avatar name={f.name} image={photoUrl(f)} size={26} />
-                  </span>
-                ))}
+            <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
+              {faces.length > 0 && (
+                <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                  {faces.map((f) => (
+                    <span key={f.id} className="rounded-full ring-2 ring-paper">
+                      <Avatar name={f.name} image={photoUrl(f)} size={26} />
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${groupNew ? "font-medium text-ink" : "text-mute"}`}>
+                {!groupLast
+                  ? copy.group.preview
+                  : groupLast.kind === "join"
+                    ? groupLast.body
+                    : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${groupLast.body}`}
               </span>
-            )}
-            <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${groupNew ? "font-medium text-ink" : "text-mute"}`}>
-              {!groupLast
-                ? copy.group.preview
-                : groupLast.kind === "join"
-                  ? groupLast.body
-                  : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${groupLast.body}`}
-            </span>
-            <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
-          </div>
-        </Link>
+              <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
+            </div>
+          </Link>
+        )}
 
         {/* Private messages: one-to-one conversations with connections. */}
-        <section aria-labelledby="dm-h" className="mt-8">
+        <section aria-labelledby="dm-h" className={admin ? "" : "mt-8"}>
           <div className="mb-3 flex items-baseline justify-between px-1">
             <h2 id="dm-h" className="font-serif text-[1.375rem]">
               {t.privateMessages}
@@ -172,7 +194,10 @@ export default async function MessagesPage() {
                       <Avatar name={p.name} image={photoUrl(p)} size={50} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-3">
-                          <span className={`truncate font-serif text-[1.0625rem] ${n ? "font-medium" : ""}`}>{p.name}</span>
+                          <span className={`truncate font-serif text-[1.0625rem] ${n ? "font-medium" : ""}`}>
+                            {p.name}
+                            {teamIds.includes(p.id) && <span className="ml-2 align-middle text-[0.625rem] tracking-[0.18em] text-tika uppercase">{t.team}</span>}
+                          </span>
                           {p.last && <span className={`shrink-0 text-[0.75rem] tabular-nums ${n ? "font-medium text-tika" : "text-mute"}`}>{chatAgo(p.last.createdAt)}</span>}
                         </span>
                         <span className="mt-0.5 flex items-center justify-between gap-3">
