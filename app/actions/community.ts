@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { copy } from "@/content/copy";
-import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds } from "@/lib/access";
+import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds, memberFieldWhere } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { db } from "@/lib/db";
 import { blockSchema, commentSchema, fieldErrors, postSchema, reportSchema, type ActionState } from "@/lib/validation";
@@ -42,15 +42,24 @@ export async function addPost(_prev: ActionState, formData: FormData): Promise<A
       parentId: formData.get("parentId") || undefined,
     });
     if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-    const fieldId = viewer.user.fieldId!;
+    // Members post in their own field; admins choose one (a reply goes in its post's field).
+    let fieldId = viewer.user.fieldId;
 
     if (parsed.data.parentId) {
       const hidden = await hiddenUserIds(viewer.user.id);
       const parent = await db.discussionPost.findFirst({
-        where: { id: parsed.data.parentId, fieldId, parentId: null, removedAt: null, userId: { notIn: hidden } },
+        where: { id: parsed.data.parentId, ...memberFieldWhere(viewer), parentId: null, removedAt: null, userId: { notIn: hidden } },
+        select: { fieldId: true },
       });
       if (!parent) throw new AccessError(copy.errors.forbidden);
+      fieldId = parent.fieldId;
+    } else if (viewer.staff) {
+      const picked = String(formData.get("fieldId") ?? "");
+      const field = picked ? await db.field.findUnique({ where: { id: picked }, select: { id: true } }) : null;
+      if (!field) return { errors: { fieldId: copy.discussion.chooseField } };
+      fieldId = field.id;
     }
+    if (!fieldId) throw new AccessError(copy.errors.forbidden);
 
     await db.discussionPost.create({
       data: { fieldId, userId: viewer.user.id, body: parsed.data.body, parentId: parsed.data.parentId ?? null },
@@ -72,12 +81,12 @@ export async function reportContent(_prev: ActionState, formData: FormData): Pro
     if (!parsed.success) return { errors: fieldErrors(parsed.error) };
     const { targetType, targetId, reason } = parsed.data;
 
-    // Members can only report content they are allowed to see: same field.
-    const fieldId = viewer.user.fieldId!;
+    // Members can only report content they are allowed to see: same field (admins: any field).
+    const inField = memberFieldWhere(viewer);
     const visible =
       targetType === "comment"
-        ? await db.comment.findFirst({ where: { id: targetId, article: { fieldId } } })
-        : await db.discussionPost.findFirst({ where: { id: targetId, fieldId } });
+        ? await db.comment.findFirst({ where: { id: targetId, article: inField } })
+        : await db.discussionPost.findFirst({ where: { id: targetId, ...inField } });
     if (!visible) throw new AccessError(copy.errors.forbidden);
 
     await db.report.create({

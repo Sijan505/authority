@@ -14,7 +14,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const fields = (await listFields()).map((f) => ({ slug: f.slug, name: f.name, accent: fieldConfig(f.slug).accent, own: f.id === viewer.user.fieldId }));
   const links = [
     { href: "/dashboard/articles", label: t.myArticles },
-    { href: "/dashboard/membership", label: t.membership },
+    // Admin accounts have no membership to manage.
+    ...(viewer.staff ? [] : [{ href: "/dashboard/membership", label: t.membership }]),
     // Members only.
     ...(member
       ? [
@@ -27,8 +28,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const footer = (
     <div className="ed-card p-4 text-[0.875rem]">
       <p className="text-mute">{e.statPlan}</p>
-      <p className="mt-0.5 font-serif text-[1.125rem]">{member ? e.planMember : e.planContributor}</p>
-      {member && viewer.daysLeft !== null ? (
+      <p className="mt-0.5 font-serif text-[1.125rem]">{viewer.staff ? e.planAdmin : member ? e.planMember : e.planContributor}</p>
+      {viewer.staff ? null : member && viewer.daysLeft !== null ? (
         <p className="mt-1 text-mute">{e.planDaysLeft(viewer.daysLeft)}</p>
       ) : viewer.isAdmin ? (
         <p className="mt-1 text-mute">{e.planAdmin}</p>

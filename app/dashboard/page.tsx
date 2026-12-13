@@ -31,17 +31,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const slug = (await searchParams).field;
   const field = typeof slug === "string" ? await db.field.findUnique({ where: { slug } }) : null;
   const fieldId = field?.id;
-  const ownField = !!viewer.user.fieldId && (!field || field.id === viewer.user.fieldId);
+  // Admins see every field's offers (or the field picked in the sidebar).
+  const ownField = viewer.staff || (!!viewer.user.fieldId && (!field || field.id === viewer.user.fieldId));
 
   const [articles, comments, stats, offers, pro] = await Promise.all([
     latestArticles({ fieldId, take: 12 }),
     unlocked ? facultyComments({ fieldId, take: 6 }) : Promise.resolve([]),
     viewerStats(viewer, fieldId),
     // Partner offers stay with the member's own field.
-    member && ownField ? db.offer.findMany({ where: liveOffersWhere(viewer.user.fieldId!), orderBy: [{ venue: "asc" }, { createdAt: "desc" }] }) : Promise.resolve([]),
+    member && ownField ? db.offer.findMany({ where: liveOffersWhere(viewer.staff ? fieldId : viewer.user.fieldId!), orderBy: [{ venue: "asc" }, { createdAt: "desc" }] }) : Promise.resolve([]),
     proStatus(viewer.user.id, member),
   ]);
   const f = field ? fieldConfig(field.slug) : null;
+  // Members see their own field's offers; admins the picked field's, or every field's.
+  const offersField = viewer.staff ? field : viewer.user.field;
   const first = firstName(viewer.user.name);
   const [cover, ...rest] = articles;
 
@@ -65,9 +68,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <StatCard label={e.statOwn} value={stats.ownArticles} hint={e.statOwnHint} href="/dashboard/articles" />
         <StatCard
           label={e.statPlan}
-          value={member ? e.planMember : e.planContributor}
-          hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : viewer.isAdmin ? e.planAdmin : <span className="text-tika">{e.planUpgrade}</span>}
-          href="/dashboard/membership"
+          value={viewer.staff ? e.planAdmin : member ? e.planMember : e.planContributor}
+          hint={member && viewer.daysLeft !== null ? e.planDaysLeft(viewer.daysLeft) : viewer.staff ? copy.app.adminPanel : <span className="text-tika">{e.planUpgrade}</span>}
+          href={viewer.staff ? "/admin" : "/dashboard/membership"}
           feature
         />
       </StatRow>
@@ -101,12 +104,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             )}
           </section>
 
-          {member && ownField && viewer.user.field && (
+          {member && ownField && (offersField || viewer.staff) && (
             <section aria-labelledby="offers-h">
               <h2 id="offers-h" className="font-serif text-[2rem] leading-tight">
-                {fieldConfig(viewer.user.field.slug).offersTitle}
+                {offersField ? fieldConfig(offersField.slug).offersTitle : t.allOffersTitle}
               </h2>
-              <p className="mt-1 text-mute">{fieldConfig(viewer.user.field.slug).offersIntro}</p>
+              <p className="mt-1 text-mute">{offersField ? fieldConfig(offersField.slug).offersIntro : t.allOffersIntro}</p>
               {offers.length ? (
                 <ul className="ed-card mt-5 divide-y divide-line">
                   {offers.map((o) => (

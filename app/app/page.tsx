@@ -86,7 +86,7 @@ export default async function AppHome() {
   const own = viewer.user.fieldId;
   const reading = [...latest.filter((x) => x.fieldId === own), ...latest.filter((x) => x.fieldId !== own)].slice(0, 3);
   const avatar = viewer ? photoUrl(viewer.user) : null;
-  const tier = !viewer ? a.tierGuest : member ? a.tierMember : viewer.isAdmin ? copy.nav.admin : a.tierNotMember;
+  const tier = !viewer ? a.tierGuest : viewer.staff ? copy.nav.admin : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
   const e = copy.home.issue.event;
 

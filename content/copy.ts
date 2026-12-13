@@ -705,6 +705,7 @@ export const copy = {
     verify: {
       label: "Membership check",
       active: "Active member",
+      admin: "Authority admin",
       inactive: "Not an active member",
       validUntil: "Valid to",
       checked: "Checked",
@@ -1008,6 +1009,8 @@ export const copy = {
   },
 
   dashboard: {
+    allOffersTitle: "Partner offers",
+    allOffersIntro: "Live offers in every field.",
     pendingHeading: "Payment pending",
     pendingBody: "We've received your payment details. Your membership starts as soon as our team verifies it.",
     rejectedHeading: "Payment not verified",
@@ -1095,12 +1098,17 @@ export const copy = {
     blockConfirm: "You won't see this member's posts or comments.",
     empty: "No posts yet. Start the conversation.",
     removed: "[removed by a moderator]",
+    // Admins see every field's feed and pick the field for a new post.
+    staffIntro: "Every field's discussion, newest first. Choose the field for a new post.",
+    fieldLabel: "Field",
+    chooseField: "Choose the field to post in.",
   },
 
   directory: {
     heading: "Member directory",
     intro: "Members in your field.",
     empty: "No other members in your field yet.",
+    staffIntro: "Active members in every field.",
   },
 
   about: {

@@ -43,17 +43,46 @@ export function CommentForm({ articleId }: { articleId: string }) {
   );
 }
 
-export function PostForm({ parentId, variant = "web" }: { parentId?: string; variant?: "web" | "app" }) {
+export function PostForm({
+  parentId,
+  variant = "web",
+  fields,
+}: {
+  parentId?: string;
+  variant?: "web" | "app";
+  /** Admins only: the fields to choose from for a new post. */
+  fields?: { id: string; name: string }[];
+}) {
   const [state, action] = useActionState(addPost, initial);
   const ref = useResetOnSuccess(state);
   const t = copy.discussion;
   const id = parentId ? `reply-${parentId}` : "post-body";
+  const fieldPicker =
+    fields && !parentId ? (
+      <div className="mb-2">
+        <label htmlFor={`${id}-field`} className="sr-only">
+          {t.fieldLabel}
+        </label>
+        <select id={`${id}-field`} name="fieldId" required defaultValue="" className="input text-base">
+          <option value="" disabled>
+            {t.fieldLabel}
+          </option>
+          {fields.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+        <FieldError id={`${id}-field-e`} message={state.errors?.fieldId} />
+      </div>
+    ) : null;
 
   // The app's feed: a rounded box with a blue Post / Reply, like a social app.
   if (variant === "app") {
     return (
       <form ref={ref} action={action} className={parentId ? "mt-2" : ""}>
         {parentId && <input type="hidden" name="parentId" value={parentId} />}
+        {fieldPicker}
         <label htmlFor={id} className="sr-only">
           {parentId ? t.replyLabel : t.label}
         </label>
@@ -78,6 +107,7 @@ export function PostForm({ parentId, variant = "web" }: { parentId?: string; var
   return (
     <form ref={ref} action={action} className={parentId ? "mt-3" : ""}>
       {parentId && <input type="hidden" name="parentId" value={parentId} />}
+      {fieldPicker}
       <label htmlFor={id} className={parentId ? "sr-only" : "label"}>
         {parentId ? t.replyLabel : t.label}
       </label>

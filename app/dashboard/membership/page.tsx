@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { formatDate } from "@/components/ArticleCard";
 import { cycleLabels, formatNPR, packages, paymentMethods } from "@/config/pricing";
 import { copy } from "@/content/copy";
@@ -23,6 +24,8 @@ const Check = () => (
 
 export default async function MembershipPage() {
   const viewer = await requireOnboarded();
+  // Admin accounts are never members: nothing to buy or renew here.
+  if (viewer.staff) redirect("/dashboard");
   const t = copy.join;
   const member = viewer.plan === "PRO";
 

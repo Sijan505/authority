@@ -23,10 +23,11 @@ export function listFields() {
 }
 
 /** Offers that are switched on and inside their validity window. */
-export function liveOffersWhere(fieldId: string) {
+/** Live offers in one field, or in every field when fieldId is left out (admins). */
+export function liveOffersWhere(fieldId?: string) {
   const now = new Date();
   return {
-    fieldId,
+    ...(fieldId ? { fieldId } : {}),
     active: true,
     AND: [
       { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },

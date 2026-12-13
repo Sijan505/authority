@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import { formatDate } from "@/components/ArticleCard";
 import { BlockButton, PostForm, ReportButton } from "@/components/community";
 import { copy } from "@/content/copy";
-import { hiddenUserIds, requirePro } from "@/lib/access";
+import { hiddenUserIds, memberFieldWhere, requirePro } from "@/lib/access";
 import { db } from "@/lib/db";
+import { listFields } from "@/lib/queries";
 
 export const metadata: Metadata = { title: copy.discussion.heading };
 
 export default async function DiscussionPage() {
   const viewer = await requirePro();
   const t = copy.discussion;
-  const fieldId = viewer.user.fieldId!;
   const hidden = await hiddenUserIds(viewer.user.id);
+  const fields = viewer.staff ? await listFields() : undefined;
 
-  // Scoped to the viewer's field, and hides members blocked either way.
+  // Scoped to the viewer's field (admins: every field), and hides members blocked either way.
   const posts = await db.discussionPost.findMany({
-    where: { fieldId, parentId: null, userId: { notIn: hidden } },
+    where: { ...memberFieldWhere(viewer), parentId: null, userId: { notIn: hidden } },
     orderBy: { createdAt: "desc" },
     take: 50,
     include: {
@@ -47,10 +48,10 @@ export default async function DiscussionPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-4xl font-medium text-brown">{t.heading}</h1>
-      <p className="mt-2">{t.intro}</p>
+      <p className="mt-2">{viewer.staff ? t.staffIntro : t.intro}</p>
 
       <div className="card mt-8">
-        <PostForm />
+        <PostForm fields={fields} />
       </div>
 
       {posts.length === 0 ? (

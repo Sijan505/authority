@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BlockButton } from "@/components/community";
 import { copy } from "@/content/copy";
-import { requirePro } from "@/lib/access";
+import { memberFieldWhere, requirePro } from "@/lib/access";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: copy.directory.heading };
@@ -11,10 +11,10 @@ export default async function DirectoryPage() {
   const t = copy.directory;
 
   const [members, blocks] = await Promise.all([
-    // Names and fields only, for active (paying) members of the viewer's field.
+    // Names and fields only, for active (paying) members of the viewer's field (admins: every field).
     db.user.findMany({
       where: {
-        fieldId: viewer.user.fieldId,
+        ...memberFieldWhere(viewer),
         status: "ACTIVE",
         onboardedAt: { not: null },
         id: { not: viewer.user.id },
@@ -31,7 +31,7 @@ export default async function DirectoryPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-4xl font-medium text-brown">{t.heading}</h1>
-      <p className="mt-2">{t.intro}</p>
+      <p className="mt-2">{viewer.staff ? t.staffIntro : t.intro}</p>
       {members.length === 0 ? (
         <p className="mt-10">{t.empty}</p>
       ) : (

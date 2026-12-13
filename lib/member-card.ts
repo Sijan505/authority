@@ -33,12 +33,12 @@ export type CardData = {
   name: string;
   photo: string | null;
   member: boolean;
-  /** An admin-only account (never a member): the card says "Admin", not "Membership pending". */
+  /** An admin account (never a member): the card says "Admin" and its QR verifies them as admin. */
   admin: boolean;
   number: number | null;
   validUntil: Date | null;
   field: string | null; // the member's field, e.g. Hospitality
-  qr: string | null; // SVG markup, only for active members
+  qr: string | null; // SVG markup, only for active members and admins
 };
 
 /** Everything the membership card shows for this viewer. */
@@ -48,5 +48,5 @@ export async function cardFor(viewer: Viewer | null): Promise<CardData | null> {
   const number = await memberNumber(viewer);
   let qr: string | null = null;
   if (member) qr = await qrSvg(verifyUrl(await ensureMemberCode(viewer.user.id, viewer.user.memberCode)));
-  return { name: viewer.user.name ?? "", photo: photoUrl(viewer.user), member, admin: viewer.isAdmin && !member, number, validUntil: viewer.proExpiresAt, field: viewer.user.field?.name ?? null, qr };
+  return { name: viewer.user.name ?? "", photo: photoUrl(viewer.user), member, admin: viewer.staff, number, validUntil: viewer.proExpiresAt, field: viewer.user.field?.name ?? null, qr };
 }

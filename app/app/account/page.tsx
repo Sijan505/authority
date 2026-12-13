@@ -56,12 +56,13 @@ export default async function AccountPage() {
   const t = copy.app.account;
   const a = copy.app;
   const [number, card] = await Promise.all([memberNumber(viewer), cardFor(viewer)]);
-  const member = viewer.plan === "PRO";
+  // An admin account has member features but no membership to show or renew.
+  const member = viewer.plan === "PRO" && !viewer.staff;
 
   // App screens hide the website header, so this is the admins' way into Admin from the app.
   const links = [
     { href: "/admin", label: copy.nav.admin, icon: "admin", show: viewer.isAdmin },
-    { href: "/dashboard/membership", label: t.links.membership, icon: "membership", show: true },
+    { href: "/dashboard/membership", label: t.links.membership, icon: "membership", show: !viewer.staff },
     { href: "/dashboard", label: t.links.field, icon: "field", show: true },
     { href: `mailto:${site.contactEmail}`, label: t.links.contact, icon: "contact", show: true },
     { href: "/privacy", label: t.links.privacy, icon: "privacy", show: true },
@@ -87,26 +88,26 @@ export default async function AccountPage() {
             <h1 className="mt-4 font-serif text-[2rem] leading-tight">{viewer.user.name ?? a.guest.heading}</h1>
             <p className="mt-0.5 max-w-full truncate text-[0.875rem] text-mute">{viewer.user.email}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[0.75rem] font-medium">
-              {(member || !viewer.isAdmin) && (
+              {(member || !viewer.staff) && (
                 <span className={`rounded-full px-2.5 py-1 ${member ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/10"}`}>{member ? a.tierMember : t.none}</span>
               )}
               {number && <span className="rounded-full bg-white/10 px-2.5 py-1">{a.memberNo(number)}</span>}
               {viewer.user.field && <span className="rounded-full bg-white/10 px-2.5 py-1">{viewer.user.field.name}</span>}
-              {viewer.isAdmin && <span className="rounded-full bg-white/10 px-2.5 py-1">{copy.nav.admin}</span>}
+              {viewer.staff && <span className="rounded-full bg-white/10 px-2.5 py-1">{copy.nav.admin}</span>}
             </div>
           </PhotoUpload>
 
           {/* Membership: days left, a bar for the time remaining and the next step. */}
-          <Link href={viewer.isAdmin && !member ? "/admin" : "/dashboard/membership"} id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
+          <Link href={viewer.staff && !member ? "/admin" : "/dashboard/membership"} id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
             <span className="flex items-center justify-between gap-3">
               <span className="min-w-0">
                 <span className="block text-[0.6875rem] font-medium tracking-[0.18em] text-mute uppercase">{t.membership}</span>
                 <span className="mt-1 block font-serif text-[1.25rem] leading-tight">
-                  {member && viewer.daysLeft !== null ? copy.editorial.planDaysLeft(viewer.daysLeft) : viewer.isAdmin && !member ? copy.editorial.planAdmin : copy.editorial.planUpgrade}
+                  {member && viewer.daysLeft !== null ? copy.editorial.planDaysLeft(viewer.daysLeft) : viewer.staff && !member ? copy.editorial.planAdmin : copy.editorial.planUpgrade}
                 </span>
               </span>
               <span className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium ${viewer.showRenewal || !member ? "bg-[#d9ac52] text-[#3b1a12]" : "bg-white/15"}`}>
-                {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : viewer.isAdmin ? copy.app.adminPanel : copy.app.join.cta}
+                {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : viewer.staff ? copy.app.adminPanel : copy.app.join.cta}
               </span>
             </span>
             {member && (

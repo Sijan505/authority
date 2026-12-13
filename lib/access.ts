@@ -34,9 +34,12 @@ export const getViewer = cache(async () => {
   const hasPro = active.some((s) => s.startsAt && s.startsAt <= now);
 
   const suspended = user.status === "SUSPENDED";
-  const onboarded = !!user.onboardedAt && !!user.fieldId;
+  // Admin accounts are never members: they skip onboarding and payment, have no field, and
+  // still get every member feature, across all fields.
+  const staff = user.role === "ADMIN" && !suspended;
+  const onboarded = staff || (!!user.onboardedAt && !!user.fieldId);
   // Membership needs a verified payment; signing in and onboarding alone give no access.
-  const plan: Plan | null = suspended || !onboarded || !hasPro ? null : "PRO";
+  const plan: Plan | null = staff ? "PRO" : suspended || !onboarded || !hasPro ? null : "PRO";
 
   // Latest membership expiry across the current period and already-paid renewals.
   const proExpiresAt = plan === "PRO" ? (active[0]?.expiresAt ?? null) : null;
@@ -46,6 +49,8 @@ export const getViewer = cache(async () => {
     user,
     plan,
     suspended,
+    /** An admin account: member features in every field, without a membership. */
+    staff,
     // Password logins only grant admin for ADMIN_PASSWORD_SESSION_HOURS; then sign in again.
     isAdmin:
       user.role === "ADMIN" &&
@@ -72,7 +77,12 @@ export function canOpenApp(viewer: Viewer | null) {
 /** Viewer can use member features (comments, feed, directory) in this field. */
 export function canUsePro(viewer: Viewer | null, fieldId: string) {
   if (!viewer) return false;
-  return viewer.plan === "PRO" && viewer.onboarded && viewer.user.fieldId === fieldId;
+  return viewer.plan === "PRO" && viewer.onboarded && (viewer.staff || viewer.user.fieldId === fieldId);
+}
+
+/** Prisma filter for field-scoped member content (discussion, directory): admins see every field. */
+export function memberFieldWhere(viewer: Viewer): { fieldId?: string } {
+  return viewer.staff ? {} : { fieldId: viewer.user.fieldId! };
 }
 
 // ---- Page guards (redirect or 404) ----

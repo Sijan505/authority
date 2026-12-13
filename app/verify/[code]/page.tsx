@@ -20,13 +20,15 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[code]">
   const t = copy.app.verify;
   const user =
     code.length >= 12 && code.length <= 40
-      ? await db.user.findUnique({ where: { memberCode: code }, select: { id: true, name: true, image: true, photoUpdatedAt: true, status: true, field: { select: { name: true } } } })
+      ? await db.user.findUnique({ where: { memberCode: code }, select: { id: true, name: true, image: true, photoUpdatedAt: true, status: true, role: true, field: { select: { name: true } } } })
       : null;
 
   const now = new Date();
-  const active = user ? (await db.user.count({ where: { id: user.id, ...activeMemberWhere() } })) > 0 : false;
+  // An admin's card verifies them as admin (admins are never members).
+  const admin = !!user && user.role === "ADMIN" && user.status !== "SUSPENDED";
+  const active = admin || (user ? (await db.user.count({ where: { id: user.id, ...activeMemberWhere() } })) > 0 : false);
   const [sub, number] =
-    user && active
+    user && active && !admin
       ? await Promise.all([
           db.subscription.findFirst({
             where: { userId: user.id, package: "PRO", status: "ACTIVE", startsAt: { lte: now }, expiresAt: { gt: now } },
@@ -57,7 +59,7 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[code]">
             <h1 className="mt-5 font-serif text-[2rem] leading-tight font-light">{user.name}</h1>
             {user.field && <p className="mt-1 text-mute">{user.field.name}</p>}
             <p className={`mt-6 inline-block px-4 py-2 text-sm font-semibold tracking-[0.18em] uppercase ${active ? "bg-ink text-gold" : "border border-error text-error"}`}>
-              {active ? `✓ ${t.active}` : t.inactive}
+              {admin ? `✓ ${t.admin}` : active ? `✓ ${t.active}` : t.inactive}
             </p>
             {active && (
               <p className="mt-4 text-sm text-mute">

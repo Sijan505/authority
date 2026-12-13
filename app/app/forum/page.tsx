@@ -6,9 +6,10 @@ import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
 import { BlockButton, PostForm, ReportButton } from "@/components/community";
 import { copy } from "@/content/copy";
-import { hiddenUserIds, requireAppAccess } from "@/lib/access";
+import { hiddenUserIds, memberFieldWhere, requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
+import { listFields } from "@/lib/queries";
 
 export const metadata = { title: "Forum" };
 
@@ -22,7 +23,7 @@ const userSelect = { id: true, name: true, image: true, photoUpdatedAt: true } a
 export default async function ForumPage() {
   const viewer = await requireAppAccess();
   const t = copy.discussion;
-  const member = viewer.plan === "PRO" && viewer.onboarded && !!viewer.user.fieldId;
+  const member = viewer.plan === "PRO" && viewer.onboarded && (viewer.staff || !!viewer.user.fieldId);
 
   if (!member) {
     const f = copy.app.forum;
@@ -52,15 +53,20 @@ export default async function ForumPage() {
 
   const me = viewer.user.id;
   const hidden = await hiddenUserIds(me);
-  const posts = await db.discussionPost.findMany({
-    where: { fieldId: viewer.user.fieldId!, parentId: null, userId: { notIn: hidden } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: {
-      user: { select: userSelect },
-      replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, include: { user: { select: userSelect } } },
-    },
-  });
+  // Admins see every field's feed, each post tagged with its field.
+  const [posts, fields] = await Promise.all([
+    db.discussionPost.findMany({
+      where: { ...memberFieldWhere(viewer), parentId: null, userId: { notIn: hidden } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      include: {
+        user: { select: userSelect },
+        field: { select: { name: true } },
+        replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, include: { user: { select: userSelect } } },
+      },
+    }),
+    viewer.staff ? listFields() : Promise.resolve([]),
+  ]);
 
   type Item = (typeof posts)[number] | (typeof posts)[number]["replies"][number];
 
@@ -72,7 +78,9 @@ export default async function ForumPage() {
           <Link href={`/app/members/${item.user.id}`} className="font-medium hover:underline">
             {item.user.name}
           </Link>{" "}
-          <span className="text-mute">· {chatAgo(item.createdAt)}</span>
+          <span className="text-mute">
+            {viewer.staff && "field" in item && `· ${item.field.name} `}· {chatAgo(item.createdAt)}
+          </span>
         </p>
         {!item.removedAt && item.user.id !== me && (
           <details className="relative shrink-0">
@@ -94,8 +102,8 @@ export default async function ForumPage() {
 
   return (
     <main>
-      <AppHeader label={copy.app.tabs.forum} title={viewer.user.field?.name ?? t.heading}>
-        <p className="mt-2 text-[0.875rem] text-mute">{t.intro}</p>
+      <AppHeader label={copy.app.tabs.forum} title={viewer.staff ? t.heading : (viewer.user.field?.name ?? t.heading)}>
+        <p className="mt-2 text-[0.875rem] text-mute">{viewer.staff ? t.staffIntro : t.intro}</p>
       </AppHeader>
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
@@ -103,7 +111,7 @@ export default async function ForumPage() {
           <Avatar name={viewer.user.name} image={photoUrl(viewer.user)} size={40} />
           <div className="min-w-0 flex-1">
             <p className="mb-2 text-[0.875rem] font-medium">{viewer.user.name}</p>
-            <PostForm variant="app" />
+            <PostForm variant="app" fields={viewer.staff ? fields : undefined} />
           </div>
         </div>
 
