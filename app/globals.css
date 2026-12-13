@@ -3909,3 +3909,30 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
 .au-back:hover {
   text-decoration: underline;
 }
+
+/*
+ * Lighter effects for older phones: Safari before 16.2 (iOS 15) and Chrome before 111
+ * (older Android), the browsers without color-mix(). Their GPUs struggle with blur behind
+ * fixed bars and with layout work on every scroll frame, so here the blur is dropped, the hero
+ * wordmark only moves and fades (no letter-spacing change), and looping animations stop.
+ * Newer browsers never match this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .hero-word {
+    letter-spacing: 0.04em;
+  }
+  .sk,
+  .ins-pulse,
+  .ins-hint svg {
+    animation: none;
+  }
+  .ins-glow {
+    animation-iteration-count: 1;
+  }
+}
