@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parsePercent } from "@/lib/allocate";
+import { parseNepalInput } from "@/lib/events";
 import { cities, conciergeCategories, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -233,6 +234,8 @@ export const conciergeMemberReplySchema = z.object({
 
 export const userIdSchema = z.object({ userId: id });
 export const respondSchema = z.object({ connectionId: id, decision: z.enum(["accept", "decline"]) });
+/** A bare record id (cuid). */
+export const idSchema = id;
 export const messageSchema = z.object({ to: id, body: text(2000).min(1, "Write a message first.") });
 export const groupMessageSchema = z.object({ body: text(2000).min(1, "Write a message first.") });
 export const groupMessageIdSchema = z.object({ messageId: id });
@@ -300,6 +303,52 @@ export const shareholderSchema = z.object({
 export const monthSchema = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Invalid month.") });
 
 export function fieldErrors(error: z.ZodError) {
+// A date and time typed in Nepal time (datetime-local).
+const nepalDateTime = (message: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      const d = parseNepalInput(v);
+      if (!d) ctx.addIssue({ code: "custom", message });
+      return d ?? new Date(NaN);
+    });
+
+/** An event on the members' calendar (admin). Times are entered in Nepal time. */
+export const eventSchema = z
+  .object({
+    id: id.optional(),
+    kind: z.enum(["DINNER", "LAUNCH", "MEETUP"], { message: "Choose the kind of event." }),
+    title: text(150).min(1, "Give the event a title."),
+    description: text(4000).default(""),
+    venue: text(150).min(1, "Where is it?"),
+    city: text(60).default(""),
+    startsAt: nepalDateTime("Choose when it starts."),
+    endsAt: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const d = parseNepalInput(v);
+        if (!d) ctx.addIssue({ code: "custom", message: "Invalid end time." });
+        return d;
+      }),
+    capacity: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const n = Number(v);
+        if (!Number.isInteger(n) || n < 1 || n > 10000) ctx.addIssue({ code: "custom", message: "A whole number of places, or leave it blank." });
+        return n;
+      }),
+    published: z.coerce.boolean().default(false),
+    notify: z.coerce.boolean().default(false),
+  })
+  .refine((e) => !e.endsAt || e.endsAt > e.startsAt, { message: "The end must be after the start.", path: ["endsAt"] });
+
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "form");

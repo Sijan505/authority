@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
+import { EventsTeaser } from "@/components/EventsTeaser";
 import { MembersLocked } from "@/components/MembersLocked";
 import { SocialSwitch } from "@/components/SocialSwitch";
 import { LiveRefresh } from "@/components/social";
@@ -112,6 +113,8 @@ export default async function MessagesPage() {
         <SocialSwitch active="messages" userId={me} />
       </AppHeader>
       <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
+        {/* Coming up on the members' calendar: the next dinners, launches and meet-ups. */}
+        <EventsTeaser userId={me} />
         {/* Authority Members: the group room for every member, set apart as a featured card. */}
         {!admin && (
           <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">

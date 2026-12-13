@@ -22,6 +22,7 @@ const BADGE: Record<string, { cls: string; d: string }> = {
   "connect.accepted": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
   "concierge.reply": { cls: "bg-ink", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
   "concierge.member_reply": { cls: "bg-ink", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
+  "event.new": { cls: "bg-tika", d: "M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4.5M15.5 4v4.5" },
 };
 
 function Badge({ type }: { type: string }) {

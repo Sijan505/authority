@@ -47,7 +47,7 @@ const icons: Record<string, React.ReactNode> = {
 const tabs: { key: string; href: string; label: string; match?: string[] }[] = [
   { key: "home", href: "/app", label: t.home },
   { key: "articles", href: "/app/discover", label: t.articles, match: ["/app/discover"] },
-  { key: "connect", href: "/app/messages", label: t.connect, match: ["/app/messages", "/app/members"] },
+  { key: "connect", href: "/app/messages", label: t.connect, match: ["/app/messages", "/app/members", "/app/events"] },
   { key: "concierge", href: "/app/concierge", label: t.concierge },
   { key: "account", href: "/app/account", label: t.account },
 ];

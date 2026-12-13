@@ -3936,3 +3936,305 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     animation-iteration-count: 1;
   }
 }
+
+/*
+ * ---------- Events (app/app/events, components/events.tsx, admin/events) ----------
+ * Each kind has its own colour (--ev) and a soft tint (--ev-soft): dinners in gold, launches
+ * in wine, members' meet-ups in forest green. Chips use the colour as text on the tint, so they
+ * read on cream and on the charcoal theme alike.
+ */
+.ev-k-dinner {
+  --ev: #8a5a14;
+  --ev-soft: rgb(138 90 20 / 0.12);
+}
+.ev-k-launch {
+  --ev: #8c2f39;
+  --ev-soft: rgb(140 47 57 / 0.11);
+}
+.ev-k-meetup {
+  --ev: #2f6b4f;
+  --ev-soft: rgb(47 107 79 / 0.12);
+}
+html[data-app-theme="dark"]:has(.app-shell) .ev-k-dinner {
+  --ev: #d9ac52;
+  --ev-soft: rgb(217 172 82 / 0.16);
+}
+html[data-app-theme="dark"]:has(.app-shell) .ev-k-launch {
+  --ev: #ec9a9f;
+  --ev-soft: rgb(236 154 159 / 0.15);
+}
+html[data-app-theme="dark"]:has(.app-shell) .ev-k-meetup {
+  --ev: #85c9a6;
+  --ev-soft: rgb(133 201 166 / 0.15);
+}
+.ev-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ev, var(--color-tika));
+}
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ev);
+  background: var(--ev-soft);
+}
+.ev-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ev);
+}
+.ev-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-ivory);
+  background: var(--color-ink);
+}
+.ev-full {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-mute);
+  border: 1px solid var(--color-line);
+}
+
+/* The date as a calendar leaf. */
+.ev-date {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 3.25rem;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-paper);
+  text-align: center;
+}
+.ev-date-m {
+  padding: 0.15rem 0;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fff;
+  background: var(--ev, var(--color-tika));
+}
+html[data-app-theme="dark"]:has(.app-shell) .ev-date-m {
+  color: #191613;
+}
+.ev-date-d {
+  padding: 0.3rem 0 0.4rem;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ev-date-sm {
+  width: 2.75rem;
+}
+.ev-date-sm .ev-date-d {
+  font-size: 1.25rem;
+}
+/* On the dark featured card. */
+.ev-date-light {
+  border-color: rgb(255 255 255 / 0.25);
+  background: rgb(255 255 255 / 0.1);
+}
+.ev-date-light .ev-date-m {
+  color: #2e1209;
+  background: #f6e1ab;
+}
+.ev-date-light .ev-date-d {
+  color: #fcfbf0;
+}
+
+/* An event in a list, with its kind's colour down the left edge. */
+.ev-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem 0.9rem 0.9rem;
+  border-left: 3px solid var(--ev);
+}
+
+/* The next event, featured: deep brown to gold, like the wordmark. */
+.ev-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: 16px;
+  color: #fcfbf0;
+  background: linear-gradient(135deg, #2e1209 0%, #4a2010 55%, #7a4d12 100%);
+  box-shadow: 0 14px 34px -18px rgb(46 18 9 / 0.6);
+}
+.ev-hero-glow {
+  position: absolute;
+  inset: -40% -30% auto auto;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(246 225 171 / 0.22), transparent 65%);
+  pointer-events: none;
+}
+.ev-hero .ev-chip {
+  color: #f6e1ab;
+  background: rgb(255 255 255 / 0.12);
+}
+.ev-hero .ev-chip::before {
+  background: #f6e1ab;
+}
+
+/* The month. */
+.ev-cal {
+  padding: 1rem 0.75rem 0.75rem;
+}
+.ev-cal-nav {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--color-ink);
+}
+.ev-cal-nav:hover {
+  background: var(--color-gold-pale);
+}
+.ev-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.ev-cal-wd {
+  padding: 0.25rem 0 0.4rem;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  color: var(--color-mute);
+}
+.ev-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 3rem;
+  padding: 0.3rem 0 0.35rem;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+a.ev-day {
+  font-weight: 600;
+}
+a.ev-day:hover {
+  background: var(--color-gold-pale);
+}
+.ev-day-out {
+  color: var(--color-mute);
+  opacity: 0.4;
+}
+.ev-day-n {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+}
+.ev-day-today .ev-day-n {
+  box-shadow: inset 0 0 0 1.5px var(--color-tika);
+}
+.ev-day-on .ev-day-n {
+  color: var(--color-ivory);
+  background: var(--color-ink);
+}
+.ev-day-dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.ev-day-dots .ev-dot {
+  width: 6px;
+  height: 6px;
+}
+
+/* One event. */
+.ev-band {
+  height: 5px;
+  background: var(--ev);
+}
+.ev-facts {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--ev-soft);
+}
+.ev-facts dt {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ev);
+}
+.ev-facts dd {
+  margin-top: 0.15rem;
+  line-height: 1.45;
+}
+.ev-going-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--ev);
+  background: var(--ev-soft);
+}
+
+/* Admin: kind picker and list rows. */
+.ev-kind-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ev-kind-pick:has(input:checked) {
+  border-color: var(--ev);
+  background: var(--ev-soft);
+  font-weight: 600;
+}
+.ev-kind-pick:has(input:focus-visible) {
+  outline: 2px solid var(--ev);
+  outline-offset: 2px;
+}
+.ev-admin-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-left: 3px solid var(--ev);
+}
