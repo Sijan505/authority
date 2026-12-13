@@ -7,6 +7,7 @@ import { Reveal, ScrollWordmark } from "@/components/Motion";
 import { Eyebrow, Heading, Lede, Section, Wrap } from "@/components/Sections";
 import { copy } from "@/content/copy";
 import { getViewer } from "@/lib/access";
+import { siteUrl } from "@/lib/site-url";
 
 export default async function Home() {
   const { brand, home } = copy;
@@ -22,8 +23,19 @@ export default async function Home() {
       <InstallAppButton className={className} />
     );
 
+  // Tells Google the site's name and logo, for the logo beside it in search results.
+  const base = siteUrl();
+  const organization = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Authority",
+    url: base,
+    logo: `${base}/icons/icon-512.png`,
+  };
+
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
       <IntroLoader />
       <InquiryPrompt />
 
