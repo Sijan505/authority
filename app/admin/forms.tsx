@@ -170,7 +170,10 @@ export function FieldSelect({ fields, defaultValue, error }: { fields: Option[];
       <label htmlFor="f-fieldId" className="label">
         Field
       </label>
-      <select id="f-fieldId" name="fieldId" defaultValue={defaultValue} className="input" aria-invalid={!!error || undefined}>
+      <select id="f-fieldId" name="fieldId" defaultValue={defaultValue} required className="input" aria-invalid={!!error || undefined}>
+        <option value="" disabled>
+          Choose a field
+        </option>
         {fields.map((f) => (
           <option key={f.value} value={f.value}>
             {f.label}

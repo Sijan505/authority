@@ -8,7 +8,7 @@ export const revalidate = 3600;
 
 const publicPages: { path: string; priority: number; changeFrequency: "daily" | "weekly" | "monthly" }[] = [
   { path: "", priority: 1, changeFrequency: "weekly" },
-  { path: "/articles", priority: 0.9, changeFrequency: "daily" },
+  { path: "/fields", priority: 0.9, changeFrequency: "daily" },
   { path: "/membership", priority: 0.8, changeFrequency: "monthly" },
   { path: "/about", priority: 0.7, changeFrequency: "monthly" },
   { path: "/platform", priority: 0.7, changeFrequency: "monthly" },
@@ -34,6 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       orderBy: { publishedAt: "desc" },
       select: { slug: true, updatedAt: true },
     });
+    const fields = await db.field.findMany({ where: { articles: { some: publishedWhere() } }, select: { slug: true } });
+    for (const f of fields) pages.push({ url: `${base}/fields/${f.slug}`, changeFrequency: "daily", priority: 0.8 });
     for (const a of articles) {
       pages.push({ url: `${base}/articles/${a.slug}`, lastModified: a.updatedAt, changeFrequency: "monthly", priority: 0.6 });
     }

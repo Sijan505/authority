@@ -29,7 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Concierge", url: "/app/concierge" },
-      { name: "Discover", url: "/app/discover" },
+      { name: "Fields", url: "/fields" },
       { name: "Forum", url: "/app/forum" },
     ],
   };

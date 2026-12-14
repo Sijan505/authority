@@ -28,7 +28,7 @@ export default async function EditMyArticle({ params }: PageProps<"/dashboard/ar
         tags: article.tags.join(", "),
         published: article.status === "PUBLISHED",
       }
-    : { title: "", excerpt: "", body: "", fieldId: viewer.user.fieldId ?? fields[0]?.id ?? "", tags: "", published: false };
+    : { title: "", excerpt: "", body: "", fieldId: viewer.user.fieldId ?? "", tags: "", published: false };
 
   const byline = viewer.user.name?.trim() || viewer.user.email.split("@")[0];
 

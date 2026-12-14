@@ -52,7 +52,7 @@ function SectionTitle({ children, id, action }: { children: React.ReactNode; id?
 
 // Round shortcuts under the greeting, like a row of stories.
 const SHORTCUTS = [
-  { href: "/app/discover", key: "discover", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" },
+  { href: "/fields", key: "discover", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" },
   { href: "/app/forum", key: "forum", d: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" },
   { href: "/app/concierge", key: "concierge", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
   { href: "/app/members", key: "members", d: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M15 14.5a5.5 5.5 0 0 1 6.5 5.5" },
@@ -164,7 +164,7 @@ export default async function AppHome() {
         <div className="mb-10">
           {/* Membership and days left live in Account. */}
           <div className="grid grid-cols-2 gap-3">
-            <StatCard label={ed.statNew} value={stats.newThisMonth} hint={ed.statNewHint(null)} href="/app/discover" />
+            <StatCard label={ed.statNew} value={stats.newThisMonth} hint={ed.statNewHint(null)} href="/fields" />
             <StatCard label={ed.statOwn} value={stats.ownArticles} hint={ed.statOwnHint} href="/dashboard/articles" />
           </div>
         </div>
@@ -250,14 +250,14 @@ export default async function AppHome() {
         </section>
 
         <section aria-labelledby="read-h" className="mb-10">
-          <SectionTitle id="read-h" action={{ href: "/app/discover", label: a.seeAll }}>
+          <SectionTitle id="read-h" action={{ href: "/fields", label: a.seeAll }}>
             {a.readHeading}
           </SectionTitle>
           <nav aria-label={ed.fields} className="swipe-rail -mx-5 mb-4 flex gap-2 overflow-x-auto px-5">
             {fields.map((f) => (
               <Link
                 key={f.id}
-                href={`/app/discover?field=${f.slug}`}
+                href={`/fields/${f.slug}`}
                 className="flex shrink-0 items-center gap-1.5 rounded-full bg-gold-pale px-3.5 py-1.5 text-[0.8125rem] text-ink transition-colors hover:bg-line"
               >
                 <span className="ed-dot" style={cssVars({ "--tag": fieldConfig(f.slug).accent })} aria-hidden="true" />

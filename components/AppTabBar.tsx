@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { registerServiceWorker } from "@/components/PushToggle";
 import { copy } from "@/content/copy";
 
@@ -46,11 +46,16 @@ const icons: Record<string, React.ReactNode> = {
 
 const tabs: { key: string; href: string; label: string; match?: string[] }[] = [
   { key: "home", href: "/app", label: t.home },
-  { key: "articles", href: "/app/discover", label: t.articles, match: ["/app/discover"] },
+  { key: "articles", href: "/fields", label: t.fields, match: ["/fields", "/app/discover"] },
   { key: "connect", href: "/app/messages", label: t.connect, match: ["/app/messages", "/app/members", "/app/events"] },
   { key: "concierge", href: "/app/concierge", label: t.concierge },
   { key: "account", href: "/app/account", label: t.account },
 ];
+
+// Set once a member opens the app in this browser tab (sessionStorage), read when they move on to Fields.
+const FROM_APP_KEY = "authority-in-app";
+const noSubscribe = () => () => {};
+const readFromApp = () => sessionStorage.getItem(FROM_APP_KEY) === "1";
 
 type Badges = { messages: number; requests: number; notifications: number };
 
@@ -62,8 +67,15 @@ export function AppTabBar() {
   const pathname = usePathname();
   const [standalone, setStandalone] = useState(false);
   const [badges, setBadges] = useState<Badges>({ messages: 0, requests: 0, notifications: 0 });
+  const fromApp = useSyncExternalStore(noSubscribe, readFromApp, () => false);
   const inApp = pathname === "/app" || pathname.startsWith("/app/");
-  const shown = (inApp || standalone) && !pathname.startsWith("/admin");
+  // Fields and articles are public pages; they keep the tab bar when a member reaches them from the app.
+  const reading = pathname.startsWith("/fields") || pathname.startsWith("/articles/");
+  const shown = (inApp || standalone || (reading && fromApp)) && !pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (inApp) sessionStorage.setItem(FROM_APP_KEY, "1");
+  }, [inApp]);
 
   useEffect(() => {
     const mq = window.matchMedia("(display-mode: standalone)");

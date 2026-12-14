@@ -58,6 +58,25 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
   return (
     <FieldTheme slug={article.field.slug}>
       <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6 md:py-16">
+        <nav aria-label={copy.fields.breadcrumb} className="mb-6 text-sm text-mute">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li>
+              <Link href="/fields" className="hover:text-ink hover:underline">
+                {copy.fields.heading}
+              </Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li>
+              <Link href={`/fields/${article.field.slug}`} className="hover:text-ink hover:underline">
+                {article.field.name}
+              </Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li aria-current="page" className="min-w-0 truncate text-ink">
+              {article.title}
+            </li>
+          </ol>
+        </nav>
         <FieldTag slug={article.field.slug} name={article.field.name} />
         <h1 className="mt-4 text-4xl leading-tight font-medium text-brown md:text-5xl">{article.title}</h1>
         <p className="mt-4 text-ink/90">

@@ -33,7 +33,7 @@ export default async function EditArticle({ params }: PageProps<"/admin/articles
         published: article.status === "PUBLISHED",
         photos: article.photos,
       }
-    : { title: "", slug: "", excerpt: "", body: "", fieldId: fields[0]?.id ?? "", authorName: "", tags: "", published: false };
+    : { title: "", slug: "", excerpt: "", body: "", fieldId: "", authorName: "", tags: "", published: false };
 
   const published = article?.status === "PUBLISHED";
 

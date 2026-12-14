@@ -103,7 +103,7 @@ export const articleSchema = z.object({
     .refine((s) => s === "" || /^[a-z0-9-]+$/.test(s), "Use lower-case letters, numbers and hyphens."),
   excerpt: text(500).min(1, "Excerpt is required."),
   body: text(50000).min(1, "Body is required."),
-  fieldId: id,
+  fieldId: z.string().trim().min(1, "Choose a field.").max(40),
   authorName: text(120).min(1, "Author is required."),
   tags: text(300)
     .optional()
