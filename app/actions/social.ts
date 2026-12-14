@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
-import { AccessError, assertPro, assertViewer } from "@/lib/access";
+import { AccessError, assertPro, assertViewer, visibleSince } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -161,6 +161,8 @@ export async function removeGroupMessage(_prev: ActionState, formData: FormData)
     if (!parsed.success) return { message: copy.errors.generic };
     const m = await db.groupMessage.findUnique({ where: { id: parsed.data.messageId } });
     if (!m || m.removedAt) return { ok: true };
+    const since = visibleSince(viewer);
+    if (since && m.createdAt < since && !viewer.isAdmin) throw new AccessError(copy.errors.forbidden);
     const own = m.userId === viewer.user.id && m.kind === "message" && viewer.plan === "PRO";
     if (!own && !viewer.isAdmin) throw new AccessError(copy.errors.forbidden);
     await db.groupMessage.update({ where: { id: m.id }, data: { removedAt: new Date() } });
@@ -171,14 +173,15 @@ export async function removeGroupMessage(_prev: ActionState, formData: FormData)
 }
 
 /** The viewer's own message, private or in the group, or an error. */
-async function ownMessage(kind: "dm" | "group", messageId: string, userId: string) {
+async function ownMessage(kind: "dm" | "group", messageId: string, userId: string, since: Date | null) {
   const m =
     kind === "dm"
       ? await db.message.findUnique({ where: { id: messageId } }).then((r) => r && { ...r, authorId: r.senderId, removed: false, other: r.recipientId })
       : await db.groupMessage
           .findUnique({ where: { id: messageId } })
           .then((r) => r && r.kind === "message" && { ...r, authorId: r.userId, removed: !!r.removedAt, other: null });
-  if (!m || m.authorId !== userId || m.removed) throw new AccessError(t.messageGone);
+  // A message from before the member's current membership is hidden from them, so it can't be changed either.
+  if (!m || m.authorId !== userId || m.removed || (since && m.createdAt < since)) throw new AccessError(t.messageGone);
   return m;
 }
 
@@ -194,7 +197,7 @@ export async function editMessage(input: { kind: "dm" | "group"; messageId: stri
     const parsed = messageEditSchema.safeParse(input);
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
     const { kind, messageId, body } = parsed.data;
-    const m = await ownMessage(kind, messageId, viewer.user.id);
+    const m = await ownMessage(kind, messageId, viewer.user.id, visibleSince(viewer));
     if (Date.now() - m.createdAt.getTime() > MESSAGE_EDIT_MINUTES * 60_000) return { message: t.editExpired };
     if (m.body === body) return { ok: true };
 
@@ -213,7 +216,7 @@ export async function unsendMessage(input: { kind: "dm" | "group"; messageId: st
     const parsed = messageRefSchema.safeParse(input);
     if (!parsed.success) return { message: copy.errors.generic };
     const { kind, messageId } = parsed.data;
-    const m = await ownMessage(kind, messageId, viewer.user.id);
+    const m = await ownMessage(kind, messageId, viewer.user.id, visibleSince(viewer));
 
     if (kind === "group") {
       await db.groupMessage.delete({ where: { id: m.id } });

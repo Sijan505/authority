@@ -98,6 +98,10 @@ model User {
   contact        String?
   onboardedAt    DateTime?  @map("onboarded_at")
   groupReadAt    DateTime?  @map("group_read_at") // last time they opened the members' group chat
+  /// When their current membership began (UTC). They only see messages and notifications from then on.
+  /// Set on the server when a membership is activated (lib/group.ts markJoined); never from a form.
+  joinedAt          DateTime? @map("joined_at")
+  joinedAtEstimated Boolean   @default(false) @map("joined_at_estimated") // true: account creation date used
   createdAt      DateTime   @default(now()) @map("created_at")
   updatedAt      DateTime   @updatedAt @map("updated_at")
 

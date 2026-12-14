@@ -46,7 +46,9 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },
 };
 
-export const viewport: Viewport = { themeColor: "#fcfbf0" };
+// viewport-fit=cover lets the app's header and tab bar pad for the iPhone notch and home
+// indicator with env(safe-area-inset-*); without it those insets are always 0.
+export const viewport: Viewport = { themeColor: "#fcfbf0", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

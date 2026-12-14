@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
+import { GroupHeaderLogo } from "@/components/GroupLogo";
 import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
 import { MessagePhoto } from "@/components/MessagePhoto";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { blockedIds } from "@/lib/social";
@@ -32,7 +33,8 @@ export default async function GroupChatPage() {
   const me = viewer.user.id;
   const hidden = await blockedIds(me);
   const recent = await db.groupMessage.findMany({
-    where: { OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
+    // Nothing posted before the viewer joined (lib/access.ts visibleSince), join notices included.
+    where: { OR: [{ kind: "join" }, { userId: { notIn: hidden } }], ...sinceWhere(visibleSince(viewer)) },
     orderBy: { createdAt: "desc" },
     take: 150,
     include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } }, photo: { select: { id: true, width: true, height: true } } },
@@ -46,16 +48,19 @@ export default async function GroupChatPage() {
   return (
     <main className="pb-24">
       <LiveRefresh />
-      <header className="app-header sticky top-0 z-20 border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 text-ink">
-        <div className="mx-auto flex max-w-xl items-center gap-3">
-          <Link href="/app/messages" aria-label={copy.social.messages} className="grid h-11 w-11 place-items-center text-xl">
+      {/* Always cream, in the light and dark app themes, so the brown-and-gold logo keeps its colours.
+          The top padding clears the iPhone status bar and notch (viewport-fit=cover, app/layout.tsx). */}
+      <header
+        className="sticky top-0 z-20 border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3"
+        style={{ background: "#fcfbf0", color: "#2e1209" }}
+      >
+        <div className="mx-auto flex max-w-xl items-center gap-2">
+          <Link href="/app/messages" aria-label={copy.social.messages} className="grid h-11 w-11 shrink-0 place-items-center text-xl">
             ‹
           </Link>
-          <Avatar name="A" image={null} size={40} />
-          <span className="min-w-0">
-            <span className="block truncate font-serif text-[1.125rem]">{t.name}</span>
-            <span className="block truncate text-xs text-mute">{t.intro}</span>
-          </span>
+          <h1 className="min-w-0">
+            <GroupHeaderLogo />
+          </h1>
         </div>
       </header>
 

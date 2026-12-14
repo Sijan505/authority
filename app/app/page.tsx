@@ -9,7 +9,7 @@ import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { firstName, memberNumber, partOfDay } from "@/lib/app";
 import { db } from "@/lib/db";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
@@ -75,7 +75,7 @@ export default async function AppHome() {
   const ed = copy.editorial;
   const [number, unread, card, stats, latest, comments, fields] = await Promise.all([
     memberNumber(viewer),
-    viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null } }) : 0,
+    viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null, ...sinceWhere(visibleSince(viewer)) } }) : 0,
     cardFor(viewer),
     viewerStats(viewer),
     latestArticles({ take: 12 }),

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { sinceWhere, userSince } from "@/lib/visibility";
 import { db } from "@/lib/db";
 import { groupUnread } from "@/lib/group";
 
@@ -76,9 +77,9 @@ export async function adminHasWritten(adminId: string, memberId: string) {
 }
 
 /** Admins who have written to this member: their conversations show in the member's inbox. */
-export async function adminsWhoWrote(memberId: string) {
+export async function adminsWhoWrote(memberId: string, since: Date | null) {
   const rows = await db.message.findMany({
-    where: { recipientId: memberId, sender: adminUserWhere() },
+    where: { recipientId: memberId, sender: adminUserWhere(), ...sinceWhere(since) },
     distinct: ["senderId"],
     select: { senderId: true },
   });
@@ -87,12 +88,15 @@ export async function adminsWhoWrote(memberId: string) {
 
 /** Counts for the app's tab badges and bell. */
 export async function socialCounts(userId: string) {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { groupReadAt: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { groupReadAt: true, role: true, status: true, joinedAt: true, createdAt: true } });
+  if (!user) return { messages: 0, requests: 0, notifications: 0 };
+  // Nothing from before the member joined counts (lib/access.ts visibleSince).
+  const since = userSince(user);
   const [direct, group, requests, notifications] = await Promise.all([
-    db.message.count({ where: { recipientId: userId, readAt: null } }),
-    (await isActiveMember(userId)) ? groupUnread(userId, user?.groupReadAt ?? null) : 0,
+    db.message.count({ where: { recipientId: userId, readAt: null, ...sinceWhere(since) } }),
+    (await isActiveMember(userId)) ? groupUnread(userId, user.groupReadAt, since) : 0,
     db.connection.count({ where: { addresseeId: userId, status: "PENDING" } }),
-    db.notification.count({ where: { userId, readAt: null } }),
+    db.notification.count({ where: { userId, readAt: null, ...sinceWhere(since) } }),
   ]);
   return { messages: direct + group, requests, notifications };
 }

@@ -727,6 +727,8 @@ export const copy = {
   // The members' group chat (app/app/messages/group).
   group: {
     name: "Authority Members",
+    logoAlt: "AUTHORITY members group",
+    headerName: "Members' group",
     intro: "Every member, in one room.",
     preview: "The group chat for every member",
     joined: (name: string, field: string | null) => (field ? `${name} joined Authority as a ${field} member` : `${name} joined Authority as a member`),

@@ -1,4 +1,4 @@
-import { getViewer } from "@/lib/access";
+import { getViewer, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { blockedEitherWay } from "@/lib/social";
 
@@ -15,17 +15,20 @@ export async function GET(req: Request, ctx: RouteContext<"/api/message-photo/[k
   const { kind, id } = await ctx.params;
   const small = new URL(req.url).searchParams.get("size") === "small";
   const pick = { data: !small, dataSmall: small } as const;
+  // Nothing sent before the viewer joined (lib/access.ts visibleSince).
+  const since = visibleSince(viewer);
+  const tooOld = (createdAt: Date) => !!since && createdAt < since;
   let bytes: Uint8Array | null | undefined;
 
   if (kind === "dm") {
-    const photo = await db.messagePhoto.findUnique({ where: { id }, select: { ...pick, message: { select: { senderId: true, recipientId: true } } } });
+    const photo = await db.messagePhoto.findUnique({ where: { id }, select: { ...pick, message: { select: { senderId: true, recipientId: true, createdAt: true } } } });
     const me = viewer.user.id;
-    if (!photo || (photo.message.senderId !== me && photo.message.recipientId !== me)) return notFound();
+    if (!photo || (photo.message.senderId !== me && photo.message.recipientId !== me) || tooOld(photo.message.createdAt)) return notFound();
     bytes = small ? photo.dataSmall : photo.data;
   } else if (kind === "group") {
     if (viewer.plan !== "PRO") return notFound();
-    const photo = await db.groupMessagePhoto.findUnique({ where: { id }, select: { ...pick, groupMessage: { select: { userId: true, removedAt: true } } } });
-    if (!photo) return notFound();
+    const photo = await db.groupMessagePhoto.findUnique({ where: { id }, select: { ...pick, groupMessage: { select: { userId: true, removedAt: true, createdAt: true } } } });
+    if (!photo || tooOld(photo.groupMessage.createdAt)) return notFound();
     const { userId, removedAt } = photo.groupMessage;
     if (removedAt && !viewer.isAdmin) return notFound();
     if (userId !== viewer.user.id && (await blockedEitherWay(viewer.user.id, userId))) return notFound();

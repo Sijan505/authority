@@ -5,6 +5,7 @@ import { cache } from "react";
 import { RENEWAL_REMINDER_DAYS } from "@/config/site";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { sinceWhere, userSince } from "@/lib/visibility";
 
 // Every access decision is made here, on the server, from the database.
 // Pages, server actions and API routes all call these helpers.
@@ -84,6 +85,13 @@ export function canUsePro(viewer: Viewer | null, fieldId: string) {
 export function memberFieldWhere(viewer: Viewer): { fieldId?: string } {
   return viewer.staff ? {} : { fieldId: viewer.user.fieldId! };
 }
+
+/** When the viewer's visible history begins (lib/visibility.ts): their joinedAt, or null for admins. */
+export function visibleSince(viewer: Pick<Viewer, "user">): Date | null {
+  return userSince(viewer.user);
+}
+
+export { sinceWhere, userSince };
 
 // ---- Page guards (redirect or 404) ----
 

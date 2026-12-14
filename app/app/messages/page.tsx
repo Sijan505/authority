@@ -6,23 +6,15 @@ import { EventsTeaser } from "@/components/EventsTeaser";
 import { MembersLocked } from "@/components/MembersLocked";
 import { SocialSwitch } from "@/components/SocialSwitch";
 import { LiveRefresh } from "@/components/social";
+import { GroupAvatar } from "@/components/GroupLogo";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { groupUnread } from "@/lib/group";
 import { activeMemberWhere, adminUserWhere, adminsWhoWrote, blockedIds } from "@/lib/social";
 
 export const metadata = { title: "Messages" };
-
-/** The members' group crest: the wordmark's initial in a gold seal. */
-function GroupCrest({ size }: { size: number }) {
-  return (
-    <span className="au-crest grid shrink-0 place-items-center rounded-full font-serif" style={{ width: size, height: size, fontSize: size * 0.44 }} aria-hidden="true">
-      A
-    </span>
-  );
-}
 
 /** Unread count in a small gold pill. */
 const Count = ({ n }: { n: number }) => (
@@ -51,6 +43,9 @@ export default async function MessagesPage() {
     );
   }
   const me = viewer.user.id;
+  // Nothing sent before the member joined shows anywhere here (lib/access.ts visibleSince).
+  const since = visibleSince(viewer);
+  const fromSince = sinceWhere(since);
   const hidden = admin ? [] : await blockedIds(me);
   let ids: string[];
   let teamIds: string[] = [];
@@ -64,7 +59,7 @@ export default async function MessagesPage() {
   } else {
     const connections = await db.connection.findMany({ where: { status: "ACCEPTED", OR: [{ requesterId: me }, { addresseeId: me }] } });
     ids = connections.map((c) => (c.requesterId === me ? c.addresseeId : c.requesterId)).filter((id) => !hidden.includes(id));
-    teamIds = await adminsWhoWrote(me);
+    teamIds = await adminsWhoWrote(me, since);
   }
   const peopleWhere = admin
     ? { id: { in: ids }, ...activeMemberWhere() }
@@ -73,13 +68,13 @@ export default async function MessagesPage() {
 
   const [people, unread, groupLast, groupNew, memberCount, faces] = await Promise.all([
     db.user.findMany({ where: peopleWhere, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
-    db.message.groupBy({ by: ["senderId"], where: { recipientId: me, readAt: null, senderId: { in: ids } }, _count: { _all: true } }),
+    db.message.groupBy({ by: ["senderId"], where: { recipientId: me, readAt: null, senderId: { in: ids }, ...fromSince }, _count: { _all: true } }),
     db.groupMessage.findFirst({
-      where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }] },
+      where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }], ...fromSince },
       orderBy: { createdAt: "desc" },
       select: { body: true, kind: true, createdAt: true, userId: true, user: { select: { name: true } }, photo: { select: { id: true } } },
     }),
-    groupUnread(me, viewer.user.groupReadAt),
+    groupUnread(me, viewer.user.groupReadAt, since),
     db.user.count({ where: activeMemberWhere() }),
     // A few recent members' photos for the group card.
     db.user.findMany({
@@ -93,7 +88,7 @@ export default async function MessagesPage() {
   const last = await Promise.all(
     people.map((p) =>
       db.message.findFirst({
-        where: { OR: [{ senderId: me, recipientId: p.id }, { senderId: p.id, recipientId: me }] },
+        where: { OR: [{ senderId: me, recipientId: p.id }, { senderId: p.id, recipientId: me }], ...fromSince },
         orderBy: { createdAt: "desc" },
         select: { body: true, createdAt: true, senderId: true, photo: { select: { id: true } } },
       }),
@@ -121,7 +116,7 @@ export default async function MessagesPage() {
         {!admin && (
           <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
             <div className="flex items-start gap-4">
-              <GroupCrest size={56} />
+              <GroupAvatar size={56} />
               <div className="min-w-0 flex-1">
                 <p className="ed-kicker text-tika">{t.groupKicker}</p>
                 <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>

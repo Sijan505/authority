@@ -11,7 +11,7 @@ type Tx = Prisma.TransactionClient | typeof db;
  * back after a lapse, post nothing. Call it inside the transaction that activates
  * the subscription, passing that subscription's id.
  */
-export async function postGroupJoin(tx: Tx, userId: string, subscriptionId: string) {
+export async function postGroupJoin(tx: Tx, userId: string, subscriptionId: string, at: Date) {
   const earlier = await tx.subscription.count({
     where: { userId, package: "PRO", id: { not: subscriptionId }, startsAt: { not: null } },
   });
@@ -23,14 +23,28 @@ export async function postGroupJoin(tx: Tx, userId: string, subscriptionId: stri
   // joinKey is unique, so a person is only ever announced once.
   await tx.groupMessage.upsert({
     where: { joinKey: userId },
-    create: { userId, kind: "join", body, joinKey: userId },
+    // Dated at the activation moment, the same as the member's joinedAt, so the new member sees it too.
+    create: { userId, kind: "join", body, joinKey: userId, createdAt: at },
     update: {},
   });
 }
 
-/** Group messages posted by others since the member last opened the group. */
-export async function groupUnread(userId: string, readAt: Date | null) {
+/**
+ * Starts a member's visible history: called (inside the activating transaction) when a membership
+ * begins and they had none running, so a new member and one coming back after a lapse both get a
+ * fresh joinedAt. Renewals don't call it. Nothing else writes joinedAt.
+ */
+export async function markJoined(tx: Tx, userId: string, at: Date) {
+  await tx.user.update({ where: { id: userId }, data: { joinedAt: at, joinedAtEstimated: false } });
+}
+
+/** Group messages posted by others since the member last opened the group, and not before they joined. */
+export async function groupUnread(userId: string, readAt: Date | null, since: Date | null) {
   return db.groupMessage.count({
-    where: { userId: { not: userId }, removedAt: null, ...(readAt ? { createdAt: { gt: readAt } } : {}) },
+    where: {
+      userId: { not: userId },
+      removedAt: null,
+      createdAt: { ...(readAt ? { gt: readAt } : {}), ...(since ? { gte: since } : {}) },
+    },
   });
 }

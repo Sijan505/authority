@@ -7,7 +7,7 @@ import { MessagePhoto } from "@/components/MessagePhoto";
 import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
 import { AppHeader } from "@/components/AppHeader";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, adminHasWritten, adminUserWhere, areConnected, blockedEitherWay } from "@/lib/social";
@@ -43,7 +43,8 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
   if (!person || blocked || id === me) notFound();
 
   const recent = await db.message.findMany({
-    where: { OR: [{ senderId: me, recipientId: id }, { senderId: id, recipientId: me }] },
+    // Only messages from the viewer's current membership on (lib/access.ts visibleSince).
+    where: { OR: [{ senderId: me, recipientId: id }, { senderId: id, recipientId: me }], ...sinceWhere(visibleSince(viewer)) },
     orderBy: { createdAt: "desc" },
     take: 100,
     include: { photo: { select: { id: true, width: true, height: true } } },

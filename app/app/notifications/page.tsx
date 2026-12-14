@@ -6,7 +6,7 @@ import { Star } from "@/components/Decor";
 import { SignInButton } from "@/components/AuthButtons";
 import { PushToggle } from "@/components/PushToggle";
 import { copy } from "@/content/copy";
-import { requireAppAccess } from "@/lib/access";
+import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 
@@ -75,7 +75,8 @@ export default async function NotificationsPage() {
   }
 
   const items = await db.notification.findMany({
-    where: { userId: viewer.user.id },
+    // Only notifications from the member's current membership on (lib/access.ts visibleSince).
+    where: { userId: viewer.user.id, ...sinceWhere(visibleSince(viewer)) },
     orderBy: { createdAt: "desc" },
     take: 50,
     include: { actor: { select: { id: true, name: true, image: true, photoUpdatedAt: true } } },

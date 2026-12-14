@@ -9,7 +9,7 @@ import { ARTICLE_PHOTO_UPLOAD_BUDGET, checkPhotoFile, coverIndex, parsePhotoMeta
 import { processArticlePhoto, type ProcessedPhoto } from "@/lib/article-photos-server";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { postGroupJoin } from "@/lib/group";
+import { markJoined, postGroupJoin } from "@/lib/group";
 import {
   articleSchema,
   fieldErrors,
@@ -105,7 +105,12 @@ export async function reviewPayment(_prev: ActionState, formData: FormData): Pro
         const startsAt = running?.expiresAt && running.expiresAt > now ? running.expiresAt : now;
         const expiresAt = new Date(startsAt.getTime() + CYCLE_DAYS[sub.billingCycle] * DAY);
         await tx.subscription.update({ where: { id: sub.id }, data: { status: "ACTIVE", startsAt, expiresAt } });
-        if (sub.package === "PRO") await postGroupJoin(tx, sub.userId, sub.id);
+        if (sub.package === "PRO") {
+          // No membership running: a new member, or one coming back after a lapse. Their visible
+          // history starts now (lib/access.ts visibleSince). Renewals keep their joinedAt.
+          if (!running) await markJoined(tx, sub.userId, now);
+          await postGroupJoin(tx, sub.userId, sub.id, now);
+        }
       }
 
       await audit(tx, {
