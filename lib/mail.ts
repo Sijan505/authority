@@ -27,6 +27,8 @@ export function welcomeEmail(l: { name: string; username: string; code: string }
   const site = siteUrl();
   const url = `${site}/app`;
   const hero = `${site}/email/welcome-hero.jpg`;
+  const signature = `${site}/email/founder-signature.png`;
+  const logo = `${site}/email/authority-logo.png`;
   const subject = "Welcome to Authority";
 
   const text = `Dear ${first},
@@ -117,15 +119,14 @@ Founder, Authority`;
     <p style="${p}">Should you need anything, simply reply to this email.</p>
     <p style="${p}">We look forward to having you with us.</p>
     <p style="margin:26px 0 0;font-family:${serif};font-size:18px;line-height:1.5;color:${ink}">Warm regards,</p>
-    <p style="margin:18px 0 0;font-family:${serif};font-size:20px;line-height:1.35;color:${ink}">Satish Acharya<br><i style="font-size:16px;color:${mute}">Founder, Authority</i></p>
+    <img src="${esc(signature)}" width="190" alt="Satish Acharya's signature" style="display:block;width:190px;max-width:60%;height:auto;border:0;margin:10px 0 0 -6px">
+    <p style="margin:6px 0 0;font-family:${serif};font-size:20px;line-height:1.35;color:${ink}">Satish Acharya<br><i style="font-size:16px;color:${mute}">Founder, Authority</i></p>
   </td></tr>
   <tr><td style="padding:34px 44px 38px">
     <div style="border-top:1px solid ${line};font-size:0;line-height:0">&nbsp;</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>
-      <td style="font-family:${serif};font-size:17px;letter-spacing:.28em;color:${ink}">AUTHORITY</td>
-      <td align="center" style="font-family:${serif};font-size:15px;font-style:italic;color:${ink}">By the tastemaker, for the tastemaker.</td>
-      <td width="52" align="right" style="border-left:1px solid ${line};font-family:${serif};font-size:30px;line-height:1;color:${ink}">&Lambda;</td>
-    </tr></table>
+    <a href="${esc(site)}" style="display:block;margin-top:26px;text-align:center;text-decoration:none">
+      <img src="${esc(logo)}" width="260" alt="AUTHORITY · By the tastemaker, for the tastemaker." style="display:inline-block;width:260px;max-width:70%;height:auto;border:0">
+    </a>
   </td></tr>
 </table>
 <p style="margin:16px 0 0;font-family:${sans};font-size:11px;color:#a8968a">You received this because you were made a member of Authority. &middot; <a href="${esc(site)}" style="color:#c8a97a">${esc(site.replace(/^https?:\/\//, ""))}</a></p>
