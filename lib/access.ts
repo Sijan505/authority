@@ -123,7 +123,9 @@ export async function requireContributor() {
 
 export async function requireAdmin() {
   const viewer = await getViewer();
-  // 404 rather than a redirect, so the admin panel is not advertised.
+  // An admin account whose 8-hour admin sign-in has run out signs in again.
+  if (viewer && !viewer.isAdmin && viewer.user.role === "ADMIN" && !viewer.suspended) redirect("/admin-login");
+  // Anyone else: 404 rather than a redirect, so the admin panel is not advertised.
   if (!viewer?.isAdmin) notFound();
   return viewer;
 }
