@@ -31,26 +31,26 @@ export function welcomeEmail(l: { name: string; username: string; code: string }
 
   const text = `Dear ${first},
 
-It's a pleasure to have you with us.
+It is our pleasure to welcome you to Authority.
 
-You've just joined a community built on good taste: a place for curious minds, meaningful connections and experiences worth showing up for.
+Your access:
 
-We're delighted to welcome you into our circle.
+App: ${url}
+Username: ${l.username}
+Temporary password: ${l.code}
 
-Your private sign-in for the Authority app:
+Your login code was generated privately for you. It is known only to you, and we are unable to view or retrieve it. Please keep it somewhere safe and do not share it.
 
-  Username: ${l.username}
-  Code:     ${l.code}
+Within, you will find the members, Exchange, and the concierge, at your disposal.
 
-Open the app: ${url}
+Should you need anything, simply reply to this email.
 
-Please keep your code to yourself; our team will never ask for it. If you lose it, simply reply to this email and we'll issue a new one.
+We look forward to having you with us.
 
-With warm regards,
-The Authority Team
+Warm regards,
 
-AUTHORITY · By the tastemaker, for the tastemaker.
-${site.replace(/^https?:\/\//, "")}`;
+Satish Acharya
+Founder, Authority`;
 
   // Inline styles and tables only: email apps ignore most CSS. Georgia stands in where web fonts can't load.
   const serif = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
@@ -68,7 +68,7 @@ ${site.replace(/^https?:\/\//, "")}`;
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:#2b1712">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">Your Authority membership is ready. Here is how to sign in.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">It is our pleasure to welcome you to Authority.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#2b1712;padding:28px 10px">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${paper}">
@@ -87,19 +87,21 @@ ${site.replace(/^https?:\/\//, "")}`;
   </td></tr>
   <tr><td style="padding:24px 44px 4px">
     <p style="${p}">Dear ${esc(first)},</p>
-    <p style="${p}">It&rsquo;s a pleasure to have you with us.</p>
-    <p style="${p}">You&rsquo;ve just joined a community built on good taste &mdash; a place for curious minds, meaningful connections and experiences worth showing up for.</p>
-    <p style="${p}">We&rsquo;re delighted to welcome you into our circle.</p>
+    <p style="${p}">It is our pleasure to welcome you to Authority.</p>
+    <p style="margin:6px 0 0;${label}">Your access</p>
   </td></tr>
   <tr><td style="padding:6px 44px 0">
     <div style="border-top:1px solid ${line};font-size:0;line-height:0">&nbsp;</div>
+    <div style="margin-top:18px;${label}">App</div>
+    <div style="margin-top:8px;font-family:${serif};font-size:18px"><a href="${esc(url)}" style="color:${ink};text-decoration:underline">${esc(url.replace(/^https?:\/\//, ""))}</a></div>
+    <div style="border-top:1px solid ${line};margin-top:18px;font-size:0;line-height:0">&nbsp;</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px"><tr>
       <td width="46%" valign="top" style="padding-right:16px;border-right:1px solid ${line}">
         <div style="${label}">Username</div>
         <div style="margin-top:8px;font-family:${serif};font-size:20px;color:${ink}">${esc(l.username)}</div>
       </td>
       <td valign="top" style="padding-left:28px">
-        <div style="${label}">Your code</div>
+        <div style="${label}">Temporary password</div>
         <div style="margin-top:8px;font-family:'Courier New',Courier,monospace;font-size:20px;letter-spacing:.12em;font-weight:bold;color:${ink}">${esc(l.code)}</div>
       </td>
     </tr></table>
@@ -108,7 +110,14 @@ ${site.replace(/^https?:\/\//, "")}`;
     <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:${ink}">
       <a href="${esc(url)}" style="display:inline-block;padding:17px 40px;font-family:${sans};font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:#f4ece0;text-decoration:none">Open the app</a>
     </td></tr></table>
-    <p style="margin:18px 0 0;font-family:${serif};font-size:15px;line-height:1.55;color:${mute}">Please keep your code to yourself; our team will never ask for it. If you lose it, simply reply to this email and we&rsquo;ll issue a new one.</p>
+  </td></tr>
+  <tr><td style="padding:30px 44px 0">
+    <p style="${p}">Your login code was generated privately for you. It is known only to you, and we are unable to view or retrieve it. Please keep it somewhere safe and do not share it.</p>
+    <p style="${p}">Within, you will find the members, Exchange, and the concierge, at your disposal.</p>
+    <p style="${p}">Should you need anything, simply reply to this email.</p>
+    <p style="${p}">We look forward to having you with us.</p>
+    <p style="margin:26px 0 0;font-family:${serif};font-size:18px;line-height:1.5;color:${ink}">Warm regards,</p>
+    <p style="margin:18px 0 0;font-family:${serif};font-size:20px;line-height:1.35;color:${ink}">Satish Acharya<br><i style="font-size:16px;color:${mute}">Founder, Authority</i></p>
   </td></tr>
   <tr><td style="padding:34px 44px 38px">
     <div style="border-top:1px solid ${line};font-size:0;line-height:0">&nbsp;</div>
