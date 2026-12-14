@@ -9,7 +9,7 @@ import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeSwitch } from "@/components/AppTheme";
-import { cities, site } from "@/config/site";
+import { site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
@@ -185,7 +185,7 @@ export default async function AccountPage() {
         <Group id="city" title={t.cityHeading}>
           <div className="ed-card p-4">
             <p className="mb-3 text-[0.8125rem] text-mute">{t.cityHint}</p>
-            <CityForm city={viewer.user.city} cities={cities} labels={{ city: t.city, save: t.citySave }} />
+            <CityForm city={viewer.user.city} labels={{ city: t.city, save: t.citySave }} />
           </div>
         </Group>
 

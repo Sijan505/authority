@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { adminDeleteMember, adminRemovePhoto, adminResetCardCode, adminSetMembership, adminUpdateProfile } from "@/app/actions/admin-members";
 import { FieldError, FormMessage, SubmitButton } from "@/components/forms";
-import { cities } from "@/config/site";
+import { CitySelect } from "@/components/CitySelect";
 import type { ActionState } from "@/lib/validation";
 
 const initial: ActionState = {};
@@ -37,12 +37,7 @@ export function ProfileForm({ userId, profile, fields, isSelf }: { userId: strin
       </label>
       <label className="block">
         <span className="text-sm text-mute">City</span>
-        <select name="city" defaultValue={profile.city} className="input mt-1">
-          <option value="">Not set</option>
-          {cities.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        <CitySelect defaultValue={profile.city} placeholder="Not set" className="input mt-1" />
         <FieldError id="e-city" message={e.city} />
       </label>
       <label className="block sm:col-span-2">

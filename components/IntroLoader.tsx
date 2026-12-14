@@ -1,4 +1,4 @@
-import { cities } from "@/config/site";
+import { featuredCities } from "@/config/site";
 import { copy } from "@/content/copy";
 
 // Runs while the HTML is parsed, before first paint: returning visitors in the same
@@ -12,7 +12,7 @@ const skipIfSeen = `try{var k="authority-intro";if(sessionStorage.getItem(k)){do
  * it; reduced-motion visitors skip it.
  */
 export function IntroLoader() {
-  const places = cities.filter((c) => c !== "Other").join(" · ");
+  const places = featuredCities.join(" · ");
 
   return (
     <>

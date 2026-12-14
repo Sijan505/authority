@@ -11,7 +11,31 @@ export const site = {
   launchDate: "TBC",
 };
 
-export const cities = ["Kathmandu", "Chitwan", "Pokhara", "Other"] as const;
+// Every city (municipality) in Nepal by province: the 6 metropolitan and 11 sub-metropolitan cities
+// and 276 municipalities (Wikipedia, "List of cities in Nepal", Dec 2026). "Chitwan" is not a
+// municipality (its city is Bharatpur) but stays, as the places guides and members use it.
+// A name used by two municipalities (e.g. Godawari, Madi) is listed once in each province.
+export const citiesByProvince = {
+  "Koshi Province": ["Arjundhara", "Barahachhetra", "Belaka", "Belbari", "Bhadrapur", "Bhojpur", "Biratnagar", "Birtamod", "Chainpur", "Chaudandigadhi", "Damak", "Deumai", "Dhankuta", "Dharan", "Dharmadevi", "Diktel Rupakot Majhuwagadhi", "Duhabi", "Gauradaha", "Halesi Tuwachung", "Ilam", "Inaruwa", "Itahari", "Kankai", "Katari", "Khandbari", "Laligurans", "Letang", "Madi", "Mahalaxmi", "Mai", "Mechinagar", "Myanglung", "Pakhribas", "Panchkhapan", "Pathari Shanischare", "Phidim", "Phungling", "Ramdhuni", "Rangeli", "Ratuwamai", "Shadananda", "Shivasatakshi", "Siddhicharan", "Solu Dudhkunda", "Sunawarshi", "Sundar Haraincha", "Surunga", "Suryodaya", "Triyuga", "Urlabari"],
+  "Madhesh Province": ["Aurahi", "Bagmati", "Bahudarmai", "Balara", "Balawa", "Barahathawa", "Bardibas", "Bhangaha", "Bideha", "Birgunj", "Bodebarsain", "Boudhimai", "Brindaban", "Chandrapur", "Chhireshwarnath", "Dakneshwari", "Dewahi Gonahi", "Dhangadimai", "Dhanushadham", "Gadhimai", "Ganeshman Charanath", "Garuda", "Gaur", "Gaushala", "Godaita", "Golbazar", "Gujara", "Hansapur", "Hanumannagar Kankalini", "Haripur", "Haripurwa", "Hariwan", "Ishnath", "Ishwarpur", "Jaleshwar", "Janakpur", "Jitpursimara", "Kabilasi", "Kalaiya", "Kalyanpur", "Kamala", "Kanchanrup", "Karjanha", "Katahariya", "Khadak", "Kolhabi", "Lahan", "Lalbandi", "Loharpatti", "Madhav Narayan", "Mahagadhimai", "Malangwa", "Manara Shiswa", "Matihani", "Maulapur", "Mirchaiya", "Mithila", "Mithila Bihari", "Nagarain", "Nijgadh", "Pacharauta", "Paroha", "Parsagadhi", "Phatuwa Bijayapur", "Pokhariya", "Rajbiraj", "Rajdevi", "Rajpur", "Ramgopalpur", "Sabaila", "Saptakoshi", "Shahidnagar", "Shambhunath", "Simraungadh", "Siraha", "Sukhipur"],
+  "Bagmati Province": ["Banepa", "Barhabise", "Belkotgadhi", "Bhaktapur", "Bharatpur", "Bhimeshwar", "Bidur", "Budhanilkantha", "Chandragiri", "Changunarayan", "Chautara Sangachokgadhi", "Chitwan", "Dakshinkali", "Dhulikhel", "Dhunibeshi", "Dudhauli", "Godawari", "Gokarneshwar", "Hetauda", "Jiri", "Kageshwari-Manohara", "Kalika", "Kamalamai", "Kathmandu", "Khairhani", "Kirtipur", "Lalitpur", "Madhyapur Thimi", "Madi", "Mahalaxmi", "Mandan Deupur", "Manthali", "Melamchi", "Nagarjun", "Namobuddha", "Nilkantha", "Panchkhal", "Paunauti", "Ramechhap", "Rapti", "Ratnanagar", "Shankharapur", "Suryabinayak", "Tarakeshwar", "Thaha", "Tokha"],
+  "Gandaki Province": ["Baglung", "Beni", "Besisahar", "Bhanu", "Bhimad", "Bhirkot", "Chapakot", "Devchuli", "Dhorpatan", "Gaindakot", "Galkot", "Galyang", "Gorkha", "Jaimini", "Kawasoti", "Kushma", "Madhya Nepal", "Madhyabindu", "Palungtar", "Phalebas", "Pokhara", "Putalibazar", "Rainas", "Shuklagandaki", "Sundarbazar", "Vyas", "Waling"],
+  "Lumbini Province": ["Banganga", "Bansgadhi", "Barbardiya", "Bardaghat", "Bhumikasthan", "Buddhabhumi", "Butwal", "Devdaha", "Ghorahi", "Gulariya", "Kapilvastu", "Kohalpur", "Krishnanagar", "Lamahi", "Lumbini Sanskritik", "Madhuwan", "Maharajganj", "Musikot", "Nepalgunj", "Pyuthan", "Rajapur", "Ramgram", "Rampur", "Resunga", "Rolpa", "Sainamaina", "Sandhikharka", "Shivaraj", "Siddharthanagar", "Sitganga", "Sunawal", "Swargadwari", "Tansen", "Thakurbaba", "Tilottama", "Tulsipur"],
+  "Karnali Province": ["Aathabis", "Aathabiskot", "Bagchaur", "Bangad Kupinde", "Bheri", "Bheriganga", "Birendranagar", "Chamunda Bindrasaini", "Chandannath", "Chaurjahari", "Chhayanath Rara", "Chhedagad", "Dullu", "Gurbhakot", "Khandachakra", "Lekbeshi", "Musikot", "Nalgad", "Narayan", "Panchapuri", "Raskot", "Sharada", "Thuli Bheri", "Tilagupha", "Tripura Sundari"],
+  "Sudurpashchim Province": ["Amargadhi", "Badimalika", "Bedkot", "Belauri", "Bhajani", "Bhimdatta", "Budhiganga", "Budhinanda", "Bungal", "Dasharathchand", "Dhangadhi", "Dipayal Silgadhi", "Dodhara Chandani", "Gauriganga", "Ghodaghodi", "Godawari", "Jaya Prithvi", "Kamalbazar", "Krishnapur", "Lamki Chuha", "Mahakali", "Mangalsen", "Melauli", "Panchadewal Binayak", "Parshuram", "Patan", "Puchaudi", "Punarbas", "Sanphebagar", "Shailyashikhar", "Shikhar", "Shuklaphanta", "Tikapur", "Tribeni"],
+} as const;
+
+/** The cities members pick first: the metropolitan cities and the places guides' cities. */
+export const mainCities = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan", "Bharatpur", "Biratnagar", "Birgunj", "Butwal", "Dharan", "Itahari", "Janakpur", "Hetauda", "Nepalgunj", "Dhangadhi"] as const;
+
+/** A member's city: any city in Nepal, A to Z. */
+export const cities = [...new Set(Object.values(citiesByProvince).flat())].sort() as unknown as readonly [string, ...string[]];
+
+/** The cities Authority is based in (home page intro, the website's register form). */
+export const featuredCities = ["Kathmandu", "Chitwan", "Pokhara"] as const;
+
+/** The register form on the website keeps a short list, with Other. */
+export const inquiryCities = [...featuredCities, "Other"] as const;
 
 export const perks = ["Discounts", "Events", "Meeting people", "Being featured", "Collaborations", "The magazine"] as const;
 

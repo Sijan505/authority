@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitInquiry } from "@/app/actions/inquiry";
 import { LOGO_PATH } from "@/components/Decor";
-import { cities, contributionOptions, helpOptions, inquiryFields, site } from "@/config/site";
+import { inquiryCities, contributionOptions, helpOptions, inquiryFields, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { INQUIRY_LIMITS, parseContact } from "@/lib/validation";
 
@@ -104,7 +104,7 @@ function buildSteps(a: Answers): Step[] {
     { kind: "intro" },
     { kind: "choice", key: "field", title: q.field.title, options: inquiryFields },
     { kind: "text", key: "name", ...q.name },
-    { kind: "choice", key: "city", title: q.city.title, options: cities },
+    { kind: "choice", key: "city", title: q.city.title, options: inquiryCities },
     {
       kind: "text",
       key: "contact",

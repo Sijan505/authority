@@ -1,5 +1,5 @@
 import { formatDate } from "@/components/ArticleCard";
-import { cities, contributionOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
+import { inquiryCities, contributionOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { inquiryRef } from "@/lib/validation";
@@ -34,7 +34,7 @@ export default async function AdminInquiries() {
 
   const breakdowns = [
     { title: "By field", rows: count("field", inquiryFields) },
-    { title: "By city", rows: count("city", cities) },
+    { title: "By city", rows: count("city", inquiryCities) },
     { title: "Help build Authority", rows: count("helpBuild", helpOptions) },
     { title: "Where they found us", rows: count("source", inquirySources).sort((a, b) => b.value - a.value) },
     { title: "Could contribute", rows: countList("contribution", contributionOptions) },

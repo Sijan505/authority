@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { completeOnboarding } from "@/app/actions/member";
 import { Chips, FieldError, FieldPicker, FormMessage, PendingButton, Req, useKeepValuesAction } from "@/components/forms";
-import { cities, helpOptions, perks, priceOptions } from "@/config/site";
+import { helpOptions, perks, priceOptions } from "@/config/site";
+import { CitySelect } from "@/components/CitySelect";
 import { copy } from "@/content/copy";
 
 const t = copy.onboarding;
@@ -15,7 +16,6 @@ const STEP_OF: Record<string, number> = {
   name: 1,
   role: 1,
   city: 1,
-  cityOther: 1,
   handle: 1,
   contact: 1,
   perks: 2,
@@ -36,7 +36,6 @@ export function OnboardingForm({
   const [state, onSubmit, pending] = useKeepValuesAction(completeOnboarding);
   const [step, setStep] = useState(0);
   const [helpBuild, setHelpBuild] = useState("");
-  const [city, setCity] = useState("");
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -152,26 +151,18 @@ export function OnboardingForm({
             <FieldError id="e-role" message={errors.role} />
           </div>
           <div>
-            <Chips
-              name="city"
-              legend={t.city}
-              options={opts(cities)}
+            <label htmlFor="f-city" className="label">
+              {t.city} <Req />
+            </label>
+            <CitySelect
+              id="f-city"
+              placeholder="Choose your city"
               required
-              error={errors.city}
-              onChange={(v) => {
-                setCity(v);
-                clear("city");
-              }}
+              aria-invalid={!!errors.city || undefined}
+              aria-describedby={errors.city ? "e-city" : undefined}
+              onChange={() => clear("city")}
             />
-            {city === "Other" && (
-              <div className="mt-4">
-                <label htmlFor="f-cityOther" className="label">
-                  {t.cityOther} <span className="hint inline font-normal">({t.optional})</span>
-                </label>
-                <input id="f-cityOther" name="cityOther" maxLength={80} autoComplete="address-level2" className="input" />
-                <FieldError id="e-cityOther" message={errors.cityOther} />
-              </div>
-            )}
+            <FieldError id="e-city" message={errors.city} />
           </div>
           <div>
             <label htmlFor="f-handle" className="label">

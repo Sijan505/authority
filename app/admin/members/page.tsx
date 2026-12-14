@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { formatDate } from "@/components/ArticleCard";
 import { Avatar } from "@/components/Avatar";
-import { cities } from "@/config/site";
+import { CitySelect } from "@/components/CitySelect";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { userIdByMemberNumber } from "@/lib/app";
@@ -172,12 +172,7 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
         </label>
         <label>
           <span className="sr-only">City</span>
-          <select name="city" defaultValue={city} className="input mt-0">
-            <option value="">All cities</option>
-            {cities.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          <CitySelect defaultValue={city} placeholder="All cities" className="input mt-0" />
         </label>
         <button type="submit" className="btn btn-sm">
           Search

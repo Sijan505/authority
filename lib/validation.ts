@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parsePercent } from "@/lib/allocate";
 import { parseNepalInput } from "@/lib/events";
-import { cities, conciergeCategories, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
+import { cities, conciergeCategories, inquiryCities, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -170,7 +170,7 @@ export const inquirySchema = z
   .object({
     field: z.enum(inquiryFields, { message: "Please choose your field." }),
     name: text(INQUIRY_LIMITS.name).min(1, "Please tell us your name."),
-    city: z.enum(cities, { message: "Please choose your city." }),
+    city: z.enum(inquiryCities, { message: "Please choose your city." }),
     contact: text(INQUIRY_LIMITS.contact)
       .min(1, "We need an email or WhatsApp number to send your invite.")
       .refine((v) => parseContact(v) !== null, "Enter a valid email (name@example.com) or WhatsApp number (98XXXXXXXX)."),

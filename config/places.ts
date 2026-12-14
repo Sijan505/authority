@@ -1,7 +1,7 @@
 // Place discovery: the Gaas, Baas and Kapas sections, their categories and the cities
 // Authority covers. Places come from OpenStreetMap; `osm` lists the tags each category matches.
 
-import type { cities } from "@/config/site";
+import type { featuredCities } from "@/config/site";
 
 export type SectionKey = "gaas" | "baas" | "kapas";
 export type DbSection = "GAAS" | "BAAS" | "KAPAS";
@@ -62,7 +62,8 @@ export const placeSections: SectionConfig[] = [
   },
 ];
 
-export type BrowseCity = Exclude<(typeof cities)[number], "Other">;
+/** The cities with place guides (a member in any other city chooses one of these). */
+export type BrowseCity = (typeof featuredCities)[number];
 
 /** The cities with place lists, and the area synced around each. Distances fall back to these centres. */
 export const cityCentres: Record<BrowseCity, { lat: number; lng: number; radiusMeters: number }> = {
