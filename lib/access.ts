@@ -123,9 +123,11 @@ export async function requireContributor() {
 
 export async function requireAdmin() {
   const viewer = await getViewer();
+  // Signed out (or the session has ended): sign in at the admin login page, which is public anyway.
+  if (!viewer) redirect("/admin-login");
   // An admin account whose 8-hour admin sign-in has run out signs in again.
-  if (viewer && !viewer.isAdmin && viewer.user.role === "ADMIN" && !viewer.suspended) redirect("/admin-login");
-  // Anyone else: 404 rather than a redirect, so the admin panel is not advertised.
+  if (!viewer.isAdmin && viewer.user.role === "ADMIN" && !viewer.suspended) redirect("/admin-login");
+  // Signed-in members who aren't admins: 404, so the admin panel is not advertised to them.
   if (!viewer?.isAdmin) notFound();
   return viewer;
 }
