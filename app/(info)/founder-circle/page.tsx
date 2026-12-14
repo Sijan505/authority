@@ -48,7 +48,7 @@ export default function FounderCirclePage() {
       <Section panel>
         <Reveal>
           <Eyebrow>{copy.home.join.eyebrow}</Eyebrow>
-          <p className="max-w-[30ch] font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.2] font-light text-gold">{copy.home.join.heading}</p>
+          <p className="max-w-[30ch] font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.2] font-light text-gold">{copy.home.join.closing}</p>
           <div className="mt-10 flex flex-wrap gap-3">
             <InquiryButton className="btn btn-light" />
             <Link href="/contact" className="btn btn-light">

@@ -183,6 +183,8 @@ export const copy = {
         "We know what we want Authority to become. We also know that building something meaningful takes the right people.",
       ],
       heading: "How many events outside your city will you be able to attend per year?",
+      // The Founder Circle page keeps the original closing line.
+      closing: "If the idea makes sense to you, we'd like to have that conversation.",
       contact: "Contact the team",
     },
   },
