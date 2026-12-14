@@ -545,7 +545,7 @@ export const copy = {
     privacy: "Messages are private between you and this member.",
     teamPrivacy: "Messages are private between you and the Authority team.",
     team: "Authority team",
-    connectToSee: "Connect to see their profile and articles.",
+    connectToSee: "Connect to send them a message.",
     articles: "Articles",
     noArticles: "No published articles yet.",
     adminMessagesIntro: "The members' room, and private conversations with members. Open a member's profile to message them.",

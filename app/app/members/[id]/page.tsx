@@ -16,9 +16,10 @@ import { activeMemberWhere, blockedEitherWay, connectionBetween, relationOf } fr
 export const metadata = { title: "Member" };
 
 /**
- * One member's profile. Connected members and admins see all of it (city, member since,
- * articles) and can message; anyone else sees only a name, photo and Connect.
- * Only active members, never blocked ones.
+ * One member's profile. Every member sees their name, photo and published articles;
+ * connected members and admins also see their city and member-since date, and only they
+ * can message (sending is checked again in app/actions/social.ts). Only active members,
+ * never blocked ones.
  */
 export default async function MemberProfile({ params }: PageProps<"/app/members/[id]">) {
   const { id } = await params;
@@ -59,20 +60,23 @@ export default async function MemberProfile({ params }: PageProps<"/app/members/
   // the blocking, show just enough to unblock.
   if (!person || (blocked && !iBlocked)) notFound();
   const relation = relationOf(viewer.user.id, c);
-  // The full profile is for connections and admins only.
+  // City and member-since are for connections and admins; articles are public anyway, so
+  // every member sees them (not someone the viewer blocked).
   const full = admin || (relation === "connected" && !iBlocked);
 
-  const [since, articles] = full
-    ? await Promise.all([
-        db.subscription.findFirst({ where: { userId: id, package: "PRO", status: "ACTIVE", startsAt: { not: null } }, orderBy: { startsAt: "asc" }, select: { startsAt: true } }),
-        db.article.findMany({
+  const [since, articles] = await Promise.all([
+    full
+      ? db.subscription.findFirst({ where: { userId: id, package: "PRO", status: "ACTIVE", startsAt: { not: null } }, orderBy: { startsAt: "asc" }, select: { startsAt: true } })
+      : null,
+    iBlocked
+      ? []
+      : db.article.findMany({
           where: { authorId: id, ...publishedWhere() },
           orderBy: { publishedAt: "desc" },
           take: 30,
           select: { id: true, slug: true, title: true, publishedAt: true },
         }),
-      ])
-    : [null, []];
+  ]);
 
   return (
     <main>
@@ -114,7 +118,7 @@ export default async function MemberProfile({ params }: PageProps<"/app/members/
           )}
         </div>
 
-        {full && (
+        {!iBlocked && (
           <section aria-labelledby="pa-h" className="mt-10">
             <h2 id="pa-h" className="px-1 font-serif text-[1.375rem]">
               {t.articles}
