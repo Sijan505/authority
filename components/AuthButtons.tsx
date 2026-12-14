@@ -13,9 +13,29 @@ export function SignInButton({ label = copy.signIn.button, callbackUrl = "/app",
   );
 }
 
+/** Forgets the screens and photos saved for offline use (public/sw.js), so the next person can't see them. */
+export async function clearOfflineData() {
+  try {
+    localStorage.removeItem("authority-warm");
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith("authority-pages") || k.startsWith("authority-images")).map((k) => caches.delete(k)));
+    }
+  } catch {
+    // Signing out must never fail because of this.
+  }
+}
+
 export function SignOutButton({ className = "link", callbackUrl = "/" }) {
   return (
-    <button type="button" onClick={() => signOut({ callbackUrl })} className={className}>
+    <button
+      type="button"
+      onClick={async () => {
+        await clearOfflineData();
+        await signOut({ callbackUrl });
+      }}
+      className={className}
+    >
       {copy.nav.signOut}
     </button>
   );

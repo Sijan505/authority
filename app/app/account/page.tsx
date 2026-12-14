@@ -26,6 +26,7 @@ const ICONS: Record<string, string> = {
   contact: "M4 6h16v12H4zM4 7l8 6 8-6",
   privacy: "M7 10V8a5 5 0 0 1 10 0v2M5.5 10h13v10h-13zM12 14v2.5",
   website: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z",
+  problem: "M12 4l9 16H3zM12 10v4M12 17h.01",
 };
 
 function RowIcon({ d }: { d: string }) {
@@ -64,6 +65,7 @@ export default async function AccountPage() {
     { href: "/admin", label: copy.nav.admin, icon: "admin", show: viewer.isAdmin },
     { href: "/dashboard/membership", label: t.links.membership, icon: "membership", show: !viewer.staff },
     { href: "/dashboard", label: t.links.field, icon: "field", show: true },
+    { href: "/app/account/report", label: copy.problems.link, icon: "problem", show: true },
     { href: `mailto:${site.contactEmail}`, label: t.links.contact, icon: "contact", show: true },
     { href: "/privacy", label: t.links.privacy, icon: "privacy", show: true },
     { href: "/", label: t.links.website, icon: "website", show: true },

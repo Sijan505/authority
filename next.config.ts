@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The service worker must always be checked for a new version.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
       // Admin pages and the admin login are never cached or indexed.
       {
         source: "/admin/:path*",
@@ -67,6 +69,9 @@ const nextConfig: NextConfig = {
   // Almost every page depends on the signed-in member, so pages render per request.
   cacheComponents: false,
   experimental: {
+    // Offline: a page change or a save (server action) made with no connection waits and is
+    // retried once the network is back, instead of failing; components/OfflineBanner.tsx says so.
+    useOffline: true,
     // Keep pages the member just saw in the phone's memory for 30s, so going back to a tab
     // is instant. Saving anything (server actions) and the chat screens' live refresh still
     // fetch fresh data.

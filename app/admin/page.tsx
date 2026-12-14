@@ -28,6 +28,7 @@ export default async function AdminDashboard() {
     proPending,
     pendingPayments,
     openReports,
+    openProblems,
     suspended,
     revenue30,
     daily,
@@ -50,6 +51,7 @@ export default async function AdminDashboard() {
     db.subscription.count({ where: { package: "PRO", status: "PENDING_PAYMENT" } }),
     db.payment.count({ where: { status: "PENDING" } }),
     db.report.count({ where: { status: "OPEN" } }),
+    db.problemReport.count({ where: { status: "OPEN" } }),
     db.user.count({ where: { role: "MEMBER", status: "SUSPENDED" } }),
     db.payment.aggregate({ _sum: { amount: true }, where: { status: "VERIFIED", verifiedAt: { gte: since30 } } }),
     db.$queryRaw<{ day: string; n: number }[]>`
@@ -131,6 +133,7 @@ export default async function AdminDashboard() {
   const attention = [
     { label: "Payments waiting for approval", hint: "Check and verify or reject", value: pendingPayments, href: "/admin/payments" },
     { label: "Open reports to moderate", hint: "Comments and posts members flagged", value: openReports, href: "/admin/moderation" },
+    { label: "Problems members reported", hint: "From Account → Report a problem", value: openProblems, href: "/admin/problems" },
     { label: "Suspended members", hint: "Accounts that can't sign in", value: suspended, href: "/admin/members?status=suspended" },
   ];
   const toDo = attention.filter((a) => a.value > 0).length;

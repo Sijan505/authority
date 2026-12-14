@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfbf0">
+<title>Offline · Authority</title>
+<style>
+  html,body{margin:0;height:100%;background:#fcfbf0;color:#3b1a12;font-family:Georgia,"Times New Roman",serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;box-sizing:border-box}
+  .word{margin-top:18px;font-size:26px;letter-spacing:.3em;background:linear-gradient(90deg,#3b1a12,#6b3a10 35%,#a06a18 65%,#c8962a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1{margin:36px 0 0;font-weight:400;font-size:30px}
+  p{margin:12px auto 0;max-width:30ch;font-size:17px;line-height:1.55;color:#6e5a4a}
+  button{margin-top:28px;border:0;border-radius:999px;background:#3b1a12;color:#fffef8;font:600 14px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:16px 34px;cursor:pointer}
+  a{display:inline-block;margin-top:16px;color:#8a5a14;font:15px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M23.5 42.1C23.3 29 22.8 14.9 22.9 5.9C28.4 14.3 38.9 26.6 45.4 35.4C34.3 29.6 15.5 27.2 2.4 32.5C17.8 23.1 36.6 13.7 45.4 9.3C38.9 14.3 28.4 26.6 25.2 41.7" fill="none" stroke="#8a5a14" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="word">AUTHORITY</div>
+  <h1>You're offline</h1>
+  <p>This screen hasn't been saved on your phone yet. Screens you've opened before still work offline.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+  <a href="/app">Open the app home</a>
+</main>
+<script>window.addEventListener("online",function(){location.reload()});</script>
+</body>
+</html>

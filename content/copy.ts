@@ -678,6 +678,44 @@ export const copy = {
     },
   },
 
+  // Account → Report a problem, and the offline banner.
+  problems: {
+    link: "Report a problem",
+    title: "Report a problem",
+    intro: "Something not working, or not right? Tell us and the team will look into it. We usually reply within a day.",
+    category: "What is it about?",
+    categories: [
+      { value: "bug", label: "Something isn't working" },
+      { value: "account", label: "My account or sign-in" },
+      { value: "payment", label: "Membership or payment" },
+      { value: "content", label: "A member, post or place" },
+      { value: "other", label: "Something else" },
+    ],
+    message: "What happened?",
+    placeholder: "What were you doing, and what went wrong? The more detail, the faster we can fix it.",
+    send: "Send report",
+    sending: "Sending…",
+    waiting: "You're offline. Your report will send as soon as you're back online. Keep this screen open.",
+    sent: "Thank you. Your report reached the team, and we'll be in touch.",
+    another: "Report something else",
+    past: "Your reports",
+    open: "Open",
+    resolved: "Resolved",
+    reply: "Reply from the team",
+    errors: {
+      category: "Please choose what it's about.",
+      short: "Please tell us a little more (at least 10 characters).",
+      long: "Please keep it under 2,000 characters.",
+    },
+    notice: (name: string, label: string) => ({ title: "New problem report", text: `${name}: ${label}. Tap to see it in Admin.` }),
+    resolvedNotice: { title: "Your report was resolved", text: "The team has resolved the problem you reported. Tap to see their note." },
+  },
+
+  offline: {
+    banner: "You're offline. You're seeing saved screens; anything you send will go when you're back online.",
+    back: "You're back online.",
+  },
+
   // The members' group chat (app/app/messages/group).
   group: {
     name: "Authority Members",

@@ -151,3 +151,15 @@ export async function sendWelcomeEmail(to: string, login: { name: string; userna
     return false;
   }
 }
+
+/** A plain note to the Authority inbox (GMAIL_USER), e.g. a member's problem report. Never throws. */
+export async function sendTeamEmail(subject: string, text: string, replyTo?: string) {
+  if (!mailConfigured()) return false;
+  try {
+    await getTransport().sendMail({ from: { name: "Authority app", address: process.env.GMAIL_USER! }, to: process.env.GMAIL_USER, subject, text, ...(replyTo ? { replyTo } : {}) });
+    return true;
+  } catch (err) {
+    console.error("[mail] team email failed", err);
+    return false;
+  }
+}

@@ -31,3 +31,31 @@ function cardUnitsForOldSafari() {
 }
 
 cardUnitsForOldSafari();
+
+/**
+ * Offline support (public/sw.js): saves screens as they're opened so the app opens with no
+ * connection. Inside the app, the main tabs are saved in the background now and then, so they
+ * work offline even before a member has opened them. Production only: in development the
+ * service worker would serve stale code.
+ */
+function offlineSupport() {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+  const start = () => {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then(() => navigator.serviceWorker.ready)
+      .then((reg) => {
+        const path = location.pathname;
+        if (!path.startsWith("/app") || path.startsWith("/app/locked") || !navigator.onLine) return;
+        const last = Number(localStorage.getItem("authority-warm") || 0);
+        if (Date.now() - last < 30 * 60_000) return;
+        localStorage.setItem("authority-warm", String(Date.now()));
+        reg.active?.postMessage({ type: "warm" });
+      })
+      .catch(() => {});
+  };
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
+}
+
+offlineSupport();

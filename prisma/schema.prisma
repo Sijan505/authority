@@ -129,6 +129,8 @@ model User {
   eventRsvps          EventRsvp[]
   placeReviews        PlaceReview[]
   eventReviews        EventReview[]
+  problemReports      ProblemReport[]     @relation("ProblemReporter")
+  problemsResolved    ProblemReport[]     @relation("ProblemResolver")
 
   @@index([fieldId])
   @@map("users")
@@ -810,4 +812,28 @@ model EventReview {
   @@unique([eventId, userId])
   @@index([userId])
   @@map("event_reviews")
+}
+
+// ---------- Problem reports ----------
+// "Report a problem" in the app (Account → Report a problem): something broken, a question about
+// an account or payment, anything. Admins see them in Admin → Problems and mark them resolved.
+model ProblemReport {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  category     String // bug | account | payment | content | other
+  message      String
+  page         String    @default("") // the screen they were on, if they came from one
+  device       String    @default("") // browser / phone, from the user agent
+  status       String    @default("OPEN") // OPEN | RESOLVED
+  adminNote    String    @default("") @map("admin_note")
+  resolvedById String?   @map("resolved_by_id")
+  resolvedAt   DateTime? @map("resolved_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user       User  @relation("ProblemReporter", fields: [userId], references: [id], onDelete: Cascade)
+  resolvedBy User? @relation("ProblemResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("problem_reports")
 }

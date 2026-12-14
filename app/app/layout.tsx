@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AppGate } from "@/components/AppGate";
 import { AppIntro } from "@/components/AppIntro";
 import { NoZoom } from "@/components/NoZoom";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { canOpenApp, getViewer } from "@/lib/access";
 import { themeScript } from "@/lib/app-theme";
 import { cardFor } from "@/lib/member-card";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       {/* Light or dark, before anything is drawn (components/AppTheme.tsx). */}
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <NoZoom />
+      <OfflineBanner />
       {open ? (
         <>
           <AppIntro card={card} />
