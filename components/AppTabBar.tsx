@@ -57,7 +57,7 @@ const FROM_APP_KEY = "authority-in-app";
 const noSubscribe = () => () => {};
 const readFromApp = () => sessionStorage.getItem(FROM_APP_KEY) === "1";
 
-type Badges = { messages: number; requests: number; notifications: number };
+type Badges = { messages: number; requests: number; notifications: number; field?: { slug: string; name: string } | null };
 
 /**
  * The app's bottom tab bar. It shows on /app pages, and on every page when the site
@@ -107,12 +107,15 @@ export function AppTabBar() {
   }, [shown, pathname]);
 
   const count: Record<string, number> = { connect: badges.requests + badges.messages };
+  // A member's Fields tab carries their own field's name and opens its articles.
+  const myField = badges.field;
+  const items = tabs.map((tab) => (tab.key === "articles" && myField ? { ...tab, href: `/fields/${myField.slug}`, label: myField.name } : tab));
   if (!shown) return null;
 
   return (
     <nav aria-label="App" className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 text-ink backdrop-blur">
       <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {tabs.map((tab) => {
+        {items.map((tab) => {
           const active = tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p));
           return (
             <li key={tab.key}>
