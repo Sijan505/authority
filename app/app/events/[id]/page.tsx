@@ -5,11 +5,14 @@ import { Avatar } from "@/components/Avatar";
 import { DateLeaf, KindChip } from "@/components/events";
 import { EventRsvp } from "@/components/EventRsvp";
 import { MembersLocked } from "@/components/MembersLocked";
+import { Reviews } from "@/components/Reviews";
+import { RatingSummary } from "@/components/Stars";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { EVENT_KINDS, formatEventDayLong, formatEventTimes } from "@/lib/events";
 import { photoUrl } from "@/lib/photo";
+import { loadReviews } from "@/lib/reviews";
 
 export const metadata = { title: "Event" };
 
@@ -55,6 +58,8 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
   const over = (event.endsAt ?? event.startsAt) < new Date();
   const full = event.capacity !== null && going >= event.capacity;
   const where = [event.venue, event.city].filter(Boolean).join(", ");
+  // Reviews open once the event is over, for the members who said they were going.
+  const reviews = over ? await loadReviews("event", event.id, me) : null;
 
   return (
     <main className={kind.cls}>
@@ -73,6 +78,7 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
                 <KindChip kind={event.kind} />
                 <h1 className="mt-1.5 font-serif text-[1.875rem] leading-tight">{event.title}</h1>
                 {!event.published && <p className="mt-1 text-[0.8125rem] text-error">Draft: members can&apos;t see this yet.</p>}
+                {reviews && <RatingSummary average={reviews.average} count={reviews.count} className="mt-2" />}
               </div>
             </div>
 
@@ -134,6 +140,19 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
             </div>
           </div>
         </article>
+
+        {reviews && event.published && (
+          <Reviews
+            kind="event"
+            targetId={event.id}
+            summary={reviews}
+            viewerId={me}
+            isAdmin={admin}
+            canReview={mine}
+            cantReviewNote={admin ? undefined : copy.reviews.eventNotGoing}
+          />
+        )}
+        {!over && event.published && <p className="mt-6 text-center text-[0.8125rem] text-mute">{copy.reviews.eventSoon}</p>}
       </div>
     </main>
   );

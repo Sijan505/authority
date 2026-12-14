@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
+import { RatingSummary } from "@/components/Stars";
 import { EVENT_KINDS, dateBadge, formatEventDay, formatEventTimes } from "@/lib/events";
+import { eventRatings } from "@/lib/reviews";
 
 type View = "upcoming" | "drafts" | "past";
 const views: { value: View; label: string; note: string }[] = [
@@ -25,6 +27,7 @@ export default async function AdminEvents({ searchParams }: PageProps<"/admin/ev
     past: all.filter(over).reverse(),
   };
   const events = groups[show];
+  const ratings = await eventRatings(events.filter(over).map((e) => e.id));
 
   return (
     <>
@@ -79,6 +82,7 @@ export default async function AdminEvents({ searchParams }: PageProps<"/admin/ev
                     <span className="block truncate text-sm text-mute">
                       {formatEventDay(e.startsAt)} · {formatEventTimes(e.startsAt, e.endsAt)} · {[e.venue, e.city].filter(Boolean).join(", ")}
                     </span>
+                    {ratings.has(e.id) && <RatingSummary average={ratings.get(e.id)!.average} count={ratings.get(e.id)!.count} className="mt-1" />}
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-[1.25rem] font-semibold tabular-nums text-ink">

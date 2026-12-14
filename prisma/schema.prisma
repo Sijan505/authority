@@ -127,6 +127,8 @@ model User {
   placePhotos         PlacePhoto[]
   eventsCreated       Event[]            @relation("EventCreator")
   eventRsvps          EventRsvp[]
+  placeReviews        PlaceReview[]
+  eventReviews        EventReview[]
 
   @@index([fieldId])
   @@map("users")
@@ -699,6 +701,7 @@ model Place {
 
   addedBy User?        @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
   photos  PlacePhoto[]
+  reviews PlaceReview[]
 
   @@unique([osmId, section, city])
   @@index([section, city])
@@ -751,6 +754,7 @@ model Event {
 
   createdBy User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
   rsvps     EventRsvp[]
+  reviews   EventReview[]
 
   @@index([published, startsAt])
   @@map("events")
@@ -768,4 +772,42 @@ model EventRsvp {
   @@id([eventId, userId])
   @@index([userId])
   @@map("event_rsvps")
+}
+
+// ---------- Reviews ----------
+// A member's 1–5 star rating and short review of a place (any member) or an event (members who
+// said they were going, once it has happened). One per member each; they can edit or delete it,
+// and admins can remove any.
+model PlaceReview {
+  id        String   @id @default(cuid())
+  placeId   String   @map("place_id")
+  userId    String   @map("user_id")
+  rating    Int // 1–5
+  body      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, userId])
+  @@index([userId])
+  @@map("place_reviews")
+}
+
+model EventReview {
+  id        String   @id @default(cuid())
+  eventId   String   @map("event_id")
+  userId    String   @map("user_id")
+  rating    Int // 1–5
+  body      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_reviews")
 }

@@ -10,12 +10,15 @@ import {
   RemovePlacePhoto,
 } from "@/components/MemberPlaces";
 import { OsmAttribution, PickBadge, sectionLook } from "@/components/places";
+import { Reviews } from "@/components/Reviews";
+import { RatingSummary } from "@/components/Stars";
 import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { resolveCity } from "@/lib/places/logic";
 import { isPlaceId } from "@/lib/places/osm";
 import { placeDetail } from "@/lib/places/service";
+import { loadReviews } from "@/lib/reviews";
 
 export const metadata = { title: "Place" };
 
@@ -123,6 +126,7 @@ export default async function PlacePage({
 
   const m = t.member;
   const me = viewer.user.id;
+  const reviews = await loadReviews("place", place.rowId, me);
   const canRemovePlace =
     place.memberPick && (place.addedById === me || viewer.isAdmin);
 
@@ -204,6 +208,7 @@ export default async function PlacePage({
           {place.name}
         </h1>
         {place.type && <p className="mt-0.5 text-mute">{place.type}</p>}
+        <RatingSummary average={reviews.average} count={reviews.count} className="mt-2" />
         {place.memberPick && place.adder && (
           <Link
             href={`/app/members/${place.adder.id}`}
@@ -364,6 +369,16 @@ export default async function PlacePage({
             <AddPlacePhotos placeId={place.rowId} />
           </div>
         </section>
+
+        <Reviews
+          kind="place"
+          targetId={place.rowId}
+          summary={reviews}
+          viewerId={me}
+          isAdmin={viewer.isAdmin}
+          canReview={place.addedById !== me}
+          cantReviewNote={copy.reviews.ownPlace}
+        />
 
         {canRemovePlace && (
           <div className="mt-8">
