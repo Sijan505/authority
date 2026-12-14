@@ -37,3 +37,17 @@ export function RatingSummary({ average, count, className = "" }: { average: num
     </span>
   );
 }
+
+/** "★ 4.6 (12)": one star, for place cards. */
+export function CardRating({ rating, className = "" }: { rating: { average: number; count: number } | null; className?: string }) {
+  if (!rating?.count) return null;
+  return (
+    <span className={`inline-flex items-center gap-1 text-[0.75rem] ${className}`} aria-label={`${copy.reviews.outOf(rating.average.toFixed(1))}, ${copy.reviews.count(rating.count)}`}>
+      <svg viewBox="0 0 24 24" width={13} height={13} className="text-gold" aria-hidden="true">
+        <path d={STAR} fill="currentColor" />
+      </svg>
+      <span className="font-medium text-ink tabular-nums" aria-hidden="true">{rating.average.toFixed(1)}</span>
+      <span className="text-mute tabular-nums" aria-hidden="true">({rating.count})</span>
+    </span>
+  );
+}

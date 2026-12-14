@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { placeRatings } from "@/lib/reviews";
 import { after } from "next/server";
 import {
   type BrowseCity,
@@ -268,7 +269,10 @@ export async function listSection(
     );
   const syncing = !applied && hasStarter && places.length === 0;
 
-  const hiddenIds = await hiddenAmong(places.map((p) => p.osmId));
+  const [hiddenIds, ratings] = await Promise.all([
+    hiddenAmong(places.map((p) => p.osmId)),
+    placeRatings(places.map((p) => p.id)),
+  ]);
   const byId = new Map(places.map((p) => [p.osmId, p]));
   const items = buildList({ places, hiddenIds, filters, origin }).map(
     (item) => {
@@ -277,6 +281,7 @@ export async function listSection(
         ...item,
         cover: row.photos[0] ? placePhotoUrl(row.photos[0].id) : null,
         adder: item.memberPick ? adderOf(row.addedBy) : null,
+        rating: ratings.get(row.id) ?? null,
       };
     },
   );

@@ -16,6 +16,7 @@ import { requireAppAccess } from "@/lib/access";
 import { Avatar } from "@/components/Avatar";
 import { formatDistance, parseFilters, resolveCity } from "@/lib/places/logic";
 import { type PlaceListItem, listSection } from "@/lib/places/service";
+import { CardRating } from "@/components/Stars";
 
 // A first visit starts a background sync from OpenStreetMap (after()), which needs time to finish.
 export const maxDuration = 300;
@@ -508,6 +509,7 @@ function MemberTile({
           <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug">
             {item.name}
           </span>
+          <CardRating rating={item.rating} className="mt-1" />
           {distance && (
             <span className="mt-0.5 block truncate text-[0.75rem] text-mute">
               {distance}
@@ -581,6 +583,7 @@ function PlaceRow({
           <span className="block truncate font-serif text-[1.1875rem] leading-snug">
             {item.name}
           </span>
+          <CardRating rating={item.rating} className="mt-0.5" />
           <span className="mt-0.5 flex items-center gap-1.5 text-[0.8125rem] text-mute">
             {item.type && <span className="truncate">{item.type}</span>}
             {item.type && distance && <span aria-hidden="true">·</span>}

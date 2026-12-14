@@ -63,7 +63,9 @@ vi.mock("@/lib/db", () => {
     count: async ({ where }: { where: Record<string, unknown> }) => state.audits.filter((a) => match(a, where)).length,
     create: async ({ data }: { data: Audit }) => state.audits.push(data),
   };
-  return { db: { place, auditLog } };
+  // No reviews in these tests: place lists show no rating.
+  const placeReview = { groupBy: async () => [] };
+  return { db: { place, auditLog, placeReview } };
 });
 
 const { GET: listGET } = await import("@/app/api/places/[section]/route");
