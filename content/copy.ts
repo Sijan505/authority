@@ -868,6 +868,13 @@ export const copy = {
       clear: "Clear",
       noResults: "Nothing matches that search.",
       more: "More stories",
+      pickTitle: "Choose a field",
+      pickIntro: "Pick a field to read its articles.",
+      yourField: "Your field",
+      count: (n: number) => (n ? `${n} article${n === 1 ? "" : "s"}` : "No articles yet"),
+      allFields: "All fields",
+      searchIn: (field: string) => `Search ${field} articles or writers`,
+      emptyField: (field: string) => `No ${field} articles yet.`,
     },
     forum: { lockedHeading: "The forum is for members", lockedBody: "Share your point of view with members in your field once you join." },
     account: {
