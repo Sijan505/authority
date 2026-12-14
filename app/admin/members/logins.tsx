@@ -51,7 +51,14 @@ export function LoginCard({ login }: { login: Login }) {
         <dt className="text-sm text-mute">Code</dt>
         <dd className="font-mono text-2xl tracking-[0.12em] text-brown">{login.code}</dd>
       </dl>
-      <p className="mt-3 text-sm text-mute">Send these to the member now. The code is shown only this once; if it gets lost, set a new one.</p>
+      {login.emailedTo ? (
+        <p className="mt-3 text-sm text-brown">✓ Welcome email sent to {login.emailedTo}.</p>
+      ) : login.emailFailed ? (
+        <p className="mt-3 text-sm text-error">The welcome email could not be sent. Copy the message below and send it another way.</p>
+      ) : null}
+      <p className="mt-3 text-sm text-mute">
+        {login.emailedTo ? "The code is shown only this once" : "Send these to the member now. The code is shown only this once"}; if it gets lost, set a new one.
+      </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" onClick={copy} className="btn btn-sm">
           {copied ? "Copied ✓" : "Copy message"}
@@ -65,6 +72,28 @@ export function LoginCard({ login }: { login: Login }) {
 }
 
 const usernameHint = "Letters, numbers, dots, dashes or underscores, e.g. sita.rai";
+const emailHint = "We'll email the username and code with a welcome note.";
+
+/** Optional email, with a box to send the welcome email to it. */
+function EmailField({ id, error, defaultValue, label }: { id: string; error?: string; defaultValue?: string; label: string }) {
+  return (
+    <label className="block">
+      <span className="text-sm text-mute">{label}</span>
+      <input name="email" type="email" defaultValue={defaultValue} maxLength={200} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" className="input mt-1" />
+      {error ? <FieldError id={id} message={error} /> : <p className="mt-1 text-xs text-mute">{emailHint}</p>}
+    </label>
+  );
+}
+
+function SendEmailBox() {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="sendEmail" defaultChecked />
+      Email the login to the member
+    </label>
+  );
+}
+
 const codeHint = "Leave blank and we'll make a code like K7QM-4TXP, or type your own (6+ letters or numbers).";
 
 /** Admin → Members: a new member who signs in to the app with a username and code. */
@@ -74,7 +103,7 @@ export function CreateLoginForm() {
   return (
     <div>
       {/* A new key after each login made: the form starts empty again. A refused submit keeps what was typed. */}
-      <form key={state.login?.userId ?? "new"} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-3" noValidate>
+      <form key={state.login?.userId ?? "new"} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
         <label className="block">
           <span className="text-sm text-mute">Member&apos;s name</span>
           <input name="name" maxLength={120} required autoComplete="off" className="input mt-1" />
@@ -90,7 +119,9 @@ export function CreateLoginForm() {
           <input name="code" maxLength={40} autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" className="input mt-1 font-mono" />
           {e.code ? <FieldError id="e-login-code" message={e.code} /> : <p className="mt-1 text-xs text-mute">{codeHint}</p>}
         </label>
-        <div className="sm:col-span-3">
+        <EmailField id="e-login-email" error={e.email} label="Email (optional)" />
+        <div className="sm:col-span-2 space-y-3">
+          <SendEmailBox />
           <PendingButton pending={pending} pendingLabel="Creating…" className="btn btn-sm">
             Create login
           </PendingButton>
@@ -103,7 +134,7 @@ export function CreateLoginForm() {
 }
 
 /** One member's page: give them a login, change the username, or issue a new code. */
-export function MemberLoginForm({ userId, username }: { userId: string; username: string | null }) {
+export function MemberLoginForm({ userId, username, email }: { userId: string; username: string | null; email?: string | null }) {
   const [state, onSubmit, pending] = useLoginAction(adminSetLogin);
   const e = state.errors ?? {};
   const current = username; // the page reloads with the saved username after each change
@@ -130,7 +161,9 @@ export function MemberLoginForm({ userId, username }: { userId: string; username
           <input name="code" maxLength={40} autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" className="input mt-1 font-mono" />
           {e.code ? <FieldError id="e-set-code" message={e.code} /> : <p className="mt-1 text-xs text-mute">{codeHint}</p>}
         </label>
-        <div className="sm:col-span-2">
+        <EmailField id="e-set-email" error={e.email} defaultValue={email ?? ""} label="Email" />
+        <div className="sm:col-span-2 space-y-3">
+          <SendEmailBox />
           <PendingButton pending={pending} pendingLabel="Saving…" className="btn btn-sm">
             {current ? "Save and set a new code" : "Create login"}
           </PendingButton>

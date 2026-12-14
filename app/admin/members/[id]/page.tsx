@@ -129,7 +129,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="card">
           <h2 className="adm-section-title">App login</h2>
-          <MemberLoginForm userId={user.id} username={user.username} />
+          <MemberLoginForm userId={user.id} username={user.username} email={user.email.endsWith(".invalid") ? null : user.email} />
         </section>
 
         <section className="card">
