@@ -31,11 +31,9 @@ export const mainCities = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chi
 /** A member's city: any city in Nepal, A to Z. */
 export const cities = [...new Set(Object.values(citiesByProvince).flat())].sort() as unknown as readonly [string, ...string[]];
 
-/** The cities Authority is based in (home page intro, the website's register form). */
+/** The cities Authority is based in (the home page intro) and the place guides cover. */
 export const featuredCities = ["Kathmandu", "Chitwan", "Pokhara"] as const;
 
-/** The register form on the website keeps a short list, with Other. */
-export const inquiryCities = [...featuredCities, "Other"] as const;
 
 export const perks = ["Discounts", "Events", "Meeting people", "Being featured", "Collaborations", "The magazine"] as const;
 

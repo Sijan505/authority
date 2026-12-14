@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitInquiry } from "@/app/actions/inquiry";
 import { LOGO_PATH } from "@/components/Decor";
-import { inquiryCities, contributionOptions, helpOptions, inquiryFields, site } from "@/config/site";
+import { cities, contributionOptions, helpOptions, inquiryFields, mainCities, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { INQUIRY_LIMITS, parseContact } from "@/lib/validation";
 
@@ -93,6 +93,7 @@ type Step =
   | { kind: "text"; key: TextKey; title: string; hint?: string; placeholder?: string; type?: "text" | "email"; check?: (v: string) => string | null }
   | { kind: "long"; key: TextKey; title: string; hint?: string; placeholder?: string }
   | { kind: "choice"; key: TextKey; title: string; hint?: string; options: readonly string[] }
+  | { kind: "city"; key: "city"; title: string; hint?: string }
   | { kind: "multi"; key: ListKey; title: string; hint?: string; options: readonly string[]; optional?: boolean };
 type Question = Exclude<Step, { kind: "intro" }>;
 
@@ -104,7 +105,7 @@ function buildSteps(a: Answers): Step[] {
     { kind: "intro" },
     { kind: "choice", key: "field", title: q.field.title, options: inquiryFields },
     { kind: "text", key: "name", ...q.name },
-    { kind: "choice", key: "city", title: q.city.title, options: inquiryCities },
+    { kind: "city", key: "city", title: q.city.title, hint: q.city.hint },
     {
       kind: "text",
       key: "contact",
@@ -393,6 +394,7 @@ export function InquiryForm() {
     const v = answers[s.key].trim();
     if (v === "") return t.required;
     if (s.kind === "text" && s.check) return s.check(v);
+    if (s.kind === "city" && !(cities as readonly string[]).includes(v)) return q.city.pick;
     return null;
   };
 
@@ -593,6 +595,9 @@ export function InquiryForm() {
                     </p>
                   </>
                 )}
+                {step.kind === "city" && (
+                  <CityPicker inputRef={fieldRef} value={answers.city} onType={(v) => set("city", v)} onChoose={(v) => choose("city", v)} />
+                )}
                 {(step.kind === "choice" || step.kind === "multi") && (
                   <div role={step.kind === "multi" ? "group" : "radiogroup"} aria-labelledby={titleId} className="grid max-w-[560px] gap-2.5">
                     {step.options.map((o, i) => {
@@ -635,6 +640,78 @@ export function InquiryForm() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Normalised for matching: lower case, no spaces, dashes or dots. */
+const fold = (s: string) => s.toLowerCase().replace(/[\s.\-']/g, "");
+
+/**
+ * Any city in Nepal: type to search, or tap one of the main cities. A typed name that matches a
+ * city exactly counts as chosen, so Enter moves on.
+ */
+function CityPicker({
+  inputRef,
+  value,
+  onType,
+  onChoose,
+}: {
+  inputRef: React.Ref<HTMLInputElement & HTMLTextAreaElement>;
+  value: string;
+  onType: (v: string) => void;
+  onChoose: (v: string) => void;
+}) {
+  const q = copy.inquiry.questions.city;
+  const [query, setQuery] = useState(value);
+  const f = fold(query);
+  const matches = f
+    ? [...cities.filter((c) => fold(c).startsWith(f)), ...cities.filter((c) => !fold(c).startsWith(f) && fold(c).includes(f))].slice(0, 8)
+    : mainCities;
+  return (
+    <div className="max-w-[560px]">
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        onChange={(e) => {
+          const v = e.target.value;
+          setQuery(v);
+          // An exact name (any case) counts as chosen; anything else is just a search.
+          const exact = cities.find((c) => fold(c) === fold(v));
+          onType(exact ?? v);
+        }}
+        placeholder={q.placeholder}
+        autoComplete="address-level2"
+        aria-label={q.placeholder}
+        className="inq-input w-full border-0 border-b border-ink/30 bg-transparent py-2 text-[1.5rem] outline-none focus:border-ink"
+      />
+      <p className="mt-3 text-xs tracking-[0.16em] text-mute uppercase">{f ? q.results : q.popular}</p>
+      {matches.length ? (
+        <div role="radiogroup" aria-label={q.title} className="mt-2 flex flex-wrap gap-2">
+          {matches.map((c) => {
+            const selected = value === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  setQuery(c);
+                  onChoose(c);
+                }}
+                className={`inq-option border px-3.5 py-2 text-[0.9375rem] transition-colors ${selected ? "border-ink bg-ink text-ivory" : "border-ink/25 hover:border-ink"}`}
+              >
+                {c}
+                {selected && <span aria-hidden="true"> ✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mt-2 text-[0.9375rem] text-mute">{q.none}</p>
+      )}
     </div>
   );
 }

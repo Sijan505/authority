@@ -456,7 +456,15 @@ export const copy = {
     questions: {
       field: { title: "Which field are you in?" },
       name: { title: "What's your name?", placeholder: "Your name" },
-      city: { title: "Which city are you in?" },
+      city: {
+        title: "Which city are you in?",
+        hint: "Every city in Nepal. Start typing, or tap yours.",
+        placeholder: "Search your city",
+        popular: "Main cities",
+        results: "Matching cities",
+        none: "No city by that name. Check the spelling, or try a nearby city.",
+        pick: "Please choose your city from the list.",
+      },
       contact: {
         title: "Your email or WhatsApp number?",
         hint: "So we can send your founding-member invite.",

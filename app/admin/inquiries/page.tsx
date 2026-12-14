@@ -1,5 +1,5 @@
 import { formatDate } from "@/components/ArticleCard";
-import { inquiryCities, contributionOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
+import { contributionOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { inquiryRef } from "@/lib/validation";
@@ -34,7 +34,8 @@ export default async function AdminInquiries() {
 
   const breakdowns = [
     { title: "By field", rows: count("field", inquiryFields) },
-    { title: "By city", rows: count("city", inquiryCities) },
+    // Any city in Nepal (and "Other" on older sign-ups): the cities people actually chose, most first.
+    { title: "By city", rows: count("city", [...new Set(answers.map((a) => a.city))]).sort((a, b) => b.value - a.value) },
     { title: "Help build Authority", rows: count("helpBuild", helpOptions) },
     { title: "Where they found us", rows: count("source", inquirySources).sort((a, b) => b.value - a.value) },
     { title: "Could contribute", rows: countList("contribution", contributionOptions) },
