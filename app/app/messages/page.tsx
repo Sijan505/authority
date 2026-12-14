@@ -26,7 +26,7 @@ const Count = ({ n }: { n: number }) => (
 
 /**
  * Conversations, latest first, with unread counts: a member's connections and any admin who wrote
- * to them; for an admin, every member they have talked with. Only members see the group room.
+ * to them; for an admin, every member they have talked with. Members and admins both see the group room.
  */
 export default async function MessagesPage() {
   const viewer = await requireAppAccess();
@@ -113,41 +113,40 @@ export default async function MessagesPage() {
         {/* Coming up on the members' calendar: the next dinners, launches and meet-ups. */}
         <EventsTeaser userId={me} />
         {/* Authority Members: the group room for every member, set apart as a featured card. */}
-        {!admin && (
-          <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
-            <div className="flex items-start gap-4">
-              <GroupAvatar size={56} />
-              <div className="min-w-0 flex-1">
-                <p className="ed-kicker text-tika">{t.groupKicker}</p>
-                <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>
-                <p className="mt-0.5 text-[0.8125rem] text-mute">{copy.group.intro}</p>
-              </div>
-              {groupNew > 0 ? <Count n={groupNew} /> : <span className="mt-1 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>}
+        {/* Admins see it too: they read, post in and moderate the group. */}
+        <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
+          <div className="flex items-start gap-4">
+            <GroupAvatar size={56} />
+            <div className="min-w-0 flex-1">
+              <p className="ed-kicker text-tika">{t.groupKicker}</p>
+              <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>
+              <p className="mt-0.5 text-[0.8125rem] text-mute">{copy.group.intro}</p>
             </div>
-            <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
-              {faces.length > 0 && (
-                <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
-                  {faces.map((f) => (
-                    <span key={f.id} className="rounded-full ring-2 ring-paper">
-                      <Avatar name={f.name} image={photoUrl(f)} size={26} />
-                    </span>
-                  ))}
-                </span>
-              )}
-              <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${groupNew ? "font-medium text-ink" : "text-mute"}`}>
-                {!groupLast
-                  ? copy.group.preview
-                  : groupLast.kind === "join"
-                    ? groupLast.body
-                    : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${textOf(groupLast)}`}
+            {groupNew > 0 ? <Count n={groupNew} /> : <span className="mt-1 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>}
+          </div>
+          <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
+            {faces.length > 0 && (
+              <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
+                {faces.map((f) => (
+                  <span key={f.id} className="rounded-full ring-2 ring-paper">
+                    <Avatar name={f.name} image={photoUrl(f)} size={26} />
+                  </span>
+                ))}
               </span>
-              <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
-            </div>
-          </Link>
-        )}
+            )}
+            <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${groupNew ? "font-medium text-ink" : "text-mute"}`}>
+              {!groupLast
+                ? copy.group.preview
+                : groupLast.kind === "join"
+                  ? groupLast.body
+                  : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${textOf(groupLast)}`}
+            </span>
+            <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
+          </div>
+        </Link>
 
         {/* Private messages: one-to-one conversations with connections. */}
-        <section aria-labelledby="dm-h" className={admin ? "" : "mt-8"}>
+        <section aria-labelledby="dm-h" className="mt-8">
           <div className="mb-3 flex items-baseline justify-between px-1">
             <h2 id="dm-h" className="font-serif text-[1.375rem]">
               {t.privateMessages}

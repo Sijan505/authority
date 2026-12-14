@@ -548,7 +548,7 @@ export const copy = {
     connectToSee: "Connect to see their profile and articles.",
     articles: "Articles",
     noArticles: "No published articles yet.",
-    adminMessagesIntro: "Private conversations with members. Open a member's profile to message them.",
+    adminMessagesIntro: "The members' room, and private conversations with members. Open a member's profile to message them.",
     adminMembersIntro: "Every active member. As an admin you can open any profile and message anyone.",
     edit: "Edit",
     unsend: "Unsend",
