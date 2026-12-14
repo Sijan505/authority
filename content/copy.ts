@@ -181,9 +181,8 @@ export const copy = {
       eyebrow: "An invitation",
       body: [
         "We know what we want Authority to become. We also know that building something meaningful takes the right people.",
-        "We are not looking to build this alone. We want people who see the potential, have something to contribute and want to help shape what comes next.",
       ],
-      heading: "If the idea makes sense to you, we'd like to have that conversation.",
+      heading: "How many events outside your city will you be able to attend per year?",
       contact: "Contact the team",
     },
   },
