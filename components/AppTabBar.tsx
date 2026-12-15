@@ -111,7 +111,19 @@ export function AppTabBar() {
   // A member's Fields tab carries their own field's name and opens its articles.
   const myField = badges.field;
   const items = tabs.map((tab) => (tab.key === "articles" && myField ? { ...tab, href: `/fields/${myField.slug}`, label: myField.name } : tab));
-  useSwipeTabs(items[1].href, shown);
+  // Swipe order, left to right: Connect's three screens sit side by side between Fields and Concierge.
+  useSwipeTabs(
+    [
+      { href: "/app", label: t.home },
+      { href: items[1].href, label: items[1].label },
+      { href: "/app/messages", label: t.messages },
+      { href: "/app/members", label: t.members },
+      { href: "/app/events", label: copy.events.tab },
+      { href: "/app/concierge", label: t.concierge },
+      { href: "/app/account", label: t.account },
+    ],
+    shown,
+  );
   const isActive = (tab: (typeof items)[number]) => (tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p)));
   const activeIndex = items.findIndex(isActive);
   if (!shown) return null;
