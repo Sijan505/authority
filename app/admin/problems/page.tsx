@@ -31,7 +31,9 @@ export default async function AdminProblems({ searchParams }: PageProps<"/admin/
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-medium text-brown">Problems</h1>
-          <p className="mt-1 text-mute">What members reported from Account → Report a problem. Resolving one tells the member, with your note.</p>
+          <p className="mt-1 text-mute">
+            What members reported from Account → Report a problem, and alerts from the site itself (such as the database filling up). Resolving a member&apos;s report tells them, with your note.
+          </p>
         </div>
       </div>
 
@@ -49,20 +51,25 @@ export default async function AdminProblems({ searchParams }: PageProps<"/admin/
       ) : (
         <ul className="mt-6 space-y-3">
           {reports.map((r) => {
-            const contact = r.user.email.endsWith(".invalid") ? null : r.user.email;
+            const contact = r.user && !r.user.email.endsWith(".invalid") ? r.user.email : null;
             return (
               <li key={r.id} className="card">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium text-ink">
-                    <Link href={`/admin/members/${r.user.id}`} className="hover:underline">
-                      {r.user.name ?? r.user.username ?? "Member"}
-                    </Link>
-                    {r.user.username && <span className="ml-1.5 font-mono text-sm text-mute">@{r.user.username}</span>}
-                  </p>
+                  {r.user ? (
+                    <p className="font-medium text-ink">
+                      <Link href={`/admin/members/${r.user.id}`} className="hover:underline">
+                        {r.user.name ?? r.user.username ?? "Member"}
+                      </Link>
+                      {r.user.username && <span className="ml-1.5 font-mono text-sm text-mute">@{r.user.username}</span>}
+                    </p>
+                  ) : (
+                    // Raised by the site itself, e.g. the database storage alert (lib/db-usage.ts).
+                    <p className="font-medium text-error">AUTHORITY system alert</p>
+                  )}
                   <span className="text-sm text-mute">{when.format(r.createdAt)}</span>
                 </div>
                 <p className="mt-1 text-sm">
-                  <span className="adm-badge-gold pay-status">{t.categories.find((c) => c.value === r.category)?.label ?? r.category}</span>
+                  <span className="adm-badge-gold pay-status">{r.category === "storage" ? "Database storage" : (t.categories.find((c) => c.value === r.category)?.label ?? r.category)}</span>
                   <span className="ml-2 text-mute">
                     {r.device}
                     {r.page && (

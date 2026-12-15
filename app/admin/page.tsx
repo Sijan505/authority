@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { Avatar } from "@/components/Avatar";
 import { helpOptions, perks } from "@/config/site";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
+import { checkDbStorage } from "@/lib/db-usage";
 import { photoUrl } from "@/lib/photo";
 import { BarList, DailyBars } from "./charts";
 
@@ -13,6 +15,8 @@ const npr = (n: number) => `NPR ${n.toLocaleString("en-IN")}`;
 
 export default async function AdminDashboard() {
   await requireAdmin();
+  // Also checked daily by /api/cron/db-usage; an admin visit catches it sooner. Never raises twice.
+  after(() => checkDbStorage().catch((err) => console.error("[db-usage] check", err)));
   const now = new Date();
   const since7 = new Date(now.getTime() - 7 * DAY);
   const since14 = new Date(now.getTime() - 14 * DAY);

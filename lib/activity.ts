@@ -56,6 +56,7 @@ const LABELS: Record<string, string> = {
   "concierge.delete_message": "Deleted a request message",
   "problem.resolve": "Resolved a problem report",
   "problem.reopen": "Reopened a problem report",
+  "backup.download": "Downloaded a database backup",
 };
 
 // Sign-ins, and things an admin does as a member, are not admin updates.

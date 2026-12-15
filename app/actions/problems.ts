@@ -95,11 +95,12 @@ export async function resolveProblem(_prev: ActionState, formData: FormData): Pr
         : { status: "RESOLVED", adminNote: note, resolvedById: admin.user.id, resolvedAt: new Date() },
     });
     await audit(db, { actorId: admin.user.id, action: reopen ? "problem.reopen" : "problem.resolve", targetType: "problem", targetId: id, details: { note: !!note } });
-    if (!reopen && report.status !== "RESOLVED") {
-      after(() => notify(report.userId, { type: "problem.resolved", ...t.resolvedNotice, link: "/app/account/report", actorId: admin.user.id }).catch((err) => console.error("[problems] notify", err)));
+    if (!reopen && report.status !== "RESOLVED" && report.userId) {
+      const userId = report.userId;
+      after(() => notify(userId, { type: "problem.resolved", ...t.resolvedNotice, link: "/app/account/report", actorId: admin.user.id }).catch((err) => console.error("[problems] notify", err)));
     }
     revalidatePath("/admin/problems");
     revalidatePath("/app/account/report");
-    return { ok: true, message: reopen ? "Opened again." : "Marked resolved. The member has been told." };
+    return { ok: true, message: reopen ? "Opened again." : report.userId ? "Marked resolved. The member has been told." : "Marked resolved." };
   });
 }
