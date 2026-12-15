@@ -46,7 +46,7 @@ export default async function GroupChatPage() {
   await db.user.update({ where: { id: me }, data: { groupReadAt: new Date() } });
 
   return (
-    <main className="pb-24">
+    <main className="chat-main">
       <LiveRefresh />
       {/* Always cream, in the light and dark app themes, so the brown-and-gold logo keeps its colours.
           The top padding clears the iPhone status bar and notch (viewport-fit=cover, app/layout.tsx). */}

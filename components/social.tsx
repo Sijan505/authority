@@ -6,6 +6,7 @@ import { createPortal, useFormStatus } from "react-dom";
 import { deleteMyConciergeMessage, editMyConciergeMessage } from "@/app/actions/concierge";
 import { connect, disconnect, editMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
 import { usePhotoAttach } from "@/components/community";
+import { useAutoGrow } from "@/components/useAutoGrow";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
 import type { ActionState } from "@/lib/validation";
@@ -103,6 +104,7 @@ export function MessageComposer({ to }: { to?: string }) {
   const placeholder = to ? t.write : copy.group.write;
   const formRef = useRef<HTMLFormElement>(null);
   const photo = usePhotoAttach(state);
+  const box = useAutoGrow({ trackComposer: true });
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -121,6 +123,7 @@ export function MessageComposer({ to }: { to?: string }) {
           {placeholder}
         </label>
         <textarea
+          ref={box}
           id="m-body"
           name="body"
           rows={1}
@@ -201,6 +204,7 @@ export function MessageMenu({
   const [open, setOpen] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [editing, setEditing] = useState(false);
+  const editBox = useAutoGrow({ on: editing });
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -286,8 +290,9 @@ export function MessageMenu({
         <textarea
           id={`edit-${messageId}`}
           name="body"
+          ref={editBox}
           defaultValue={body}
-          rows={3}
+          rows={1}
           maxLength={2000}
           required
           autoFocus
@@ -298,7 +303,7 @@ export function MessageMenu({
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="ig-input w-full resize-none rounded-[22px] px-4 py-2.5 text-base"
+          className="ig-input max-h-48 w-full resize-none rounded-[22px] px-4 py-2.5 text-base"
         />
         <div className="mt-1.5 flex justify-end gap-1">
           <button type="button" onClick={() => setEditing(false)} className="min-h-9 rounded-full px-4 text-sm text-mute hover:text-ink">

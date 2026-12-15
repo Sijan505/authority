@@ -49,7 +49,7 @@ export default async function ConciergeThread({ params }: PageProps<"/app/concie
   const meta = [request.city, request.date, request.people ? `${request.people} ${request.people === 1 ? "person" : "people"}` : null].filter(Boolean).join(" · ");
 
   return (
-    <main className="pb-24">
+    <main className="chat-main">
       <LiveRefresh every={6000} />
       <header className="app-header sticky top-0 z-20 border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 text-ink">
         <div className="mx-auto flex max-w-xl items-center gap-3">

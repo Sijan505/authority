@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { replyAsMember } from "@/app/actions/concierge";
 import { usePhotoAttach } from "@/components/community";
+import { useAutoGrow } from "@/components/useAutoGrow";
 import { copy } from "@/content/copy";
 import type { ActionState } from "@/lib/validation";
 
@@ -21,6 +22,7 @@ export function ConciergeComposer({ requestId }: { requestId: string }) {
   const [state, action] = useActionState(replyAsMember, {} as ActionState);
   const formRef = useRef<HTMLFormElement>(null);
   const photo = usePhotoAttach(state);
+  const box = useAutoGrow({ trackComposer: true });
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -39,6 +41,7 @@ export function ConciergeComposer({ requestId }: { requestId: string }) {
           {copy.app.concierge.replyLabel}
         </label>
         <textarea
+          ref={box}
           id="c-reply"
           name="body"
           rows={1}

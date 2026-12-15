@@ -698,6 +698,10 @@ body:has(.app-tabbar) .inq-prompt {
 .app-composer {
   bottom: calc(4rem + env(safe-area-inset-bottom));
 }
+/* A conversation leaves room for its composer, which grows with the text (useAutoGrow). */
+.chat-main {
+  padding-bottom: calc(var(--composer-h, 3.75rem) + 2.25rem);
+}
 
 /*
  * ---------- Membership card (components/MemberCard.tsx) ----------

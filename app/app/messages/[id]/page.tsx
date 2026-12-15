@@ -62,7 +62,7 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
   ]);
 
   return (
-    <main className="pb-24">
+    <main className="chat-main">
       <LiveRefresh />
       <header className="app-header sticky top-0 z-20 border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 text-ink">
         <div className="mx-auto flex max-w-xl items-center gap-3">
