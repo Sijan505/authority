@@ -1479,6 +1479,16 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
     color: var(--color-ivory);
   }
 }
+/* The tab bar's underline glides between tabs. */
+.tab-glide {
+  transition: transform 300ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-glide {
+    transition: none;
+  }
+}
+
 /* Members directory (list): field chips, and the small status badge at the end of each row. */
 .dir-card {
   box-shadow:

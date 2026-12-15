@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { registerServiceWorker } from "@/components/PushToggle";
+import { useSwipeTabs } from "@/components/useSwipeTabs";
 import { copy } from "@/content/copy";
 
 const t = copy.app.tabs;
@@ -110,13 +111,16 @@ export function AppTabBar() {
   // A member's Fields tab carries their own field's name and opens its articles.
   const myField = badges.field;
   const items = tabs.map((tab) => (tab.key === "articles" && myField ? { ...tab, href: `/fields/${myField.slug}`, label: myField.name } : tab));
+  useSwipeTabs(items[1].href, shown);
+  const isActive = (tab: (typeof items)[number]) => (tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p)));
+  const activeIndex = items.findIndex(isActive);
   if (!shown) return null;
 
   return (
     <nav aria-label="App" className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 text-ink backdrop-blur">
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <ul className="relative mx-auto grid max-w-xl grid-cols-5">
         {items.map((tab) => {
-          const active = tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p));
+          const active = isActive(tab);
           return (
             <li key={tab.key}>
               <Link
@@ -136,11 +140,16 @@ export function AppTabBar() {
                     <span className="sr-only"> new</span>
                   </span>
                 )}
-                {active && <span className="absolute inset-x-5 bottom-1.5 h-px bg-tika" aria-hidden="true" />}
               </Link>
             </li>
           );
         })}
+        {/* One underline that glides to the active tab. */}
+        {activeIndex >= 0 && (
+          <li aria-hidden="true" className="tab-glide pointer-events-none absolute bottom-1.5 left-0 w-1/5 px-5" style={{ transform: `translateX(${activeIndex * 100}%)` }}>
+            <span className="block h-px bg-tika" />
+          </li>
+        )}
       </ul>
     </nav>
   );
