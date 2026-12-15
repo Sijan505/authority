@@ -1027,8 +1027,10 @@ html:has(.admin-shell) {
   --font-weight-bold: 500;
   --ed-accent-strong: #6b3a10; /* hover on primary buttons */
 }
-/* Dark charcoal, the app's Account → Appearance → Dark (components/AppTheme.tsx). */
-html[data-app-theme="dark"]:has(.app-shell) {
+/* Dark charcoal, the app's Account → Appearance → Dark (components/AppTheme.tsx). It covers the
+   app's own screens and the website pages a member opens from the app (.app-reading, set by
+   components/AppTabBar.tsx), such as their field and its articles. */
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) {
   --color-ivory: #191613;
   --color-paper: #24201b;
   --color-ink: #f3ead6;
@@ -1046,7 +1048,8 @@ html[data-app-theme="dark"]:has(.app-shell) {
   color-scheme: dark;
 }
 html:has(.editorial) body,
-html:has(.app-shell) body {
+html:has(.app-shell) body,
+html.app-reading body {
   background: var(--color-ivory);
   color: var(--color-ink);
 }
@@ -1056,7 +1059,7 @@ html:has(.app-shell) :is(h1, h2, h3) {
 }
 /* The brand name keeps the website's brown-to-gold gradient (.wordmark-gradient). On the
    charcoal theme it uses the gradient's light end, gold-pale to gold, so it stays readable. */
-html[data-app-theme="dark"]:has(.app-shell) .wordmark-gradient {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .wordmark-gradient {
   background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1070,7 +1073,7 @@ html:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
   color: #fff;
   border-radius: 6px;
 }
-html[data-app-theme="dark"]:has(.app-shell) .btn:not(.btn-alt, .btn-light) {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .btn:not(.btn-alt, .btn-light) {
   color: #1d1b18;
 }
 html:has(.editorial) .btn:not(.btn-alt, .btn-light):hover,
@@ -1087,13 +1090,13 @@ html:has(.editorial) .bg-gold,
 html:has(.app-shell) .bg-gold {
   color: #fff;
 }
-html[data-app-theme="dark"]:has(.app-shell) .bg-gold {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .bg-gold {
   color: #1d1b18;
 }
 html:has(.app-shell) .app-header {
   background: var(--color-ivory);
 }
-html[data-app-theme="dark"]:has(.app-shell) .app-tabbar {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .app-tabbar {
   background: color-mix(in srgb, var(--color-ivory) 95%, transparent);
 }
 html:has(.editorial) .card,
@@ -1134,7 +1137,7 @@ html:has(.app-shell) .card {
   background: var(--tag);
   flex-shrink: 0;
 }
-html[data-app-theme="dark"]:has(.app-shell) .ed-dot {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ed-dot {
   background: color-mix(in srgb, var(--tag) 45%, #f3eee6);
 }
 
@@ -1156,19 +1159,19 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-dot {
   background: color-mix(in srgb, var(--tag) 9%, transparent);
   white-space: nowrap;
 }
-html[data-app-theme="dark"]:has(.app-shell) .field-tag {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .field-tag {
   color: color-mix(in srgb, var(--tag) 35%, #f3eee6);
   background: color-mix(in srgb, var(--tag) 28%, transparent);
 }
 
 /* App dark mode: world cards and the intro in charcoal, keeping each world's colour. */
-html[data-app-theme="dark"]:has(.app-shell) .world-card {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .world-card {
   color: color-mix(in srgb, var(--tile-tint) 85%, white);
   background: linear-gradient(165deg, color-mix(in srgb, var(--tile-accent) 70%, #191816) 0%, color-mix(in srgb, var(--tile-accent) 35%, #141311) 100%);
   border-color: color-mix(in srgb, var(--tile-tint) 14%, transparent);
   box-shadow: none;
 }
-html[data-app-theme="dark"]:has(.app-shell) .app-tile-art {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .app-tile-art {
   background: linear-gradient(160deg, #2b2925 0%, #191816 100%);
 }
 
@@ -1256,7 +1259,7 @@ html[data-app-theme="dark"]:has(.app-shell) .app-tile-art {
 .ed-lift:hover .ed-art-letter {
   transform: translateY(-4%) scale(1.06);
 }
-html[data-app-theme="dark"]:has(.app-shell) .ed-art {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ed-art {
   color: color-mix(in srgb, var(--tag-tint) 80%, white);
   background:
     radial-gradient(90% 80% at 15% 10%, rgb(255 255 255 / 0.08), transparent 60%),
@@ -1325,12 +1328,12 @@ html[data-app-theme="dark"]:has(.app-shell) .ed-art {
 .ed-nav-link[aria-current="page"] {
   box-shadow: inset 2px 0 0 var(--color-tika);
 }
-html[data-app-theme="dark"]:has(.app-shell) .ed-card {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ed-card {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
 }
 
 /* The membership card is the same cream card in both themes; on charcoal it gets a deeper shadow. */
-html[data-app-theme="dark"]:has(.app-shell) .member-card {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .member-card {
   box-shadow:
     0 24px 50px -24px rgb(0 0 0 / 0.8),
     var(--card-inset);
@@ -1382,7 +1385,7 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
   color: var(--color-ink);
   background: color-mix(in srgb, var(--color-ink) 7%, var(--color-ivory));
 }
-html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ig-theirs {
   background: #2a2926;
 }
 .ig-mine.ig-first {
@@ -1697,10 +1700,10 @@ html.swiping .app-shell {
     opacity: 0;
   }
 }
-html[data-app-theme="dark"]:has(.app-shell) .app-intro {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .app-intro {
   background: radial-gradient(120% 80% at 50% 35%, #2a241c 0%, #191613 55%, #110f0d 100%);
 }
-html[data-app-theme="dark"]:has(.app-shell) .app-intro-card {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .app-intro-card {
   box-shadow:
     0 40px 80px -30px rgb(0 0 0 / 0.7),
     var(--card-inset);
@@ -3442,7 +3445,7 @@ html:has(.admin-shell) .wordmark-gradient {
   width: 3px;
   background: linear-gradient(180deg, #3b1a12, #a06a18, #c8962a);
 }
-html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .mp-cta {
   background:
     radial-gradient(90% 120% at 100% 0%, rgb(200 150 42 / 0.16), transparent 60%),
     var(--color-paper);
@@ -3794,6 +3797,14 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
     background: linear-gradient(90deg, transparent, var(--site-gold-soft), transparent);
   }
 }
+/* The website's bar and gold glow on a page opened from the app in dark mode (.app-reading). */
+html[data-app-theme="dark"].app-reading .site-header {
+  background: rgb(25 22 19 / 0.88);
+  border-color: rgb(217 172 82 / 0.3);
+}
+html[data-app-theme="dark"].app-reading body::before {
+  opacity: 0.25;
+}
 
 /*
  * ---------- Sign-in (components/AuthPanel.tsx: the app and /signin) ----------
@@ -4080,15 +4091,15 @@ html[data-app-theme="dark"]:has(.app-shell) .mp-cta {
   --ev: #2f6b4f;
   --ev-soft: rgb(47 107 79 / 0.12);
 }
-html[data-app-theme="dark"]:has(.app-shell) .ev-k-dinner {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ev-k-dinner {
   --ev: #d9ac52;
   --ev-soft: rgb(217 172 82 / 0.16);
 }
-html[data-app-theme="dark"]:has(.app-shell) .ev-k-launch {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ev-k-launch {
   --ev: #ec9a9f;
   --ev-soft: rgb(236 154 159 / 0.15);
 }
-html[data-app-theme="dark"]:has(.app-shell) .ev-k-meetup {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ev-k-meetup {
   --ev: #85c9a6;
   --ev-soft: rgb(133 201 166 / 0.15);
 }
@@ -4161,7 +4172,7 @@ html[data-app-theme="dark"]:has(.app-shell) .ev-k-meetup {
   color: #fff;
   background: var(--ev, var(--color-tika));
 }
-html[data-app-theme="dark"]:has(.app-shell) .ev-date-m {
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ev-date-m {
   color: #191613;
 }
 .ev-date-d {

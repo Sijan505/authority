@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { registerServiceWorker } from "@/components/PushToggle";
 import { useSwipeTabs } from "@/components/useSwipeTabs";
 import { copy } from "@/content/copy";
+import { THEME_COLORS, THEME_KEY } from "@/lib/app-theme";
 
 const t = copy.app.tabs;
 
@@ -77,6 +78,21 @@ export function AppTabBar() {
   useEffect(() => {
     if (inApp) sessionStorage.setItem(FROM_APP_KEY, "1");
   }, [inApp]);
+
+  // A website page opened from the app (a field, an article) follows the app's light or dark
+  // setting: mark it for the CSS, and set the theme if the page was loaded directly.
+  useEffect(() => {
+    const h = document.documentElement;
+    const reading = shown && !inApp;
+    h.classList.toggle("app-reading", reading);
+    if (!reading || h.dataset.appTheme) return;
+    try {
+      const c = localStorage.getItem(THEME_KEY) || "light";
+      const dark = c === "dark" || (c === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      h.dataset.appTheme = dark ? "dark" : "light";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
+    } catch {}
+  }, [shown, inApp]);
 
   useEffect(() => {
     const mq = window.matchMedia("(display-mode: standalone)");
