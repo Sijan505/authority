@@ -80,8 +80,8 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
     const qs = params.toString();
     return `/app/members${qs ? `?${qs}` : ""}`;
   };
-  const chip = (on: boolean) =>
-    `shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] transition-colors ${on ? "bg-ink text-ivory" : "bg-gold-pale text-ink hover:bg-line"}`;
+  const fieldName = field ? fields.find((f) => f.id === field)?.name : undefined;
+  const capped = tab === "all" && people.length >= 80;
 
   return (
     <main>
@@ -125,12 +125,12 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
                 {copy.articles.searchButton}
               </button>
             </form>
-            <nav aria-label={t.allFields} className="swipe-rail -mx-5 mt-3 flex gap-2 overflow-x-auto px-5">
-              <Link href={fieldLink("")} aria-current={field ? undefined : "page"} className={chip(!field)}>
+            <nav aria-label={t.allFields} className="swipe-rail -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+              <Link href={fieldLink("")} aria-current={field ? undefined : "page"} className="x-pill">
                 {t.allFields}
               </Link>
               {fields.map((f) => (
-                <Link key={f.id} href={fieldLink(f.id)} aria-current={field === f.id ? "page" : undefined} className={chip(field === f.id)}>
+                <Link key={f.id} href={fieldLink(f.id)} aria-current={field === f.id ? "page" : undefined} className="x-pill">
                   {f.name}
                 </Link>
               ))}
@@ -139,36 +139,74 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
         )}
 
         {people.length === 0 ? (
-          <p className="ed-card mt-6 p-6 text-center text-mute">{tab === "all" ? t.noMembers : tab === "requests" ? t.noRequests : t.noConnections}</p>
+          <div className="ed-card mt-6 flex flex-col items-center px-6 py-10 text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-gold-pale text-tika" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-1a4 4 0 0 0-3-3.87M15.5 3.13a3.5 3.5 0 0 1 0 6.74" />
+              </svg>
+            </span>
+            <p className="mt-4 text-mute">{tab === "all" ? t.noMembers : tab === "requests" ? t.noRequests : t.noConnections}</p>
+          </div>
         ) : (
-          <ul className="mt-5 grid grid-cols-2 gap-3">
-            {people.map((p) => {
-              const c = byOther.get(p.id) ?? null;
-              const relation = relationOf(me, c);
-              return (
-                <li key={p.id} className="ed-card flex flex-col items-center p-4 text-center">
-                  <Link href={`/app/members/${p.id}`} className="flex w-full flex-col items-center">
-                    <span className={`block rounded-full p-[2.5px] ${relation === "received" ? "ig-ring" : "bg-line"}`}>
-                      <span className="flex rounded-full bg-paper p-[2.5px]">
-                        <Avatar name={p.name} image={photoUrl(p)} size={76} />
+          <>
+            {/* How many, and in which field: a quiet directory heading. */}
+            <p className="mt-5 flex items-center gap-2 text-[0.6875rem] font-medium tracking-[0.16em] text-mute uppercase">
+              <span>{capped ? `${t.memberCount(people.length)}+` : t.memberCount(people.length)}</span>
+              {fieldName && (
+                <>
+                  <span aria-hidden="true" className="h-px w-4 bg-line" />
+                  <span className="text-tika">{fieldName}</span>
+                </>
+              )}
+            </p>
+            <ul className="mt-3 grid grid-cols-2 gap-3">
+              {people.map((p) => {
+                const c = byOther.get(p.id) ?? null;
+                const relation = relationOf(me, c);
+                const showCity = (admin || relation === "connected") && p.city;
+                const status = admin ? null : relation === "connected" ? t.connected : relation === "received" ? t.wantsToConnect : null;
+                return (
+                  <li key={p.id} className="mem-card relative flex flex-col overflow-hidden rounded-2xl border border-line bg-paper">
+                    <div className="mem-cover h-20" aria-hidden="true" />
+                    {status && (
+                      <span className={`absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold tracking-wide uppercase ${relation === "received" ? "bg-[#e2b65a] text-[#1d1b18]" : "bg-white/15 text-white"}`}>
+                        {status}
                       </span>
-                    </span>
-                    <span className="mt-3 block w-full truncate font-medium">{p.name}</span>
-                    <span className="block h-5 w-full truncate text-[0.8125rem] text-mute">{admin || relation === "connected" ? p.city : ""}</span>
-                  </Link>
-                  <div className="mt-3 w-full">
-                    {admin || relation === "connected" ? (
-                      <Link href={`/app/messages/${p.id}`} className="btn btn-sm btn-alt w-full !rounded-lg">
-                        {t.message}
-                      </Link>
-                    ) : (
-                      <ConnectButton userId={p.id} relation={relation} connectionId={c?.id} full />
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    <Link href={`/app/members/${p.id}`} className="-mt-10 flex flex-col items-center px-3 text-center">
+                      <span className={`flex rounded-full p-[2.5px] ${relation === "received" ? "ig-ring" : "bg-paper"}`}>
+                        <span className="flex rounded-full bg-paper p-[2px]">
+                          <Avatar name={p.name} image={photoUrl(p)} size={72} />
+                        </span>
+                      </span>
+                      <span className="mt-2.5 block w-full truncate font-serif text-[1.0625rem] leading-snug">{p.name}</span>
+                      <span className="mt-1 block w-full truncate text-[0.6875rem] font-medium tracking-[0.14em] text-tika uppercase">{p.field?.name ?? "\u00a0"}</span>
+                      <span className="mt-1 flex h-5 w-full items-center justify-center gap-1 text-[0.8125rem] text-mute">
+                        {showCity && (
+                          <>
+                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                              <circle cx="12" cy="9.5" r="2.5" />
+                            </svg>
+                            <span className="truncate">{p.city}</span>
+                          </>
+                        )}
+                      </span>
+                    </Link>
+                    <div className="mt-auto px-3 pt-3 pb-3.5">
+                      {admin || relation === "connected" ? (
+                        <Link href={`/app/messages/${p.id}`} className="btn btn-sm btn-alt w-full !rounded-lg">
+                          {t.message}
+                        </Link>
+                      ) : (
+                        <ConnectButton userId={p.id} relation={relation} connectionId={c?.id} full />
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </div>
     </main>

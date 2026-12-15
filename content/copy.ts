@@ -523,6 +523,7 @@ export const copy = {
     decline: "Decline",
     message: "Message",
     connected: "Connected",
+    wantsToConnect: "Wants to connect",
     remove: "Remove connection",
     withdraw: "Withdraw request",
     noMembers: "No members match.",

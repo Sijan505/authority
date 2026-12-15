@@ -1479,6 +1479,35 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
     color: var(--color-ivory);
   }
 }
+/* Members directory card: a dark brown-to-gold band the photo overlaps, and a soft lift on hover. */
+.mem-card {
+  box-shadow:
+    0 1px 2px rgb(29 27 24 / 0.04),
+    0 8px 24px -18px rgb(29 27 24 / 0.22);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+  &:hover {
+    box-shadow:
+      0 2px 4px rgb(29 27 24 / 0.05),
+      0 14px 32px -18px rgb(29 27 24 / 0.32);
+    transform: translateY(-1px);
+  }
+}
+.mem-cover {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(226 182 90 / 0.45) 0%, transparent 55%),
+    linear-gradient(135deg, #3b1a12 0%, #5a2e15 55%, #8a5a14 100%);
+  border-bottom: 1px solid rgb(226 182 90 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mem-card,
+  .mem-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
 .ig-ring {
   background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
 }
