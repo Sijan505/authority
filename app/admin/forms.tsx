@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { deleteArticle, deleteOffer, moderate, reviewPayment, saveArticle, saveOffer, updateMember } from "@/app/actions/admin";
-import { FieldError, FormMessage, PendingButton, SubmitButton, useKeepValuesAction } from "@/components/forms";
+import { FieldError, FormMessage, PendingButton, SubmitButton, useKeepValuesAction, useResultToast } from "@/components/forms";
 import type { ActionState } from "@/lib/validation";
 import { ArticlePhotosEditor, useArticlePhotos, type SavedPhoto } from "./article-photos";
 
@@ -11,6 +11,7 @@ const initial: ActionState = {};
 
 export function ReviewPaymentForm({ paymentId }: { paymentId: string }) {
   const [state, action] = useActionState(reviewPayment, initial);
+  useResultToast(state);
   if (state.ok) return <p className="text-brown">{state.message}</p>;
   return (
     <form action={action} className="space-y-3">
@@ -92,6 +93,7 @@ export function MemberForm({
 
 export function ModerationForm({ reportId }: { reportId: string }) {
   const [state, action] = useActionState(moderate, initial);
+  useResultToast(state);
   if (state.ok) return <p className="text-brown">{state.message}</p>;
   return (
     <form action={action} className="grid gap-2">

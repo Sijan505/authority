@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useEffect, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/validation";
 import { cssVars } from "@/lib/css-vars";
+import { toast } from "@/lib/admin-toast";
 
 export function SubmitButton({
   children,
@@ -35,10 +36,22 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-export function FormMessage({ state }: { state: { ok?: boolean; message?: string } }) {
+/** Pops up an action's result in the admin console, for forms that show their result their own way. */
+export function useResultToast(state: { ok?: boolean; warning?: boolean; message?: string }) {
+  useEffect(() => toast.fromResult(state), [state]);
+}
+
+/**
+ * The result of a form's server action: shown under the form and, in the admin console,
+ * as a popup (see lib/admin-toast). Every result is a new object, so each one pops up once.
+ */
+export function FormMessage({ state }: { state: { ok?: boolean; warning?: boolean; message?: string } }) {
+  useResultToast(state);
   return (
     <div aria-live="polite">
-      {state.message && <p className={state.ok ? "mt-3 text-brown" : "mt-3 text-error"}>{state.message}</p>}
+      {state.message && (
+        <p className={state.ok ? (state.warning ? "mt-3 text-[#8a5a00]" : "mt-3 text-brown") : "mt-3 text-error"}>{state.message}</p>
+      )}
     </div>
   );
 }

@@ -42,7 +42,7 @@ export async function saveShareholder(_prev: ActionState, formData: FormData): P
       details: { name, role, percent: formatPercent(percent) },
     });
     refresh();
-    return { ok: true, message: "Saved." };
+    return { ok: true, message: `Shareholder “${name}” ${id ? "updated" : "added"} at ${formatPercent(percent)}.` };
   });
 }
 
@@ -52,7 +52,7 @@ export async function deleteShareholder(_prev: ActionState, formData: FormData):
     const admin = await assertAdmin();
     const id = String(formData.get("id") ?? "");
     const holder = await db.shareholder.findUnique({ where: { id } });
-    if (!holder) return { ok: true };
+    if (!holder) return { ok: true, warning: true, message: "That shareholder was already removed." };
     await db.shareholder.delete({ where: { id } });
     await audit(db, {
       actorId: admin.user.id,
@@ -62,7 +62,7 @@ export async function deleteShareholder(_prev: ActionState, formData: FormData):
       details: { name: holder.name, role: holder.role, percent: formatPercent(holder.basisPoints) },
     });
     refresh();
-    return { ok: true, message: "Removed." };
+    return { ok: true, message: `Shareholder “${holder.name}” removed.` };
   });
 }
 

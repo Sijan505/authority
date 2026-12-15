@@ -361,4 +361,5 @@ export function fieldErrors(error: z.ZodError) {
   return out;
 }
 
-export type ActionState = { ok?: boolean; message?: string; errors?: Record<string, string> };
+/** A server action's result. `warning` marks a saved change that still needs the admin's attention. */
+export type ActionState = { ok?: boolean; warning?: boolean; message?: string; errors?: Record<string, string> };

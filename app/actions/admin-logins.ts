@@ -41,6 +41,13 @@ const email = z
 
 const realEmail = (e: string) => (e.endsWith(".invalid") ? null : e);
 
+/** The popup text: what was done, and whether the welcome email went. */
+function loginResult(done: string, username: string, mailed: { emailedTo?: string; emailFailed?: boolean }) {
+  if (mailed.emailFailed) return { warning: true, message: `${done} for @${username}, but the welcome email could not be sent. Share the code yourself.` };
+  if (mailed.emailedTo) return { message: `${done} for @${username}. Welcome email sent to ${mailed.emailedTo}.` };
+  return { message: `${done} for @${username}.` };
+}
+
 /** Emails the login to the member when there is an address and the admin left "Email it" ticked. */
 async function mailLogin(to: string | null, send: boolean, login: { name: string; username: string; code: string }) {
   if (!to || !send) return {};
@@ -83,7 +90,7 @@ export async function adminCreateLogin(_prev: LoginState, formData: FormData): P
     refresh(user.id);
     const login = { userId: user.id, name: v.name, username: v.username, code: plain };
     const mailed = await mailLogin(v.email || null, formData.get("sendEmail") === "on", login);
-    return { ok: true, message: "Login created.", login: { ...login, ...mailed } };
+    return { ok: true, ...loginResult("Login created", v.username, mailed), login: { ...login, ...mailed } };
   });
 }
 
@@ -122,7 +129,8 @@ export async function adminSetLogin(_prev: LoginState, formData: FormData): Prom
     refresh(user.id);
     const login = { userId: user.id, name: user.name ?? "", username: v.username, code: plain };
     const mailed = await mailLogin(newEmail ?? realEmail(user.email), formData.get("sendEmail") === "on", login);
-    return { ok: true, message: user.username ? "New code set. The old one no longer works." : "Login created.", login: { ...login, ...mailed } };
+    const done = user.username ? "New code set (the old one no longer works)" : "Login created";
+    return { ok: true, ...loginResult(done, v.username, mailed), login: { ...login, ...mailed } };
   });
 }
 
@@ -136,6 +144,6 @@ export async function adminRemoveLogin(_prev: ActionState, formData: FormData): 
     await db.user.update({ where: { id: user.id }, data: { username: null, accessCodeHash: null } });
     await audit(db, { actorId: admin.user.id, action: "member.remove_login", targetType: "user", targetId: user.id, details: { username: user.username } });
     refresh(user.id);
-    return { ok: true, message: "Login removed." };
+    return { ok: true, message: `App login removed${user.username ? ` for @${user.username}` : ""}.` };
   });
 }

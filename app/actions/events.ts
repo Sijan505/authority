@@ -8,6 +8,7 @@ import { AccessError, assertAdmin, assertPro } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { deleteThen, flash } from "@/lib/flash";
 import { EVENT_KINDS, formatEventDay, formatEventTime } from "@/lib/events";
 import { notify } from "@/lib/notify";
 import { activeMemberWhere } from "@/lib/social";
@@ -65,6 +66,9 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
     await audit(db, { actorId: admin.user.id, action: id ? "event.update" : "event.create", targetType: "event", targetId: saved.id, details: { title: saved.title, kind: saved.kind } });
     if (shouldNotify && saved.published && saved.startsAt > new Date()) announce(saved, admin.user.id);
     refresh(saved.id);
+    const name = `“${saved.title}”`;
+    if (saved.published) await flash("success", `Event ${name} ${id ? "saved" : "created"}${shouldNotify && saved.startsAt > new Date() ? " and members notified" : ""}.`);
+    else await flash("warning", `Event ${name} saved, but members cannot see it because Published is not ticked.`);
     return { ok: true };
   });
   if (result.ok) redirect("/admin/events");
@@ -75,14 +79,17 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
 export async function deleteEvent(formData: FormData) {
   const admin = await assertAdmin();
   const id = String(formData.get("id") ?? "");
-  await db.$transaction(async (tx) => {
-    const event = await tx.event.findUnique({ where: { id }, select: { title: true, kind: true, startsAt: true } });
-    if (!event) return;
-    await tx.event.delete({ where: { id } });
-    await audit(tx, { actorId: admin.user.id, action: "event.delete", targetType: "event", targetId: id, details: event });
+  await deleteThen("event", "/admin/events", async () => {
+    const title = await db.$transaction(async (tx) => {
+      const event = await tx.event.findUnique({ where: { id }, select: { title: true, kind: true, startsAt: true } });
+      if (!event) return null;
+      await tx.event.delete({ where: { id } });
+      await audit(tx, { actorId: admin.user.id, action: "event.delete", targetType: "event", targetId: id, details: event });
+      return event.title;
+    });
+    refresh(id);
+    return title;
   });
-  refresh(id);
-  redirect("/admin/events");
 }
 
 /** Member: say you're going, or take it back. Full events take no new names. */

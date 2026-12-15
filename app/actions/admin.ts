@@ -9,6 +9,7 @@ import { ARTICLE_PHOTO_UPLOAD_BUDGET, checkPhotoFile, coverIndex, parsePhotoMeta
 import { processArticlePhoto, type ProcessedPhoto } from "@/lib/article-photos-server";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { deleteThen, flash, flashResult } from "@/lib/flash";
 import { markJoined, postGroupJoin } from "@/lib/group";
 import {
   articleSchema,
@@ -132,7 +133,7 @@ export async function reviewPayment(_prev: ActionState, formData: FormData): Pro
 
 export async function saveArticle(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await runAction("admin", LIMIT, async (): Promise<ActionState> => {
-    await assertAdmin();
+    const admin = await assertAdmin();
     const parsed = articleSchema.safeParse({
       id: formData.get("id") || undefined,
       title: formData.get("title"),
@@ -157,7 +158,7 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
 
     // Photos: every check and every resize happens before anything is written, so a failure leaves nothing behind.
     const photos = await readArticlePhotos(formData, existing?.id ?? null);
-    if (typeof photos === "string") return { errors: { photos }, message: "Please check the photos." };
+    if (typeof photos === "string") return { errors: { photos }, message: `Save failed: ${photos.charAt(0).toLowerCase()}${photos.slice(1)}` };
 
     const data = {
       title: v.title,
@@ -177,6 +178,13 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
         const article = existing
           ? await tx.article.update({ where: { id: existing.id }, data })
           : await tx.article.create({ data });
+        await audit(tx, {
+          actorId: admin.user.id,
+          action: existing ? "article.update" : "article.create",
+          targetType: "article",
+          targetId: article.id,
+          details: { title: article.title, status: article.status },
+        });
         if (!photos) return;
         const keep = photos.flatMap((p) => (p.id && !p.file ? [p.id] : []));
         await tx.articlePhoto.deleteMany({ where: { articleId: article.id, id: { notIn: keep } } });
@@ -191,6 +199,9 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
     );
 
     revalidatePath("/", "layout");
+    const name = `“${v.title}”`;
+    if (v.publish) await flash("success", `Article ${name} ${existing ? "saved and published" : "published"}.`);
+    else await flash("warning", `Article ${name} saved as a draft. Members cannot see it because Published is not ticked.`);
     return { ok: true };
   });
   if (result.ok) redirect("/admin/articles");
@@ -198,43 +209,57 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
 }
 
 export async function setArticleStatus(formData: FormData) {
-  await assertAdmin();
-  const id = String(formData.get("id") ?? "");
-  const publish = formData.get("publish") === "1";
-  const article = await db.article.findUnique({ where: { id } });
-  if (!article) return;
-  await db.article.update({
-    where: { id },
-    data: { status: publish ? "PUBLISHED" : "DRAFT", publishedAt: publish ? (article.publishedAt ?? new Date()) : article.publishedAt },
+  const result = await runAction("admin", LIMIT, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const id = String(formData.get("id") ?? "");
+    const publish = formData.get("publish") === "1";
+    const article = await db.article.findUnique({ where: { id } });
+    if (!article) return { message: "That article no longer exists. Reload the page." };
+    await db.article.update({
+      where: { id },
+      data: { status: publish ? "PUBLISHED" : "DRAFT", publishedAt: publish ? (article.publishedAt ?? new Date()) : article.publishedAt },
+    });
+    await audit(db, {
+      actorId: admin.user.id,
+      action: publish ? "article.publish" : "article.unpublish",
+      targetType: "article",
+      targetId: id,
+      details: { title: article.title },
+    });
+    revalidatePath("/", "layout");
+    return publish
+      ? { ok: true, message: `Article “${article.title}” published.` }
+      : { ok: true, warning: true, message: `Article “${article.title}” unpublished. Members can no longer see it.` };
   });
-  revalidatePath("/", "layout");
+  await flashResult(result);
 }
 
 /** Permanently deletes an article; its comments and their reports cascade. */
 export async function deleteArticle(formData: FormData) {
   const admin = await assertAdmin();
   const id = String(formData.get("id") ?? "");
-  await db.$transaction(async (tx) => {
-    const article = await tx.article.findUnique({ where: { id }, select: { id: true, title: true, slug: true } });
-    if (!article) return;
-    await tx.article.delete({ where: { id } });
-    await audit(tx, {
-      actorId: admin.user.id,
-      action: "article.delete",
-      targetType: "article",
-      targetId: id,
-      details: { title: article.title, slug: article.slug },
-    });
-  });
-  revalidatePath("/", "layout");
-  redirect("/admin/articles");
+  await deleteThen("article", "/admin/articles", () =>
+    db.$transaction(async (tx) => {
+      const article = await tx.article.findUnique({ where: { id }, select: { id: true, title: true, slug: true } });
+      if (!article) return null;
+      await tx.article.delete({ where: { id } });
+      await audit(tx, {
+        actorId: admin.user.id,
+        action: "article.delete",
+        targetType: "article",
+        targetId: id,
+        details: { title: article.title, slug: article.slug },
+      });
+      return article.title;
+    }),
+  );
 }
 
 // ---- Offers ----
 
 export async function saveOffer(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await runAction("admin", LIMIT, async (): Promise<ActionState> => {
-    await assertAdmin();
+    const admin = await assertAdmin();
     const parsed = offerSchema.safeParse({
       id: formData.get("id") || undefined,
       fieldId: formData.get("fieldId"),
@@ -249,9 +274,12 @@ export async function saveOffer(_prev: ActionState, formData: FormData): Promise
     const { id, ...data } = parsed.data;
     if (!(await db.field.findUnique({ where: { id: data.fieldId } }))) return { errors: { fieldId: "Choose a field." } };
 
-    if (id) await db.offer.update({ where: { id }, data });
-    else await db.offer.create({ data });
+    const saved = id ? await db.offer.update({ where: { id }, data }).catch(() => null) : await db.offer.create({ data });
+    if (!saved) return { message: "That offer no longer exists. Reload the page." };
+    await audit(db, { actorId: admin.user.id, action: id ? "offer.update" : "offer.create", targetType: "offer", targetId: saved.id, details: { name: saved.name, venue: saved.venue } });
     revalidatePath("/", "layout");
+    if (saved.active) await flash("success", `Offer “${saved.name}” ${id ? "saved" : "added"}.`);
+    else await flash("warning", `Offer “${saved.name}” saved, but members cannot see it because Active is not ticked.`);
     return { ok: true };
   });
   if (result.ok) redirect("/admin/offers");
@@ -262,14 +290,15 @@ export async function saveOffer(_prev: ActionState, formData: FormData): Promise
 export async function deleteOffer(formData: FormData) {
   const admin = await assertAdmin();
   const id = String(formData.get("id") ?? "");
-  await db.$transaction(async (tx) => {
-    const offer = await tx.offer.findUnique({ where: { id }, select: { name: true, venue: true } });
-    if (!offer) return;
-    await tx.offer.delete({ where: { id } });
-    await audit(tx, { actorId: admin.user.id, action: "offer.delete", targetType: "offer", targetId: id, details: offer });
-  });
-  revalidatePath("/", "layout");
-  redirect("/admin/offers");
+  await deleteThen("offer", "/admin/offers", () =>
+    db.$transaction(async (tx) => {
+      const offer = await tx.offer.findUnique({ where: { id }, select: { name: true, venue: true } });
+      if (!offer) return null;
+      await tx.offer.delete({ where: { id } });
+      await audit(tx, { actorId: admin.user.id, action: "offer.delete", targetType: "offer", targetId: id, details: offer });
+      return offer.name;
+    }),
+  );
 }
 
 // ---- Members ----
@@ -375,6 +404,6 @@ export async function moderate(_prev: ActionState, formData: FormData): Promise<
     });
 
     revalidatePath("/admin/moderation");
-    return { ok: true, message: "Done." };
+    return { ok: true, message: action === "dismiss" ? "Report dismissed." : action === "suspend" ? "Content removed and the author suspended." : "Content removed." };
   });
 }

@@ -194,7 +194,7 @@ export async function adminDeleteRequest(_prev: ActionState, formData: FormData)
     const admin = await assertAdmin();
     const id = String(formData.get("id") ?? "");
     const request = await db.conciergeRequest.findUnique({ where: { id }, select: { userId: true, category: true, details: true } });
-    if (!request) return { ok: true };
+    if (!request) return { ok: true, warning: true, message: "That request was already deleted." };
     await db.$transaction([
       db.conciergeRequest.delete({ where: { id } }),
       db.notification.deleteMany({ where: { link: { in: [`/app/concierge/${id}`, `/admin/requests#r-${id}`] } } }),
@@ -247,7 +247,7 @@ export async function adminDeleteMessage(_prev: ActionState, formData: FormData)
     const admin = await assertAdmin();
     const messageId = String(formData.get("messageId") ?? "");
     const message = await db.conciergeMessage.findUnique({ where: { id: messageId }, select: { requestId: true, body: true, fromTeam: true } });
-    if (!message) return { ok: true };
+    if (!message) return { ok: true, warning: true, message: "That message was already deleted." };
     await db.$transaction([
       db.conciergeMessage.delete({ where: { id: messageId } }),
       audit(db, { actorId: admin.user.id, action: "concierge.delete_message", targetType: "concierge_message", targetId: messageId, details: message }),

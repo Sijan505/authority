@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav, type AdminGroup } from "@/components/AdminNav";
+import { AdminToaster } from "@/components/AdminToaster";
 import { SignOutButton } from "@/components/AuthButtons";
 import { Avatar } from "@/components/Avatar";
 import { copy } from "@/content/copy";
@@ -63,6 +64,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="admin-shell">
       <AdminNav groups={groups} footer={footer} />
+      <AdminToaster />
       <div className="lg:pl-60">
         <main className="admin-main mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:py-10">{children}</main>
       </div>

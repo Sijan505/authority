@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AdminActivityBell } from "@/components/AdminActivity";
 
 export type AdminLink = { href: string; label: string; icon: keyof typeof ICONS };
 export type AdminGroup = { title: string; links: AdminLink[] };
@@ -44,13 +45,18 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
   return (
     <>
       <aside className="admin-side hidden lg:flex">
-        <Link href="/admin" className="flex items-center gap-2.5 px-3 pt-5 pb-6">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-b from-[#f6e1ab] to-[#b98a3b] text-[0.8125rem] font-semibold text-[#3b1a12]">A</span>
-          <span className="leading-tight">
-            <span className="wordmark-gradient block font-serif text-[1rem] tracking-[0.24em]">AUTHORITY</span>
-            <span className="block text-[0.6875rem] text-mute">Admin console</span>
-          </span>
-        </Link>
+        <div className="flex items-start justify-between pr-2">
+          <Link href="/admin" className="flex items-center gap-2.5 px-3 pt-5 pb-6">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-b from-[#f6e1ab] to-[#b98a3b] text-[0.8125rem] font-semibold text-[#3b1a12]">A</span>
+            <span className="leading-tight">
+              <span className="wordmark-gradient block font-serif text-[1rem] tracking-[0.24em]">AUTHORITY</span>
+              <span className="block text-[0.6875rem] text-mute">Admin console</span>
+            </span>
+          </Link>
+          <div className="pt-4">
+            <AdminActivityBell />
+          </div>
+        </div>
         <nav aria-label="Admin" className="flex-1 space-y-5 overflow-y-auto px-2 pb-4">
           {groups.map((g) => (
             <div key={g.title}>
@@ -71,8 +77,8 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
         <div className="border-t border-line p-3">{footer}</div>
       </aside>
 
-      <div className="admin-bar sticky top-16 z-40 lg:hidden">
-        <nav aria-label="Admin" className="admin-nav flex items-center gap-1 overflow-x-auto px-4 py-2">
+      <div className="admin-bar sticky top-16 z-40 flex items-center lg:hidden">
+        <nav aria-label="Admin" className="admin-nav flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-4 py-2">
           <span className="admin-nav-badge mr-2 shrink-0">Admin</span>
           {all.map((l) => (
             <Link key={l.href} href={l.href} aria-current={isActive(l.href) ? "page" : undefined} className="admin-nav-link shrink-0 gap-1.5">
@@ -81,6 +87,9 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
             </Link>
           ))}
         </nav>
+        <div className="shrink-0 border-l border-line px-2">
+          <AdminActivityBell align="right" />
+        </div>
       </div>
     </>
   );

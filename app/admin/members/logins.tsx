@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { adminCreateLogin, adminRemoveLogin, adminSetLogin, type LoginState } from "@/app/actions/admin-logins";
-import { FieldError, FormMessage, PendingButton, SubmitButton } from "@/components/forms";
+import { FieldError, FormMessage, PendingButton, SubmitButton, useResultToast } from "@/components/forms";
 import type { ActionState } from "@/lib/validation";
 
 // Admin → Members: the username and code members sign in to the app with.
@@ -12,6 +12,7 @@ type Login = NonNullable<LoginState["login"]>;
 /** Like useActionState, but keeps what was typed when the server refuses it; clears the form on success. */
 function useLoginAction(fn: (prev: LoginState, data: FormData) => Promise<LoginState>) {
   const [state, action, pending] = useActionState(fn, {} as LoginState);
+  useResultToast(state);
   const [, startTransition] = useTransition();
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
