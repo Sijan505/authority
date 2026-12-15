@@ -2,6 +2,9 @@
 // Prices live in config/pricing.ts, other TBC values in config/site.ts.
 import { site } from "@/config/site";
 
+/** The Exchange's name, in one place: rename it here and every screen follows. */
+export const EXCHANGE_NAME = "The Exchange";
+
 export const copy = {
   meta: {
     title: "Authority — by the tastemaker, for the tastemaker",
@@ -686,6 +689,72 @@ export const copy = {
     },
   },
 
+  // The Exchange: members looking for collaborators in their field.
+  exchange: {
+    name: EXCHANGE_NAME,
+    intro: "Members looking for collaborators in their field. Say you're interested, and they decide whether to connect.",
+    guestIntro: "Members post what they want to build and who they want to build it with. Become a member to read the full posts and reply.",
+    openToCollab: "Open to collab",
+    mine: "My posts and requests",
+    empty: "No openings in your field yet. Be the first: tap Open to collab.",
+    emptyField: "No openings in this field right now.",
+    allFields: "All fields",
+    new: {
+      title: "Open to collab",
+      body: "Tell members in your field what you want to work on. An admin reviews each post before it appears; it stays up for 30 days.",
+      field: "Field",
+      fieldHint: "Members in this field will see your post.",
+      heading: "Title",
+      headingHint: "Up to 80 characters.",
+      description: "What you're looking for",
+      descriptionHint: "Up to 500 characters. Leave out phone numbers and emails: you can share them after you connect.",
+      photo: "Photo (optional)",
+      submit: "Send for review",
+      sent: "Thank you. Your post will appear after an admin reviews it.",
+      noContact: "Leave out phone numbers and emails. You can share them once you connect.",
+    },
+    status: { PENDING: "Pending review", APPROVED: "Live", REJECTED: "Not approved", REMOVED: "Removed", EXPIRED: "Expired" },
+    expires: (days: number) => (days <= 0 ? "Expired" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`),
+    renew: "Renew for 30 days",
+    renewed: "Renewed. Your post stays up for another 30 days.",
+    renewTooEarly: "You can renew in the last 7 days before it expires.",
+    rejectedBecause: "Reason",
+    interested: "Interested",
+    interestSent: "Interest sent",
+    interestSentMessage: "Sent. They'll see your interest and can choose to connect.",
+    rateLimit: "You've sent 10 interest requests today. You can send more tomorrow.",
+    requests: "Interest requests",
+    noRequests: "No requests yet.",
+    accept: "Accept and connect",
+    decline: "Decline",
+    accepted: "Connected. Your private thread is open in Connect.",
+    declined: "Declined. They have been told.",
+    openThread: "Open thread",
+    yourRequests: "Requests you sent",
+    requestStatus: { PENDING: "Waiting for a reply", ACCEPTED: "Accepted", DECLINED: "Declined" },
+    share: "Share my contact details",
+    shared: "You're sharing your contact details",
+    shareHint: "Your phone and email stay private unless you both choose to share them.",
+    theirContact: "Their contact details",
+    waitingForThem: "They haven't chosen to share theirs yet.",
+    noContactOnFile: "No contact details on file.",
+    report: "Report",
+    reportReason: "What's wrong?",
+    reported: "Thank you. An admin will look at it.",
+    block: "Block this member",
+    postedBy: (name: string) => `Posted by ${name}`,
+    tier: { member: "Member", team: "Authority team" },
+    unavailable: "This post isn't available.",
+    notice: {
+      approved: (title: string) => ({ title: "Your post is live", text: `“${title}” is now in ${EXCHANGE_NAME}.` }),
+      rejected: (title: string) => ({ title: "Your post wasn't approved", text: `“${title}” wasn't approved. Open it to see why.` }),
+      interest: (name: string, title: string) => ({ title: "Someone is interested", text: `${name} is interested in “${title}”.` }),
+      accepted: (name: string) => ({ title: "Interest accepted", text: `${name} accepted. Your private thread is open in Connect.` }),
+      declined: (title: string) => ({ title: "Interest declined", text: `Your interest in “${title}” was declined.` }),
+      newPost: (title: string) => ({ title: `New ${EXCHANGE_NAME} post to review`, text: `“${title}” is waiting for review.` }),
+    },
+  },
+
   // Account → Report a problem, and the offline banner.
   problems: {
     link: "Report a problem",
@@ -808,7 +877,7 @@ export const copy = {
       website: "Go to the website",
       suspended: "This account is suspended. Contact us if you think this is a mistake.",
     },
-    tabs: { home: "Home", members: "Members", messages: "Messages", connect: "Connect", articles: "Articles", fields: "Fields", discover: "Discover", concierge: "Concierge", forum: "Forum", account: "Account" },
+    tabs: { home: "Home", members: "Members", messages: "Messages", connect: "Connect", articles: "Articles", fields: "Fields", discover: "Discover", exchange: EXCHANGE_NAME, concierge: "Concierge", forum: "Forum", account: "Account" },
     intro: { guest: "By the tastemaker, for the tastemaker.", card: "Membership card", welcome: (name: string) => `Welcome back, ${name}` },
     update: { ready: "A new version of Authority is ready.", refresh: "Refresh" },
     theme: { heading: "Appearance", light: "Light", dark: "Dark", auto: "Match phone" },

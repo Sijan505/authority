@@ -25,6 +25,12 @@ const BADGE: Record<string, { cls: string; d: string }> = {
   "event.new": { cls: "bg-tika", d: "M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4.5M15.5 4v4.5" },
   "problem.new": { cls: "bg-error", d: "M12 4l9 16H3zM12 10v4M12 17h.01" },
   "problem.resolved": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
+  "exchange.new": { cls: "bg-tika", d: "M7 7.5h11l-3-3M17 16.5H6l3 3" },
+  "exchange.approved": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
+  "exchange.rejected": { cls: "bg-error", d: "M6 6l12 12M18 6L6 18" },
+  "exchange.interest": { cls: "bg-tika", d: "M7 7.5h11l-3-3M17 16.5H6l3 3" },
+  "exchange.accepted": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
+  "exchange.declined": { cls: "bg-ink", d: "M7 7.5h11l-3-3M17 16.5H6l3 3" },
 };
 
 function Badge({ type }: { type: string }) {

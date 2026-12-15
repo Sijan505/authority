@@ -52,7 +52,7 @@ function SectionTitle({ children, id, action }: { children: React.ReactNode; id?
 
 // Round shortcuts under the greeting, like a row of stories.
 const SHORTCUTS = [
-  { href: "/fields", key: "discover", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" },
+  { href: "/app/exchange", key: "exchange", d: "M7 7.5h11l-3-3M17 16.5H6l3 3" },
   { href: "/app/forum", key: "forum", d: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" },
   { href: "/app/concierge", key: "concierge", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
   { href: "/app/members", key: "members", d: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M15 14.5a5.5 5.5 0 0 1 6.5 5.5" },

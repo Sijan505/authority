@@ -13,6 +13,7 @@ import { site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
+import { inExchange } from "@/lib/exchange";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
 
@@ -27,6 +28,7 @@ const ICONS: Record<string, string> = {
   privacy: "M7 10V8a5 5 0 0 1 10 0v2M5.5 10h13v10h-13zM12 14v2.5",
   website: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z",
   problem: "M12 4l9 16H3zM12 10v4M12 17h.01",
+  exchange: "M7 7.5h11l-3-3M17 16.5H6l3 3",
 };
 
 function RowIcon({ d }: { d: string }) {
@@ -63,6 +65,7 @@ export default async function AccountPage() {
   // App screens hide the website header, so this is the admins' way into Admin from the app.
   const links = [
     { href: "/admin", label: copy.nav.admin, icon: "admin", show: viewer.isAdmin },
+    { href: "/app/exchange", label: copy.exchange.name, icon: "exchange", show: inExchange(viewer) },
     { href: "/dashboard/membership", label: t.links.membership, icon: "membership", show: !viewer.staff },
     { href: "/dashboard", label: t.links.field, icon: "field", show: true },
     { href: "/app/account/report", label: copy.problems.link, icon: "problem", show: true },
@@ -98,6 +101,14 @@ export default async function AccountPage() {
               {viewer.staff && <span className="rounded-full bg-white/10 px-2.5 py-1">{copy.nav.admin}</span>}
             </div>
           </PhotoUpload>
+
+          {inExchange(viewer) && (
+            <div className="mt-4 text-center">
+              <Link href="/app/exchange/new" className="inline-flex min-h-10 items-center rounded-full bg-[#e2b65a] px-5 text-[0.875rem] font-medium text-[#1d1b18]">
+                {copy.exchange.openToCollab}
+              </Link>
+            </div>
+          )}
 
           {/* Membership: days left, a bar for the time remaining and the next step. */}
           <Link href={viewer.staff && !member ? "/admin" : "/dashboard/membership"} id="membership" className="mt-6 block scroll-mt-6 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 transition-colors hover:bg-white/[0.11]">
