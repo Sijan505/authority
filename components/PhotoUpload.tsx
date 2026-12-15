@@ -296,7 +296,7 @@ export function PhotoUpload({
         <input type="file" accept="image/*" onChange={onPick} className="sr-only" id="photo-input" />
         <div className="relative">
           <span className="block rounded-full p-[3px] ig-ring">
-            <span className="block rounded-full bg-ivory p-[3px]">
+            <span className="flex rounded-full bg-ivory p-[3px]">
               <Avatar name={name} image={preview ?? current} size={104} />
             </span>
           </span>

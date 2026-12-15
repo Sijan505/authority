@@ -68,7 +68,7 @@ export default async function ExchangePage({ searchParams }: PageProps<"/app/exc
             {posters.map(({ user, postId }) => (
               <a key={user.id} href={`#post-${postId}`} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
                 <span className="ig-ring block rounded-full p-[2.5px]">
-                  <span className="block rounded-full border-2 border-ivory">
+                  <span className="flex rounded-full border-2 border-ivory">
                     <Avatar name={user.name} image={photoUrl(user)} size={54} />
                   </span>
                 </span>
@@ -127,7 +127,7 @@ export default async function ExchangePage({ searchParams }: PageProps<"/app/exc
                   {/* Who: ring avatar, name, standing, field and time; ⋯ for report and block. */}
                   <div className="flex items-center gap-3 px-4 pt-3.5 pb-3">
                     <Link href={`/app/members/${p.user.id}`} aria-label={p.user.name ?? ""} className="ig-ring shrink-0 rounded-full p-[2px]">
-                      <span className="block rounded-full border-2 border-paper">
+                      <span className="flex rounded-full border-2 border-paper">
                         <Avatar name={p.user.name} image={photoUrl(p.user)} size={36} />
                       </span>
                     </Link>

@@ -149,7 +149,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/app/memb
                 <li key={p.id} className="ed-card flex flex-col items-center p-4 text-center">
                   <Link href={`/app/members/${p.id}`} className="flex w-full flex-col items-center">
                     <span className={`block rounded-full p-[2.5px] ${relation === "received" ? "ig-ring" : "bg-line"}`}>
-                      <span className="block rounded-full bg-paper p-[2.5px]">
+                      <span className="flex rounded-full bg-paper p-[2.5px]">
                         <Avatar name={p.name} image={photoUrl(p)} size={76} />
                       </span>
                     </span>
