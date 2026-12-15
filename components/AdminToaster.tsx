@@ -4,12 +4,16 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { FLASH_COOKIE, NO_CONNECTION, toast, toastStore, type Toast } from "@/lib/admin-toast";
 
+const NO_TOASTS: Toast[] = [];
+const noToasts = () => NO_TOASTS;
+
 const LIFETIME: Record<Toast["kind"], number | null> = { success: 4000, warning: 8000, error: null };
 
-const STYLE: Record<Toast["kind"], { card: string; accent: string; title: string; icon: string }> = {
-  success: { card: "bg-[#fcfbf0] border-[#b07a14]", accent: "#b07a14", title: "Saved", icon: "M5 12.5l4.5 4.5L19 7.5" },
-  warning: { card: "bg-[#fff8e6] border-[#c27c0e]", accent: "#c27c0e", title: "Needs attention", icon: "M12 4l9 16H3zM12 10v4M12 17h.01" },
-  error: { card: "bg-[#fdf0ee] border-[#b42318]", accent: "#b42318", title: "Not saved", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6" },
+// accent: border and icon; ink: the heading, dark enough for small text (WCAG AA on the card colour).
+const STYLE: Record<Toast["kind"], { card: string; accent: string; ink: string; title: string; icon: string }> = {
+  success: { card: "bg-[#fcfbf0] border-[#b07a14]", accent: "#b07a14", ink: "#7a5208", title: "Saved", icon: "M5 12.5l4.5 4.5L19 7.5" },
+  warning: { card: "bg-[#fff8e6] border-[#c27c0e]", accent: "#c27c0e", ink: "#7a4a00", title: "Needs attention", icon: "M12 4l9 16H3zM12 10v4M12 17h.01" },
+  error: { card: "bg-[#fdf0ee] border-[#b42318]", accent: "#b42318", ink: "#a11d13", title: "Not saved", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6" },
 };
 
 function readFlash() {
@@ -59,7 +63,7 @@ function ToastCard({ t }: { t: Toast }) {
         <path d={s.icon} />
       </svg>
       <div className="min-w-0 flex-1">
-        <p className="text-[0.8125rem] font-semibold uppercase tracking-wide" style={{ color: s.accent }}>
+        <p className="text-[0.8125rem] font-semibold uppercase tracking-wide" style={{ color: s.ink }}>
           {s.title}
         </p>
         <p className="mt-0.5 break-words text-[0.9375rem] leading-snug">{t.message}</p>
@@ -83,7 +87,7 @@ function ToastCard({ t }: { t: Toast }) {
  * The stack never covers the page: only the cards themselves take clicks.
  */
 export function AdminToaster() {
-  const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.get, () => []);
+  const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.get, noToasts);
   const pathname = usePathname();
 
   useEffect(() => toastStore.mount(), []);
