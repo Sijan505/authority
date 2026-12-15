@@ -7,7 +7,7 @@
 // (experimental.useOffline). Admin pages and sign-in are never saved, and signing out clears
 // everything saved (components/AuthButtons.tsx).
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `authority-static-${VERSION}`; // code, fonts, icons: never change at a given URL
 const PAGES = `authority-pages-${VERSION}`; // screens (HTML) and their data (RSC)
 const IMAGES = `authority-images-${VERSION}`; // members' photos
@@ -15,8 +15,9 @@ const OFFLINE_URL = "/offline.html";
 const MAX_PAGES = 200;
 const MAX_IMAGES = 300;
 
-// Screens saved straight after sign-in, so the main tabs open offline even before a visit.
-const WARM = ["/app", "/app/events", "/app/places/gaas", "/app/places/baas", "/app/places/kapas", "/app/members", "/app/messages", "/app/notifications", "/app/account", "/app/concierge", "/app/forum", "/app/discover"];
+// The main tabs, saved in the background (one at a time, when the app is idle) so they open
+// offline even before a visit. Kept short: each one is a full page render on the server.
+const WARM = ["/app", "/app/events", "/app/messages", "/app/account"];
 
 // Never saved: admin, sign-in, auth, and anything that isn't a page or a photo.
 const NEVER = [/^\/admin/, /^\/admin-login/, /^\/api\/auth/, /^\/signin/, /^\/auth/, /^\/sw\.js$/];
@@ -49,18 +50,26 @@ async function trim(name, max) {
 
 const savable = (res) => res && res.ok && res.type === "basic" && !res.redirected;
 
-/** Network first, saved copy when offline. */
-async function networkFirst(request, fallbackToOfflinePage) {
-  const cache = await caches.open(PAGES);
+/**
+ * Network first, saved copy when offline. The page goes to the screen as it streams in;
+ * saving the copy happens alongside, never in front of it.
+ */
+async function networkFirst(request, event, fallbackToOfflinePage) {
   try {
     const res = await fetch(request);
     if (savable(res)) {
-      await cache.put(request, res.clone());
-      trim(PAGES, MAX_PAGES);
+      const copy = res.clone();
+      event.waitUntil(
+        caches
+          .open(PAGES)
+          .then((cache) => cache.put(request, copy))
+          .then(() => trim(PAGES, MAX_PAGES))
+          .catch(() => {}),
+      );
     }
     return res;
   } catch (err) {
-    const saved = await cache.match(request, { ignoreVary: true });
+    const saved = await caches.match(request, { ignoreVary: true, cacheName: PAGES });
     if (saved) return saved;
     if (fallbackToOfflinePage) {
       const offline = await caches.match(OFFLINE_URL);
@@ -119,13 +128,13 @@ self.addEventListener("fetch", (event) => {
 
   // Opening a screen (a full page load).
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, true));
+    event.respondWith(networkFirst(request, event, true));
     return;
   }
 
   // Moving between screens inside the app: Next.js asks for the screen's data (RSC).
   if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) {
-    event.respondWith(networkFirst(request, false));
+    event.respondWith(networkFirst(request, event, false));
     return;
   }
 });
@@ -134,16 +143,18 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   // Save the main screens in the background (sent by instrumentation-client.ts once signed in).
   if (data.type === "warm") {
+    // One at a time, so the background saving never crowds out what the member is opening.
     event.waitUntil(
-      caches.open(PAGES).then((cache) =>
-        Promise.all(
-          WARM.map((p) =>
-            fetch(p, { credentials: "same-origin", redirect: "manual" })
-              .then((res) => (savable(res) ? cache.put(p, res) : null))
-              .catch(() => null),
-          ),
-        ),
-      ),
+      caches.open(PAGES).then(async (cache) => {
+        for (const p of WARM) {
+          try {
+            const res = await fetch(p, { credentials: "same-origin", redirect: "manual" });
+            if (savable(res)) await cache.put(p, res);
+          } catch {
+            return;
+          }
+        }
+      }),
     );
   }
   // Signing out: forget every saved screen and photo.

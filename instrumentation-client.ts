@@ -48,9 +48,16 @@ function offlineSupport() {
         const path = location.pathname;
         if (!path.startsWith("/app") || path.startsWith("/app/locked") || !navigator.onLine) return;
         const last = Number(localStorage.getItem("authority-warm") || 0);
-        if (Date.now() - last < 30 * 60_000) return;
-        localStorage.setItem("authority-warm", String(Date.now()));
-        reg.active?.postMessage({ type: "warm" });
+        if (Date.now() - last < 12 * 3_600_000) return;
+        // Well after the screen has loaded, when the phone is idle: never competing with it.
+        const warm = () => {
+          localStorage.setItem("authority-warm", String(Date.now()));
+          reg.active?.postMessage({ type: "warm" });
+        };
+        window.setTimeout(() => {
+          if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 10_000 });
+          else warm();
+        }, 15_000);
       })
       .catch(() => {});
   };
