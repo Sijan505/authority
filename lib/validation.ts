@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parsePercent } from "@/lib/allocate";
 import { parseNepalInput } from "@/lib/events";
-import { cities, conciergeCategories, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
+import { cities, conciergeCategories, eventsOutsideOptions, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -176,6 +176,7 @@ export const inquirySchema = z
       .refine((v) => parseContact(v) !== null, "Enter a valid email (name@example.com) or WhatsApp number (98XXXXXXXX)."),
     craft: text(INQUIRY_LIMITS.craft).min(1, "Please share at least one handle or link."),
     about: text(INQUIRY_LIMITS.about).min(1, "Please tell us a little about yourself."),
+    eventsOutside: z.enum(eventsOutsideOptions, { message: "Please choose an answer." }),
     helpBuild: z.enum(helpOptions, { message: "Please choose an answer." }),
     contribution: z.array(z.enum(contributionOptions)).max(contributionOptions.length).default([]),
     source: z.enum(inquirySources).catch("Direct"),

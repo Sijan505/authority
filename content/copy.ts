@@ -182,7 +182,6 @@ export const copy = {
       body: [
         "We know what we want Authority to become. We also know that building something meaningful takes the right people.",
       ],
-      heading: "How many events outside your city will you be able to attend per year?",
       // The Founder Circle page keeps the original closing line.
       closing: "If the idea makes sense to you, we'd like to have that conversation.",
       contact: "Contact the team",
@@ -481,6 +480,7 @@ export const copy = {
         hint: "A few lines is plenty.",
         placeholder: "In your own words",
       },
+      eventsOutside: { title: "How many events outside your city will you be able to attend per year?" },
       helpBuild: { title: "Are you experienced in your field, and would you like to help build Authority with us?" },
       contribution: { title: "What could you contribute?" },
     },

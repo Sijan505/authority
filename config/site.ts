@@ -35,6 +35,9 @@ export const cities = [...new Set(Object.values(citiesByProvince).flat())].sort(
 export const featuredCities = ["Kathmandu", "Chitwan", "Pokhara"] as const;
 
 
+/** Register form: how many events outside their own city someone could attend a year. */
+export const eventsOutsideOptions = ["None", "1–2", "3–5", "6 or more"] as const;
+
 export const perks = ["Discounts", "Events", "Meeting people", "Being featured", "Collaborations", "The magazine"] as const;
 
 /** Onboarding price question: what someone would pay per month for membership. */

@@ -651,6 +651,7 @@ model Inquiry {
   about        String? // about them, and the change they hope to bring
   deposit      String? // Yes / Maybe / No (no longer asked)
   helpBuild    String?  @map("help_build")
+  eventsOutside String? @map("events_outside") // events outside their city they could attend a year (config/site.ts eventsOutsideOptions)
   contribution String[] @default([])
   source       String? // Instagram, TikTok, Referral… (config/site.ts inquirySources)
   sourceDetail String?  @map("source_detail") // raw utm_source / ref / referring host

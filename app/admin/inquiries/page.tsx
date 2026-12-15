@@ -1,5 +1,5 @@
 import { formatDate } from "@/components/ArticleCard";
-import { contributionOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
+import { contributionOptions, eventsOutsideOptions, helpOptions, inquiryFields, inquirySources, successTarget } from "@/config/site";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 import { inquiryRef } from "@/lib/validation";
@@ -14,12 +14,12 @@ export default async function AdminInquiries() {
     // Only sign-ups from the current form have these answers.
     db.inquiry.findMany({
       where: { field: { not: null } },
-      select: { field: true, city: true, helpBuild: true, source: true, contribution: true },
+      select: { field: true, city: true, eventsOutside: true, helpBuild: true, source: true, contribution: true },
     }),
   ]);
 
   const n = answers.length;
-  const count = (key: "field" | "city" | "helpBuild" | "source", options: readonly string[]) =>
+  const count = (key: "field" | "city" | "eventsOutside" | "helpBuild" | "source", options: readonly string[]) =>
     options.map((o) => ({ label: o, value: answers.filter((a) => a[key] === o).length }));
   const countList = (key: "contribution", options: readonly string[]) =>
     options.map((o) => ({ label: o, value: answers.filter((a) => a[key].includes(o)).length })).sort((a, b) => b.value - a.value);
@@ -36,6 +36,7 @@ export default async function AdminInquiries() {
     { title: "By field", rows: count("field", inquiryFields) },
     // Any city in Nepal (and "Other" on older sign-ups): the cities people actually chose, most first.
     { title: "By city", rows: count("city", [...new Set(answers.map((a) => a.city))]).sort((a, b) => b.value - a.value) },
+    { title: "Events outside their city / year", rows: count("eventsOutside", eventsOutsideOptions) },
     { title: "Help build Authority", rows: count("helpBuild", helpOptions) },
     { title: "Where they found us", rows: count("source", inquirySources).sort((a, b) => b.value - a.value) },
     { title: "Could contribute", rows: countList("contribution", contributionOptions) },
@@ -110,6 +111,7 @@ export default async function AdminInquiries() {
               ],
               ["Their craft", i.craft],
               ["About them", i.about],
+              ["Events outside their city / year", i.eventsOutside],
               ["Help build", i.helpBuild],
               ["Could contribute", i.contribution.join(", ")],
               ["Found us via", i.source && [i.source, i.sourceDetail].filter(Boolean).join(" · ")],

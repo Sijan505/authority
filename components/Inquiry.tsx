@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitInquiry } from "@/app/actions/inquiry";
 import { LOGO_PATH } from "@/components/Decor";
-import { cities, contributionOptions, helpOptions, inquiryFields, mainCities, site } from "@/config/site";
+import { cities, contributionOptions, eventsOutsideOptions, helpOptions, inquiryFields, mainCities, site } from "@/config/site";
 import { copy } from "@/content/copy";
 import { INQUIRY_LIMITS, parseContact } from "@/lib/validation";
 
@@ -79,6 +79,7 @@ type Answers = {
   contact: string;
   craft: string;
   about: string;
+  eventsOutside: string;
   helpBuild: string;
   contribution: string[];
 };
@@ -86,7 +87,7 @@ type Key = keyof Answers;
 type ListKey = "contribution";
 type TextKey = Exclude<Key, ListKey>;
 
-const EMPTY: Answers = { field: "", name: "", city: "", contact: "", craft: "", about: "", helpBuild: "", contribution: [] };
+const EMPTY: Answers = { field: "", name: "", city: "", contact: "", craft: "", about: "", eventsOutside: "", helpBuild: "", contribution: [] };
 
 type Step =
   | { kind: "intro" }
@@ -115,13 +116,14 @@ function buildSteps(a: Answers): Step[] {
     },
     { kind: "text", key: "craft", ...q.craft },
     { kind: "long", key: "about", ...q.about },
+    { kind: "choice", key: "eventsOutside", title: q.eventsOutside.title, options: eventsOutsideOptions },
     { kind: "choice", key: "helpBuild", title: q.helpBuild.title, options: helpOptions },
     ...(wantsToHelp(a) ? [{ kind: "multi", key: "contribution", title: q.contribution.title, hint: t.optional, options: contributionOptions, optional: true } as Step] : []),
   ];
 }
 
 /** The seven numbered questions; the contribution follow-up shares number 07. */
-const QUESTION_COUNT = 7;
+const QUESTION_COUNT = 8;
 
 const LETTERS = "ABCDEFGHIJ";
 
@@ -400,7 +402,7 @@ export function InquiryForm() {
 
   const submit = () => {
     const fd = new FormData();
-    (["field", "name", "city", "contact", "craft", "about", "helpBuild"] as const).forEach((k) => fd.set(k, answers[k]));
+    (["field", "name", "city", "contact", "craft", "about", "eventsOutside", "helpBuild"] as const).forEach((k) => fd.set(k, answers[k]));
     if (wantsToHelp(answers)) answers.contribution.forEach((c) => fd.append("contribution", c));
     const src = readSource();
     fd.set("source", src.source);

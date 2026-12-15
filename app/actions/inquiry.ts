@@ -27,6 +27,7 @@ export async function submitInquiry(_prev: ActionState, formData: FormData): Pro
       contact: str("contact"),
       craft: str("craft"),
       about: str("about"),
+      eventsOutside: str("eventsOutside"),
       helpBuild: str("helpBuild"),
       contribution: formData.getAll("contribution").map(String),
       source: str("source"),

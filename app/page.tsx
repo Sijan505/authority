@@ -149,7 +149,6 @@ export default async function Home() {
             {home.join.body.map((p) => (
               <p key={p}>{p}</p>
             ))}
-            <p className="text-gold">{home.join.heading}</p>
           </div>
         </Reveal>
         <Reveal delay={150}>
