@@ -1457,6 +1457,28 @@ html[data-app-theme="dark"]:has(.app-shell) .ig-theirs {
 }
 
 /* Account: the ring around your profile photo, like a story ring. */
+/* The Exchange's filter pills: outlined; the current one filled in ink. */
+.x-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: var(--color-paper);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  &:hover {
+    border-color: var(--color-ink);
+  }
+  &[aria-current="page"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-ivory);
+  }
+}
 .ig-ring {
   background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
 }

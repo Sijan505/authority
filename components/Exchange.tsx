@@ -122,19 +122,29 @@ export function ExchangePostForm({ fields, defaultFieldId }: { fields: { id: str
   );
 }
 
-/** "Interested": one tap, then disabled for this member. */
+/** "Interested": one tap (a heart, social-feed style), then filled and disabled for this member. */
 export function InterestButton({ postId, sent }: { postId: string; sent: boolean }) {
   const [state, action] = useActionState(sendExchangeInterest, initial);
   const done = sent || !!state.ok;
+  const heart = "M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z";
   return (
     <form action={action}>
       <input type="hidden" name="postId" value={postId} />
       {done ? (
-        <button type="button" disabled aria-disabled="true" className="btn btn-sm !rounded-full opacity-60">
-          ✓ {t.interestSent}
+        <button type="button" disabled aria-disabled="true" className="ig-mine inline-flex min-h-10 cursor-default items-center gap-2 rounded-full px-4 text-[0.9375rem] font-medium">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+            <path d={heart} />
+          </svg>
+          {t.interestSent}
         </button>
       ) : (
-        <SubmitButton className="btn btn-sm !rounded-full" pending="Sending…">
+        <SubmitButton
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-paper px-4 text-[0.9375rem] font-medium transition-colors hover:border-[#d62976] hover:text-[#d62976]"
+          pending="Sending…"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d={heart} />
+          </svg>
           {t.interested}
         </SubmitButton>
       )}
