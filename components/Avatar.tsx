@@ -11,12 +11,19 @@ export function Avatar({
   name,
   image,
   size = 48,
+  tone = "light",
 }: {
   name: string | null;
   image: string | null;
   size?: number;
+  /** "dark": a deep brown disc with two gold initials, for directory lists. */
+  tone?: "light" | "dark";
 }) {
-  const initial = (name ?? "A").trim().charAt(0).toUpperCase() || "A";
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  const initial =
+    tone === "dark" && words.length > 1
+      ? (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase()
+      : (words[0]?.charAt(0).toUpperCase() ?? "A");
   const [state, setState] = useState<{
     src: string | null;
     status: "loading" | "loaded" | "failed";
@@ -27,12 +34,12 @@ export function Avatar({
 
   return (
     <span
-      className="relative inline-block shrink-0 overflow-hidden rounded-full border border-gold/40 bg-gold-pale"
+      className={`relative inline-block shrink-0 overflow-hidden rounded-full ${tone === "dark" ? "bg-[#3b1a12]" : "border border-gold/40 bg-gold-pale"}`}
       style={{ width: size, height: size }}
     >
       <span
-        className="grid h-full w-full place-items-center font-serif text-tika"
-        style={{ fontSize: size * 0.42 }}
+        className={`grid h-full w-full place-items-center font-serif ${tone === "dark" ? "text-[#e2b65a]" : "text-tika"}`}
+        style={{ fontSize: size * (tone === "dark" && words.length > 1 ? 0.36 : 0.42) }}
         aria-hidden={image && status === "loaded" ? true : undefined}
       >
         {initial}

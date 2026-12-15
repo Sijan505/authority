@@ -514,7 +514,11 @@ export const copy = {
   social: {
     members: "Members",
     membersIntro: "Active members across every field. Connect to message each other.",
-    search: "Search members",
+    search: "Search by name or field",
+    searchAdmin: "Search by name, city or field",
+    membersAcross: (n: number) => `${n.toLocaleString("en-US")} member${n === 1 ? "" : "s"} across Nepal`,
+    membersFound: (n: number) => `${n.toLocaleString("en-US")} member${n === 1 ? "" : "s"} found`,
+    loadMore: "Load more members",
     allFields: "All fields",
     tabs: { all: "Members", requests: "Requests", connected: "Connected" },
     connect: "Connect",
