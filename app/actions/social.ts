@@ -14,6 +14,9 @@ import { activeMemberWhere, adminHasWritten, adminsWhoWrote, adminUserWhere, are
 import { forwardSchema, groupMessageIdSchema, groupMessageSchema, mentionQuerySchema, messageEditSchema, messageRefSchema, messageSchema, pushSubscriptionSchema, reactSchema, respondSchema, userIdSchema, type ActionState } from "@/lib/validation";
 
 const t = copy.social;
+/** "@everyone" in a group message notifies every member; kept in mentionIds as this word. */
+const EVERYONE = "everyone";
+const EVERYONE_RE = /(^|\s)@everyone\b/i;
 const displayName = (name: string | null) => (name ?? "").trim() || "An Authority member";
 
 /** Both people must be active members and must not have blocked each other. */
@@ -191,11 +194,17 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
     ]);
     // Only people whose @name is still in the text count as mentioned.
     const mentioned = named.filter((u) => u.name?.trim() && body.includes(`@${u.name.trim()}`)).map((u) => u.id);
+    // @everyone notifies every member, so each member can use it once a day.
+    const everyone = EVERYONE_RE.test(body);
+    if (everyone) {
+      const used = await db.groupMessage.count({ where: { userId: me, mentionIds: { has: EVERYONE }, createdAt: { gt: new Date(Date.now() - 86_400_000) } } });
+      if (used) return { message: t.everyoneLimit };
+    }
 
     const now = new Date();
     const [created] = await db.$transaction([
       db.groupMessage.create({
-        data: { userId: me, body, createdAt: now, replyToId: replyTo?.id ?? null, mentionIds: mentioned, ...(photo ? { photo: { create: photo } } : {}) },
+        data: { userId: me, body, createdAt: now, replyToId: replyTo?.id ?? null, mentionIds: everyone ? [EVERYONE, ...mentioned] : mentioned, ...(photo ? { photo: { create: photo } } : {}) },
         select: { id: true },
       }),
       db.user.update({ where: { id: me }, data: { groupReadAt: now } }),
@@ -203,9 +212,13 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
 
     const name = displayName(viewer.user.name);
     const link = `/app/messages/group#m-${created.id}`;
-    const repliedTo = replyTo && replyTo.userId !== me && !mentioned.includes(replyTo.userId) ? replyTo.userId : null;
+    // With @everyone, every other active member (not blocked either way) hears about it once.
+    const all = everyone ? (await db.user.findMany({ where: { ...activeMemberWhere(), id: { notIn: [me, ...hidden] } }, select: { id: true } })).map((u) => u.id) : [];
+    const told = new Set([...mentioned, ...all]);
+    const repliedTo = replyTo && replyTo.userId !== me && !told.has(replyTo.userId) ? replyTo.userId : null;
     await Promise.all([
       ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), link, actorId: me })),
+      ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), link, actorId: me })),
       ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), link, actorId: me })] : []),
     ]);
     revalidatePath("/app/messages", "layout");
@@ -218,6 +231,8 @@ export async function mentionSuggestions(query: string): Promise<{ id: string; n
   const viewer = await assertPro().catch(() => null);
   const parsed = mentionQuerySchema.safeParse(query);
   if (!viewer || !parsed.success) return [];
+  // "@e", "@every"…: @everyone comes first.
+  const all = EVERYONE.startsWith(parsed.data.toLowerCase()) ? [{ id: EVERYONE, name: EVERYONE, image: null }] : [];
   const hidden = await blockedIds(viewer.user.id);
   const users = await db.user.findMany({
     where: { ...activeMemberWhere(), id: { notIn: [viewer.user.id, ...hidden] }, name: { contains: parsed.data, mode: "insensitive" } },
@@ -225,7 +240,7 @@ export async function mentionSuggestions(query: string): Promise<{ id: string; n
     orderBy: { name: "asc" },
     take: 6,
   });
-  return users.filter((u) => u.name?.trim()).map((u) => ({ id: u.id, name: u.name!.trim(), image: photoUrl(u) }));
+  return [...all, ...users.filter((u) => u.name?.trim()).map((u) => ({ id: u.id, name: u.name!.trim(), image: photoUrl(u) }))].slice(0, 6);
 }
 
 /**

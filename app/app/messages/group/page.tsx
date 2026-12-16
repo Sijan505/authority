@@ -46,10 +46,11 @@ export default async function GroupChatPage() {
   });
   const messages = recent.reverse();
   // Names of everyone @mentioned on screen, to show their mentions in bold.
-  const mentionIds = [...new Set(messages.flatMap((m) => m.mentionIds))];
-  const mentioned = new Map(
-    mentionIds.length ? (await db.user.findMany({ where: { id: { in: mentionIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name ?? ""]) : [],
-  );
+  const mentionIds = [...new Set(messages.flatMap((m) => m.mentionIds))].filter((id) => id !== "everyone");
+  const mentioned = new Map([
+    ["everyone", "everyone"],
+    ...(mentionIds.length ? (await db.user.findMany({ where: { id: { in: mentionIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name ?? ""] as [string, string]) : []),
+  ]);
   const s = copy.social;
   const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || "";
   // "You replied to Asha", "Asha replied to you", "Asha replied to themselves"…

@@ -627,6 +627,8 @@ export const copy = {
     react: "React",
     reactedBy: (emoji: string, n: number) => `${emoji} ${n} reaction${n === 1 ? "" : "s"}`,
     mentionHint: "Members",
+    everyoneHint: "Notify every member",
+    everyoneLimit: "You can mention @everyone once a day. Remove it to send this message.",
     notifications: "Notifications",
     noNotifications: "Nothing new.",
     push: {
@@ -644,6 +646,7 @@ export const copy = {
       accepted: (name: string) => ({ title: "Connection accepted", text: `${name} accepted your request. You can now message each other.` }),
       message: (name: string) => ({ title: name, text: "Sent you a message" }),
       mention: (name: string) => ({ title: name, text: "Mentioned you in the members' group" }),
+      mentionEveryone: (name: string) => ({ title: name, text: "Mentioned everyone in the members' group" }),
       groupReply: (name: string) => ({ title: name, text: "Replied to your message in the members' group" }),
       concierge: (category: string) => ({ title: "The Request Desk", text: `We've replied to your ${category.toLowerCase()} request.` }),
       conciergeStatus: (category: string, status: string) => ({ title: "The Request Desk", text: `Your ${category.toLowerCase()} request: ${status.toLowerCase()}.` }),

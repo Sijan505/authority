@@ -280,8 +280,22 @@ function useMentions(enabled: boolean, box: React.RefObject<HTMLTextAreaElement 
             onClick={() => pick(p)}
             className={`flex w-full items-center gap-3 px-3 py-2 text-left ${i === active ? "bg-gold-pale/60" : ""}`}
           >
-            <Avatar name={p.name} image={p.image} size={32} />
-            <span className="truncate">{p.name}</span>
+            {p.id === "everyone" ? (
+              <>
+                <span className="ig-mine grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold" aria-hidden="true">
+                  @
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate">@everyone</span>
+                  <span className="block truncate text-[0.75rem] text-mute">{t.everyoneHint}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <Avatar name={p.name} image={p.image} size={32} />
+                <span className="truncate">{p.name}</span>
+              </>
+            )}
           </button>
         </li>
       ))}
