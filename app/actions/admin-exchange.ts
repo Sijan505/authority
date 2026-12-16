@@ -1,5 +1,6 @@
 "use server";
 
+import { announceExchangePost } from "@/lib/announce";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { copy } from "@/content/copy";
@@ -36,6 +37,7 @@ export async function approveExchangePost(_prev: ActionState, formData: FormData
     });
     await audit(db, { actorId: admin.user.id, action: "exchange.approve", targetType: "exchange_post", targetId: post.id, details: { title: post.title } });
     await notify(post.userId, { type: "exchange.approved", ...t.notice.approved(post.title), link: "/app/exchange/mine", actorId: admin.user.id });
+    await announceExchangePost(post);
     refresh();
     return { ok: true, message: `“${post.title}” approved. It's live for ${EXCHANGE_DAYS} days.` };
   });

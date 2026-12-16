@@ -1,5 +1,6 @@
 "use server";
 
+import { announceArticle } from "@/lib/announce";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AccessError, assertContributor } from "@/lib/access";
@@ -63,8 +64,9 @@ export async function saveMyArticle(_prev: ActionState, formData: FormData): Pro
         status: v.publish ? ("PUBLISHED" as const) : ("DRAFT" as const),
         publishedAt: v.publish ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null),
       };
-      if (existing) await db.article.update({ where: { id: existing.id }, data });
-      else await db.article.create({ data: { ...data, authorId: viewer.user.id } });
+      const saved = existing ? await db.article.update({ where: { id: existing.id }, data }) : await db.article.create({ data: { ...data, authorId: viewer.user.id } });
+      // Members hear about an article the first time it's published, not on later edits.
+      if (v.publish && !existing?.publishedAt) await announceArticle(saved.id);
 
       revalidatePath("/", "layout");
       return { ok: true };

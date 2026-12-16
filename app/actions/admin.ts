@@ -1,5 +1,6 @@
 "use server";
 
+import { announceArticle } from "@/lib/announce";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CYCLE_DAYS } from "@/config/pricing";
@@ -173,11 +174,13 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
     };
     const cover = photos ? coverIndex(photos) : 0;
     // The article and its photos are saved together: either all of it is written or none of it.
+    let savedId = existing?.id ?? "";
     await db.$transaction(
       async (tx) => {
         const article = existing
           ? await tx.article.update({ where: { id: existing.id }, data })
           : await tx.article.create({ data });
+        savedId = article.id;
         await audit(tx, {
           actorId: admin.user.id,
           action: existing ? "article.update" : "article.create",
@@ -199,6 +202,8 @@ export async function saveArticle(_prev: ActionState, formData: FormData): Promi
     );
 
     revalidatePath("/", "layout");
+    // Members hear about an article the first time it's published, not on later edits.
+    if (v.publish && !existing?.publishedAt) await announceArticle(savedId);
     const name = `“${v.title}”`;
     if (v.publish) await flash("success", `Article ${name} ${existing ? "saved and published" : "published"}.`);
     else await flash("warning", `Article ${name} saved as a draft. Members cannot see it because Published is not ticked.`);
@@ -226,6 +231,7 @@ export async function setArticleStatus(formData: FormData) {
       targetId: id,
       details: { title: article.title },
     });
+    if (publish && !article.publishedAt) await announceArticle(id);
     revalidatePath("/", "layout");
     return publish
       ? { ok: true, message: `Article “${article.title}” published.` }

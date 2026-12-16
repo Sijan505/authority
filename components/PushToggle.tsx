@@ -21,6 +21,60 @@ export function registerServiceWorker() {
 
 type State = "loading" | "unsupported" | "denied" | "off" | "on";
 
+/** Set when the member turns notifications off themselves, so the app never turns them back on. */
+const OFF_KEY = "authority-push-off";
+/** Set once this visit has saved the phone's subscription, so it isn't sent on every screen. */
+const SYNCED_KEY = "authority-push-synced";
+
+const pushSupported = () => !!KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/**
+ * Turns notifications on for this phone: asks for permission if it hasn't been given (the browser
+ * shows its prompt only during a tap, so call this from one), subscribes, and saves the
+ * subscription. Notification.requestPermission is the first call, so it stays inside the tap.
+ */
+async function subscribeThisPhone(): Promise<State> {
+  const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (permission !== "granted") return permission === "denied" ? "denied" : "off";
+  const reg = await registerServiceWorker();
+  if (!reg) return "unsupported";
+  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY) }));
+  const res = await savePushSubscription(sub.toJSON());
+  if (!res.ok) return "off";
+  try {
+    localStorage.removeItem(OFF_KEY);
+    sessionStorage.setItem(SYNCED_KEY, "1");
+  } catch {}
+  return "on";
+}
+
+/**
+ * In the installed app, notifications come on by themselves for a signed-in member: straight away
+ * if the phone already allows them (and the subscription is re-saved, so it's never lost), or at
+ * their first tap otherwise, when the phone asks "Allow notifications?". Not if they turned them
+ * off in Account, and never again once they've said no to the phone's question.
+ */
+export function useAutoPush(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled || !pushSupported()) return;
+    try {
+      if (localStorage.getItem(OFF_KEY) || sessionStorage.getItem(SYNCED_KEY)) return;
+    } catch {}
+    if (Notification.permission === "granted") {
+      subscribeThisPhone().catch(() => {});
+      return;
+    }
+    if (Notification.permission !== "default") return;
+    const onTap = () => {
+      stop();
+      subscribeThisPhone().catch(() => {});
+    };
+    const stop = () => window.removeEventListener("click", onTap, true);
+    window.addEventListener("click", onTap, true);
+    return stop;
+  }, [enabled]);
+}
+
 /** "Turn on notifications" for this phone, with the current state. */
 export function PushToggle() {
   const [state, setState] = useState<State>("loading");
@@ -28,7 +82,7 @@ export function PushToggle() {
 
   useEffect(() => {
     (async () => {
-      if (!KEY || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState("unsupported");
+      if (!pushSupported()) return setState("unsupported");
       if (Notification.permission === "denied") return setState("denied");
       const reg = await registerServiceWorker();
       const sub = await reg?.pushManager.getSubscription();
@@ -39,13 +93,7 @@ export function PushToggle() {
   const turnOn = async () => {
     setBusy(true);
     try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") return setState(permission === "denied" ? "denied" : "off");
-      const reg = await registerServiceWorker();
-      if (!reg) return setState("unsupported");
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY) }));
-      const res = await savePushSubscription(sub.toJSON());
-      setState(res.ok ? "on" : "off");
+      setState(await subscribeThisPhone());
     } finally {
       setBusy(false);
     }
@@ -60,6 +108,10 @@ export function PushToggle() {
         await removePushSubscription(sub.endpoint);
         await sub.unsubscribe();
       }
+      try {
+        localStorage.setItem(OFF_KEY, "1");
+        sessionStorage.removeItem(SYNCED_KEY);
+      } catch {}
       setState("off");
     } finally {
       setBusy(false);

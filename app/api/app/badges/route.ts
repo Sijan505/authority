@@ -12,5 +12,5 @@ export async function GET() {
   const [counts, field] = active
     ? await Promise.all([socialCounts(viewer.user.id), memberField(viewer.user)])
     : [{ messages: 0, requests: 0, notifications: 0 }, null];
-  return Response.json({ ...counts, field }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ ...counts, field, signedIn: !!active }, { headers: { "Cache-Control": "private, no-store" } });
 }

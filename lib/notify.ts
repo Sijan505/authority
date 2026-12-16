@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import webpush from "web-push";
 import { db } from "@/lib/db";
 
@@ -8,6 +9,10 @@ export type NotificationType =
   | "message"
   | "mention"
   | "group.reply"
+  | "article.new"
+  | "forum.new"
+  | "forum.reply"
+  | "exchange.live"
   | "concierge.reply"
   | "concierge.member_reply"
   | "event.new"
@@ -57,3 +62,18 @@ export async function notify(userId: string, n: { type: NotificationType; title:
 }
 
 export const pushConfigured = () => pushReady;
+
+/**
+ * Tells many members about the same thing (a new article, a forum post…), in the app and on their
+ * phones. Runs after the response, a few at a time, so posting stays fast; one failure never stops
+ * the rest.
+ */
+export function notifyMany(userIds: string[], n: { type: NotificationType; title: string; text: string; link: string; actorId?: string | null }) {
+  const ids = [...new Set(userIds)];
+  if (!ids.length) return;
+  after(async () => {
+    for (let i = 0; i < ids.length; i += 8) {
+      await Promise.all(ids.slice(i, i + 8).map((id) => notify(id, n).catch((err) => console.error("[notify]", n.type, err))));
+    }
+  });
+}

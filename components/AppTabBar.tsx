@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { registerServiceWorker } from "@/components/PushToggle";
+import { registerServiceWorker, useAutoPush } from "@/components/PushToggle";
 import { useSwipeTabs } from "@/components/useSwipeTabs";
 import { copy } from "@/content/copy";
 import { THEME_COLORS, THEME_KEY } from "@/lib/app-theme";
@@ -59,7 +59,7 @@ const FROM_APP_KEY = "authority-in-app";
 const noSubscribe = () => () => {};
 const readFromApp = () => sessionStorage.getItem(FROM_APP_KEY) === "1";
 
-type Badges = { messages: number; requests: number; notifications: number; field?: { slug: string; name: string } | null };
+type Badges = { messages: number; requests: number; notifications: number; field?: { slug: string; name: string } | null; signedIn?: boolean };
 
 /**
  * The app's bottom tab bar. It shows on /app pages, and on every page when the site
@@ -122,6 +122,9 @@ export function AppTabBar() {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [shown, pathname]);
+
+  // Phone notifications come on by themselves in the installed app (components/PushToggle.tsx).
+  useAutoPush(standalone && !!badges.signedIn);
 
   const count: Record<string, number> = { connect: badges.requests + badges.messages };
   // A member's Fields tab carries their own field's name and opens its articles.

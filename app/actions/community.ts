@@ -1,5 +1,6 @@
 "use server";
 
+import { announceForumPost } from "@/lib/announce";
 import { revalidatePath } from "next/cache";
 import { copy } from "@/content/copy";
 import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds, memberFieldWhere } from "@/lib/access";
@@ -87,6 +88,7 @@ export async function addPost(_prev: ActionState, formData: FormData): Promise<A
         ...(photo ? { photo: { create: photo } } : {}),
       },
     });
+    await announceForumPost({ userId: viewer.user.id, userName: viewer.user.name?.trim() || "A member", fieldId, parentId: parsed.data.parentId ?? null });
     revalidatePath("/dashboard/discussion");
     revalidatePath("/app/forum");
     return { ok: true };
