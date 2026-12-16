@@ -51,6 +51,9 @@ export const RENEWAL_REMINDER_DAYS = 7;
 /** Members can edit a message they sent for this long, as on Instagram. Unsending works any time. */
 export const MESSAGE_EDIT_MINUTES = 15;
 
+/** The emoji a member can react to a message with, in the order the picker shows them. */
+export const REACTION_EMOJI = ["❤️", "😂", "😮", "😢", "🙏", "👍"] as const;
+
 // The public interest form (components/Inquiry.tsx), following the landing-page
 // workplan. The server validates answers against these lists, so edit them here only.
 // It reuses cities and helpOptions from above.

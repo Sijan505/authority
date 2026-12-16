@@ -18,6 +18,8 @@ const WEEK_MS = 7 * 86_400_000;
 // A small badge on each photo says what kind of notice it is.
 const BADGE: Record<string, { cls: string; d: string }> = {
   message: { cls: "ig-mine", d: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" },
+  mention: { cls: "ig-mine", d: "M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.5 6.9" },
+  "group.reply": { cls: "ig-mine", d: "M10 7.5 4.5 12l5.5 4.5M5 12h9a5.5 5.5 0 0 1 5.5 5.5" },
   "connect.request": { cls: "bg-tika", d: "M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" },
   "connect.accepted": { cls: "bg-[#2e9e5b]", d: "M5 12.5l4.5 4.5L19 7.5" },
   "concierge.reply": { cls: "bg-ink", d: "M12 3l2.4 5.6L20 9.3l-4.3 3.9 1.2 5.8L12 16.1 7.1 19l1.2-5.8L4 9.3l5.6-.7z" },
@@ -47,7 +49,7 @@ function Badge({ type }: { type: string }) {
 
 /** The notice with the person's name in bold, Instagram-style. */
 function NoticeText({ name, type, text }: { name: string | null | undefined; type: string; text: string }) {
-  if (name && type === "message") {
+  if (name && (type === "message" || type === "mention" || type === "group.reply")) {
     return (
       <>
         <span className="font-medium">{name}</span> {text.charAt(0).toLowerCase() + text.slice(1)}

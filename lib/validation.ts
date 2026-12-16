@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parsePercent } from "@/lib/allocate";
 import { parseNepalInput } from "@/lib/events";
-import { cities, conciergeCategories, eventsOutsideOptions, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
+import { REACTION_EMOJI, cities, conciergeCategories, eventsOutsideOptions, contributionOptions, helpOptions, inquiryFields, inquirySources, perks, priceOptions } from "@/config/site";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -240,8 +240,14 @@ export const userIdSchema = z.object({ userId: id });
 export const idSchema = id;
 export const respondSchema = z.object({ connectionId: id, decision: z.enum(["accept", "decline"]) });
 // A message's text may be empty when a photo is attached (checked in sendMessage / sendGroupMessage).
-export const messageSchema = z.object({ to: id, body: text(2000) });
-export const groupMessageSchema = z.object({ body: text(2000) });
+/** An optional id from a form: an empty field means none. */
+const optionalId = z.preprocess((v) => (v === "" || v == null ? undefined : v), id.optional());
+export const messageSchema = z.object({ to: id, body: text(2000), replyTo: optionalId });
+export const groupMessageSchema = z.object({ body: text(2000), replyTo: optionalId, mentions: z.array(id).max(20).default([]) });
+export const reactSchema = z.object({ kind: z.enum(["dm", "group"]), messageId: id, emoji: z.enum(REACTION_EMOJI) });
+/** Forward a message to a member ("to" is their id) or to the members' group ("group"). */
+export const forwardSchema = z.object({ kind: z.enum(["dm", "group"]), messageId: id, to: id });
+export const mentionQuerySchema = z.string().trim().min(1).max(40);
 export const groupMessageIdSchema = z.object({ messageId: id });
 export const messageRefSchema = z.object({ kind: z.enum(["dm", "group"]), messageId: id });
 export const messageEditSchema = messageRefSchema.extend({ body: text(2000).min(1, "Write a message first.") });

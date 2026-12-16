@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { deleteMyConciergeMessage, editMyConciergeMessage } from "@/app/actions/concierge";
-import { connect, disconnect, editMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
+import { Avatar } from "@/components/Avatar";
+import { connect, disconnect, editMessage, forwardMessage, forwardTargets, mentionSuggestions, reactToMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
 import { usePhotoAttach } from "@/components/community";
 import { useAutoGrow } from "@/components/useAutoGrow";
-import { MESSAGE_EDIT_MINUTES } from "@/config/site";
+import { MESSAGE_EDIT_MINUTES, REACTION_EMOJI } from "@/config/site";
 import { copy } from "@/content/copy";
 import type { ActionState } from "@/lib/validation";
 
@@ -97,7 +98,16 @@ export function DisconnectButton({ userId, label, confirm }: { userId: string; l
   );
 }
 
-/** The message box at the bottom of a conversation. Enter sends; Shift+Enter adds a line. */
+/** Fired by a message's Reply option; the composer on the page picks it up. */
+const REPLY_EVENT = "authority:reply";
+type ReplyTarget = { id: string; name: string; body: string };
+type Person = { id: string; name: string; image: string | null };
+
+/**
+ * The message box at the bottom of a conversation. Enter sends; Shift+Enter adds a line.
+ * A message's Reply option puts a "Replying to …" bar above it. In the members' group,
+ * typing @ and a few letters suggests members to mention.
+ */
 export function MessageComposer({ to }: { to?: string }) {
   // Without a recipient it posts to the members' group chat.
   const [state, action] = useActionState(to ? sendMessage : sendGroupMessage, initial);
@@ -105,45 +115,178 @@ export function MessageComposer({ to }: { to?: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const photo = usePhotoAttach(state);
   const box = useAutoGrow({ trackComposer: true });
+  const [reply, setReply] = useState<ReplyTarget | null>(null);
+  const mention = useMentions(!to, box);
 
+  // After a send, the reply bar and remembered mentions go too (the form itself resets below).
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state.ok) {
+      setReply(null);
+      mention.clear();
+    }
+  }
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
 
+  useEffect(() => {
+    const onReply = (e: Event) => {
+      setReply((e as CustomEvent<ReplyTarget>).detail);
+      box.current?.focus();
+    };
+    window.addEventListener(REPLY_EVENT, onReply);
+    return () => window.removeEventListener(REPLY_EVENT, onReply);
+  }, [box]);
+
   return (
     <form ref={formRef} action={photo.attach(action)} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
       {to && <input type="hidden" name="to" value={to} />}
+      <input type="hidden" name="replyTo" value={reply?.id ?? ""} />
+      {!to && <input type="hidden" name="mentions" value={JSON.stringify(mention.ids)} />}
+      {reply && (
+        <div className="mx-auto mb-1.5 flex max-w-xl items-center gap-2 border-l-2 border-tika px-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.75rem] font-medium">{t.replyingTo(reply.name)}</span>
+            <span className="block truncate text-[0.8125rem] text-mute">{reply.body}</span>
+          </span>
+          <button type="button" aria-label={t.cancelReply} onClick={() => setReply(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:text-ink">
+            ✕
+          </button>
+        </div>
+      )}
       {(photo.preview || photo.busy) && (
         <div className="mx-auto mb-1 max-w-xl px-1">
           {photo.busy ? <p className="text-[0.8125rem] text-mute">{copy.comments.preparing}</p> : photo.preview}
         </div>
       )}
-      <div className="ig-input mx-auto flex max-w-xl items-end gap-0.5 rounded-[24px] py-1 pr-1 pl-4">
-        <label htmlFor="m-body" className="sr-only">
-          {placeholder}
-        </label>
-        <textarea
-          ref={box}
-          id="m-body"
-          name="body"
-          rows={1}
-          maxLength={2000}
-          placeholder={placeholder}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-          className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
-        />
-        {photo.buttons(true)}
-        <Submit className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{t.send}</Submit>
+      <div className="relative mx-auto max-w-xl">
+        {mention.list}
+        <div className="ig-input flex items-end gap-0.5 rounded-[24px] py-1 pr-1 pl-4">
+          <label htmlFor="m-body" className="sr-only">
+            {placeholder}
+          </label>
+          <textarea
+            ref={box}
+            id="m-body"
+            name="body"
+            rows={1}
+            maxLength={2000}
+            placeholder={placeholder}
+            onInput={mention.update}
+            onClick={mention.update}
+            onKeyDown={(e) => {
+              if (mention.onKeyDown(e)) return;
+              if (e.key === "Escape" && reply) setReply(null);
+              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            onBlur={() => window.setTimeout(mention.close, 150)}
+            className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
+          />
+          {photo.buttons(true)}
+          <Submit className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{t.send}</Submit>
+        </div>
       </div>
       <Error state={state} />
       {photo.error && <p className="mx-auto mt-1 max-w-xl text-sm text-error">{photo.error}</p>}
     </form>
   );
+}
+
+/**
+ * @mentions for the group composer: watches the word being typed at the caret and, when it
+ * starts with @, suggests matching members. Picking one writes "@Name " into the box and
+ * remembers their id; the server only keeps those whose @Name is still in the text.
+ */
+function useMentions(enabled: boolean, box: React.RefObject<HTMLTextAreaElement | null>) {
+  const [query, setQuery] = useState<{ start: number; q: string } | null>(null);
+  const [found, setFound] = useState<Person[]>([]);
+  const [active, setActive] = useState(0);
+  const [picked, setPicked] = useState<Person[]>([]);
+
+  useEffect(() => {
+    if (!query?.q) return;
+    let alive = true;
+    const id = window.setTimeout(() => {
+      mentionSuggestions(query.q)
+        .then((list) => {
+          if (!alive) return;
+          setFound(list);
+          setActive(0);
+        })
+        .catch(() => {});
+    }, 150);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [query?.q]);
+
+  const close = () => setQuery(null);
+  const update = () => {
+    const el = box.current;
+    if (!enabled || !el) return;
+    const caret = el.selectionStart ?? el.value.length;
+    const m = el.value.slice(0, caret).match(/(?:^|\s)@([^\s@]{0,30})$/);
+    setQuery(m ? { start: caret - m[1].length - 1, q: m[1] } : null);
+  };
+  const pick = (p: Person) => {
+    const el = box.current;
+    if (!el || !query) return;
+    const caret = el.selectionStart ?? el.value.length;
+    const insert = `@${p.name} `;
+    el.setRangeText(insert, query.start, caret, "end");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.focus();
+    setPicked((list) => (list.some((x) => x.id === p.id) ? list : [...list, p]));
+    setQuery(null);
+  };
+  const open = !!query?.q && found.length > 0;
+
+  /** Arrow keys, Enter and Tab work the suggestion list while it's open; true if the key was used. */
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!open) return false;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (i + (e.key === "ArrowDown" ? 1 : found.length - 1)) % found.length);
+      return true;
+    }
+    if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      pick(found[active]);
+      return true;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+      return true;
+    }
+    return false;
+  };
+
+  const list = open ? (
+    <ul role="listbox" aria-label={t.mentionHint} className="absolute inset-x-0 bottom-full mb-2 overflow-hidden rounded-2xl border border-line bg-paper py-1 shadow-xl">
+      {found.map((p, i) => (
+        <li key={p.id} role="option" aria-selected={i === active}>
+          <button
+            type="button"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => pick(p)}
+            className={`flex w-full items-center gap-3 px-3 py-2 text-left ${i === active ? "bg-gold-pale/60" : ""}`}
+          >
+            <Avatar name={p.name} image={p.image} size={32} />
+            <span className="truncate">{p.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
+  return { ids: picked.map((p) => p.id), list, update, onKeyDown, close, clear: () => setPicked([]) };
 }
 
 const TZ = "Asia/Kathmandu";
@@ -186,6 +329,11 @@ export function MessageMenu({
   canCopy = true,
   canRemove = false,
   readOnly = false,
+  author = "",
+  canReply = false,
+  canForward = false,
+  canReact = false,
+  myReaction = null,
   className = "",
   children,
 }: {
@@ -198,6 +346,13 @@ export function MessageMenu({
   canRemove?: boolean;
   /** Copy only, no Edit / Unsend / Remove (e.g. the team's messages or the original request). `mine` then only sets the side. */
   readOnly?: boolean;
+  /** Who wrote it, for the composer's "Replying to …" bar. */
+  author?: string;
+  canReply?: boolean;
+  canForward?: boolean;
+  canReact?: boolean;
+  /** The emoji the viewer reacted with, if any: picking it again takes it away. */
+  myReaction?: string | null;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -206,6 +361,7 @@ export function MessageMenu({
   const [editing, setEditing] = useState(false);
   const editBox = useAutoGrow({ on: editing });
   const [copied, setCopied] = useState(false);
+  const [forwarding, setForwarding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const press = useRef<number | null>(null);
@@ -229,7 +385,7 @@ export function MessageMenu({
     return () => window.clearTimeout(id);
   }, [copied]);
 
-  if (!mine && !canRemove && !canCopy) return <div className={className}>{children}</div>;
+  if (!mine && !canRemove && !canCopy && !canReply && !canForward && !canReact) return <div className={className}>{children}</div>;
 
   const openMenu = () => {
     setCanEdit(!readOnly && mine && Date.now() - Date.parse(sentAt) < MESSAGE_EDIT_MINUTES * 60_000);
@@ -249,6 +405,12 @@ export function MessageMenu({
         after?.();
       } else setError(res.message ?? copy.errors.generic);
     });
+
+  const react = (emoji: string) => run(() => reactToMessage({ kind: kind as "dm" | "group", messageId, emoji }));
+  const startReply = () => {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent<ReplyTarget>(REPLY_EVENT, { detail: { id: messageId, name: mine ? t.you : author, body: body || t.photoPreview } }));
+  };
 
   const doCopy = async () => {
     const ok = await copyText(body);
@@ -352,6 +514,24 @@ export function MessageMenu({
         createPortal(
           <div className="ig-sheet-backdrop fixed inset-0 z-[70] flex flex-col justify-end" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-label={t.moreActions} className="ig-sheet mx-auto w-full max-w-md px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+              {canReact && (
+                <div className={`mb-2 flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div role="group" aria-label={t.react} className="flex gap-0.5 rounded-full bg-paper px-1.5 py-1 shadow-xl">
+                    {REACTION_EMOJI.map((e) => (
+                      <button
+                        key={e}
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={myReaction === e}
+                        onClick={() => react(e)}
+                        className={`grid h-11 w-11 place-items-center rounded-full text-[1.5rem] transition-transform hover:scale-125 active:scale-110 ${myReaction === e ? "bg-gold-pale" : ""}`}
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {/* The message itself, lifted above the actions. */}
               <div className={`mb-3 flex ${mine ? "justify-end" : "justify-start"}`}>
                 <p className={`ig-bubble ${mine ? "ig-mine" : "ig-theirs"} ig-single max-w-[85%] break-words whitespace-pre-line shadow-lg`}>
@@ -363,6 +543,23 @@ export function MessageMenu({
                   {t.sent} {sentLabel(sentAt)}
                 </p>
                 <div className="divide-y divide-line">
+                  {canReply && (
+                    <button type="button" onClick={startReply} className={item}>
+                      {t.replyTo} <ReplyIcon />
+                    </button>
+                  )}
+                  {canForward && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        setForwarding(true);
+                      }}
+                      className={item}
+                    >
+                      {t.forward} <ForwardIcon />
+                    </button>
+                  )}
                   {canCopy && (
                     <button type="button" onClick={doCopy} className={item}>
                       {t.copy} <CopyIcon />
@@ -401,6 +598,7 @@ export function MessageMenu({
           </div>,
           document.body,
         )}
+      {forwarding && createPortal(<ForwardSheet kind={kind as "dm" | "group"} messageId={messageId} onClose={() => setForwarding(false)} />, document.body)}
       {copied &&
         createPortal(
           <div role="status" className="ig-toast fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[70] flex justify-center">
@@ -421,6 +619,8 @@ function SheetIcon({ d }: { d: string }) {
 }
 const CopyIcon = () => <SheetIcon d="M9 9h10v11H9zM5 15V4h10" />;
 const EditIcon = () => <SheetIcon d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />;
+const ReplyIcon = () => <SheetIcon d="M10 7.5 4.5 12l5.5 4.5M5 12h9a5.5 5.5 0 0 1 5.5 5.5" />;
+const ForwardIcon = () => <SheetIcon d="M14 7.5 19.5 12 14 16.5M19 12h-9a5.5 5.5 0 0 0-5.5 5.5" />;
 const TrashIcon = () => <SheetIcon d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />;
 
 /** Re-reads the screen every few seconds while it is visible, so new messages appear. */
@@ -438,13 +638,152 @@ export function LiveRefresh({ every = 4000 }: { every?: number }) {
   return null;
 }
 
-/** Keeps a conversation scrolled to the newest message: on open, and when one arrives while you're near the bottom. */
+/** Pick who to forward a message to: the members' group, or one of your conversations. */
+function ForwardSheet({ kind, messageId, onClose }: { kind: "dm" | "group"; messageId: string; onClose: () => void }) {
+  const [targets, setTargets] = useState<{ group: boolean; people: Person[] } | null>(null);
+  const [search, setSearch] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    forwardTargets()
+      .then((r) => alive && setTargets(r))
+      .catch(() => alive && setTargets({ group: false, people: [] }));
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      alive = false;
+      document.removeEventListener("keydown", esc);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+
+  const send = async (to: string) => {
+    setBusy(to);
+    setError(null);
+    try {
+      const res = await forwardMessage({ kind, messageId, to });
+      if (res.ok) setSent((s) => [...s, to]);
+      else setError(res.message ?? copy.errors.generic);
+    } catch {
+      setError(copy.errors.generic);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const q = search.trim().toLowerCase();
+  const rows: { id: string; name: string; image: string | null; group?: boolean }[] = [
+    ...(targets?.group ? [{ id: "group", name: copy.group.name, image: null, group: true }] : []),
+    ...(targets?.people ?? []),
+  ].filter((r) => !q || r.name.toLowerCase().includes(q));
+
+  return (
+    <div className="ig-sheet-backdrop fixed inset-0 z-[75] flex flex-col justify-end" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={t.forwardTitle} className="ig-sheet mx-auto flex max-h-[80svh] w-full max-w-md flex-col rounded-t-3xl bg-paper pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-ink shadow-xl">
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <h2 className="font-medium">{t.forwardTitle}</h2>
+          <button type="button" onClick={onClose} aria-label={t.cancel} className="grid h-9 w-9 place-items-center rounded-full text-mute hover:text-ink">
+            ✕
+          </button>
+        </div>
+        <div className="px-4 pb-2">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.forwardSearch}
+            aria-label={t.forwardSearch}
+            className="ig-input w-full rounded-full px-4 py-2 text-base outline-none"
+          />
+        </div>
+        <ul className="min-h-24 flex-1 overflow-y-auto overscroll-contain px-2">
+          {!targets && <li className="px-3 py-6 text-center text-sm text-mute">{t.loading}</li>}
+          {targets && rows.length === 0 && <li className="px-3 py-6 text-center text-sm text-mute">{t.forwardNone}</li>}
+          {rows.map((r) => {
+            const done = sent.includes(r.id);
+            return (
+              <li key={r.id} className="flex items-center gap-3 px-3 py-2">
+                {r.group ? (
+                  <span className="ig-mine grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold">A</span>
+                ) : (
+                  <Avatar name={r.name} image={r.image} size={40} />
+                )}
+                <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                <button
+                  type="button"
+                  disabled={done || busy === r.id}
+                  onClick={() => send(r.id)}
+                  className={`min-h-9 rounded-full px-4 text-sm ${done ? "border border-line text-mute" : "ig-send"} disabled:opacity-70`}
+                >
+                  {done ? t.forwardSent : busy === r.id ? "…" : t.forwardSend}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {error && <p className="px-5 pt-2 text-sm text-error">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** The emoji pills under a bubble. Tapping one adds that reaction, or takes yours away. */
+export function Reactions({ kind, messageId, mine, list }: { kind: "dm" | "group"; messageId: string; mine: boolean; list: { emoji: string; count: number; mine: boolean }[] }) {
+  const [pending, startTransition] = useTransition();
+  if (!list.length) return null;
+  return (
+    <div className={`relative z-[1] -mt-1.5 flex flex-wrap gap-1 px-2 ${mine ? "justify-end" : "justify-start"}`}>
+      {list.map((r) => (
+        <button
+          key={r.emoji}
+          type="button"
+          disabled={pending}
+          aria-pressed={r.mine}
+          aria-label={t.reactedBy(r.emoji, r.count)}
+          onClick={() => startTransition(async () => void (await reactToMessage({ kind, messageId, emoji: r.emoji })))}
+          className="chat-react flex h-6 items-center gap-0.5 rounded-full px-1.5 text-[0.8125rem] leading-none disabled:opacity-60"
+        >
+          <span>{r.emoji}</span>
+          {r.count > 1 && <span className="text-[0.6875rem] text-mute tabular-nums">{r.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Keeps a conversation scrolled to the newest message: on open, and when one arrives while you're
+ * near the bottom. Opened from a link to one message (#m-…, e.g. a mention), it goes to that one.
+ */
 export function ScrollToEnd({ count }: { count: number }) {
   const first = useRef(true);
   useEffect(() => {
-    const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
-    if (first.current || nearBottom) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: first.current ? "auto" : "smooth" });
+    const target = first.current && window.location.hash.startsWith("#m-") ? document.getElementById(window.location.hash.slice(1)) : null;
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      target.classList.add("chat-flash");
+    } else {
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+      if (first.current || nearBottom) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: first.current ? "auto" : "smooth" });
+    }
     first.current = false;
   }, [count]);
+  // Tapping a reply's quote jumps to the original: flash it there too.
+  useEffect(() => {
+    const onHash = () => {
+      const el = window.location.hash.startsWith("#m-") ? document.getElementById(window.location.hash.slice(1)) : null;
+      if (!el) return;
+      el.classList.remove("chat-flash");
+      void el.offsetWidth;
+      el.classList.add("chat-flash");
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   return null;
 }

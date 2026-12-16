@@ -81,64 +81,66 @@ enum ReportStatus {
 }
 
 model User {
-  id             String     @id @default(cuid())
-  email          String     @unique // one account per email; members an admin creates get "<username>@member.invalid"
-  googleId       String?    @unique @map("google_id")
-  username       String?    @unique // app sign-in name, lowercase; set by an admin (Admin → Members)
-  accessCodeHash String?    @map("access_code_hash") // the member's app code as "scrypt$<salt hex>$<hash hex>", never the code. Left out of queries by default (lib/db.ts)
-  name           String?
-  image          String?
-  photo          Bytes? // uploaded profile photo (JPEG, ~512px square); left out of queries by default (lib/db.ts)
-  photoUpdatedAt DateTime?  @map("photo_updated_at")
-  memberCode     String?    @unique @map("member_code") // secret code in the membership card QR (/verify/[code])
-  role           Role       @default(MEMBER)
-  status         UserStatus @default(ACTIVE)
-  fieldId        String?    @map("field_id")
-  city           String?
-  contact        String?
-  onboardedAt    DateTime?  @map("onboarded_at")
-  groupReadAt    DateTime?  @map("group_read_at") // last time they opened the members' group chat
+  id                String     @id @default(cuid())
+  email             String     @unique // one account per email; members an admin creates get "<username>@member.invalid"
+  googleId          String?    @unique @map("google_id")
+  username          String?    @unique // app sign-in name, lowercase; set by an admin (Admin → Members)
+  accessCodeHash    String?    @map("access_code_hash") // the member's app code as "scrypt$<salt hex>$<hash hex>", never the code. Left out of queries by default (lib/db.ts)
+  name              String?
+  image             String?
+  photo             Bytes? // uploaded profile photo (JPEG, ~512px square); left out of queries by default (lib/db.ts)
+  photoUpdatedAt    DateTime?  @map("photo_updated_at")
+  memberCode        String?    @unique @map("member_code") // secret code in the membership card QR (/verify/[code])
+  role              Role       @default(MEMBER)
+  status            UserStatus @default(ACTIVE)
+  fieldId           String?    @map("field_id")
+  city              String?
+  contact           String?
+  onboardedAt       DateTime?  @map("onboarded_at")
+  groupReadAt       DateTime?  @map("group_read_at") // last time they opened the members' group chat
   /// When their current membership began (UTC). They only see messages and notifications from then on.
   /// Set on the server when a membership is activated (lib/group.ts markJoined); never from a form.
-  joinedAt          DateTime? @map("joined_at")
-  joinedAtEstimated Boolean   @default(false) @map("joined_at_estimated") // true: account creation date used
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
+  joinedAt          DateTime?  @map("joined_at")
+  joinedAtEstimated Boolean    @default(false) @map("joined_at_estimated") // true: account creation date used
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  field               Field?             @relation(fields: [fieldId], references: [id])
+  field               Field?                 @relation(fields: [fieldId], references: [id])
   application         Application?
   subscriptions       Subscription[]
-  payments            Payment[]          @relation("PaymentUser")
-  verifiedPayments    Payment[]          @relation("PaymentVerifier")
+  payments            Payment[]              @relation("PaymentUser")
+  verifiedPayments    Payment[]              @relation("PaymentVerifier")
   comments            Comment[]
   posts               DiscussionPost[]
-  reports             Report[]           @relation("Reporter")
-  resolvedReports     Report[]           @relation("Resolver")
-  blocking            UserBlock[]        @relation("Blocker")
-  blockedBy           UserBlock[]        @relation("Blocked")
+  reports             Report[]               @relation("Reporter")
+  resolvedReports     Report[]               @relation("Resolver")
+  blocking            UserBlock[]            @relation("Blocker")
+  blockedBy           UserBlock[]            @relation("Blocked")
   auditLogs           AuditLog[]
   requests            ConciergeRequest[]
-  sentConnections     Connection[]       @relation("ConnectionRequester")
-  receivedConnections Connection[]       @relation("ConnectionAddressee")
-  sentMessages        Message[]          @relation("MessageSender")
-  receivedMessages    Message[]          @relation("MessageRecipient")
-  notifications       Notification[]     @relation("NotificationUser")
-  causedNotifications Notification[]     @relation("NotificationActor")
+  sentConnections     Connection[]           @relation("ConnectionRequester")
+  receivedConnections Connection[]           @relation("ConnectionAddressee")
+  sentMessages        Message[]              @relation("MessageSender")
+  receivedMessages    Message[]              @relation("MessageRecipient")
+  notifications       Notification[]         @relation("NotificationUser")
+  causedNotifications Notification[]         @relation("NotificationActor")
   pushSubscriptions   PushSubscription[]
   groupMessages       GroupMessage[]
-  articles            Article[]          @relation("ArticleAuthor")
-  placesAdded         Place[]            @relation("PlaceAdder")
+  messageReactions    MessageReaction[]
+  groupReactions      GroupMessageReaction[]
+  articles            Article[]              @relation("ArticleAuthor")
+  placesAdded         Place[]                @relation("PlaceAdder")
   placePhotos         PlacePhoto[]
-  eventsCreated       Event[]            @relation("EventCreator")
+  eventsCreated       Event[]                @relation("EventCreator")
   eventRsvps          EventRsvp[]
   placeReviews        PlaceReview[]
   eventReviews        EventReview[]
-  problemReports      ProblemReport[]     @relation("ProblemReporter")
-  problemsResolved    ProblemReport[]     @relation("ProblemResolver")
-  exchangePosts       ExchangePost[]      @relation("ExchangePoster")
-  exchangeReviewed    ExchangePost[]      @relation("ExchangeReviewer")
-  exchangeInterests   ExchangeInterest[]  @relation("ExchangeInterestSender")
-  exchangeReports     ExchangeReport[]    @relation("ExchangeReporter")
+  problemReports      ProblemReport[]        @relation("ProblemReporter")
+  problemsResolved    ProblemReport[]        @relation("ProblemResolver")
+  exchangePosts       ExchangePost[]         @relation("ExchangePoster")
+  exchangeReviewed    ExchangePost[]         @relation("ExchangeReviewer")
+  exchangeInterests   ExchangeInterest[]     @relation("ExchangeInterestSender")
+  exchangeReports     ExchangeReport[]       @relation("ExchangeReporter")
 
   @@index([fieldId])
   @@map("users")
@@ -150,11 +152,11 @@ model Field {
   name     String
   position Int    @default(0)
 
-  users        User[]
-  applications Application[]
-  articles     Article[]
-  posts        DiscussionPost[]
-  offers       Offer[]
+  users         User[]
+  applications  Application[]
+  articles      Article[]
+  posts         DiscussionPost[]
+  offers        Offer[]
   exchangePosts ExchangePost[]
 
   @@map("fields")
@@ -486,15 +488,50 @@ model Message {
   body        String
   editedAt    DateTime? @map("edited_at") // set when the sender edits it
   readAt      DateTime? @map("read_at")
+  replyToId   String?   @map("reply_to_id") // the message this one answers, in the same conversation
+  forwarded   Boolean   @default(false) // sent on with Forward, from another conversation
   createdAt   DateTime  @default(now()) @map("created_at")
 
-  sender    User          @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  recipient User          @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender    User              @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User              @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   photo     MessagePhoto?
+  replyTo   Message?          @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   Message[]         @relation("MessageReply")
+  reactions MessageReaction[]
 
   @@index([senderId, recipientId, createdAt])
   @@index([recipientId, readAt])
   @@map("messages")
+}
+
+/// One emoji reaction per person per private message (reacting again replaces it).
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String   @map("message_id")
+  userId    String   @map("user_id")
+  emoji     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("message_reactions")
+}
+
+/// One emoji reaction per person per group message.
+model GroupMessageReaction {
+  id             String   @id @default(cuid())
+  groupMessageId String   @map("group_message_id")
+  userId         String   @map("user_id")
+  emoji          String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  groupMessage GroupMessage @relation(fields: [groupMessageId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupMessageId, userId])
+  @@map("group_message_reactions")
 }
 
 /// A photo sent in a private message (one at most), re-encoded as JPEG without metadata.
@@ -516,17 +553,23 @@ model MessagePhoto {
 // kind "join" is the notice posted when someone first becomes a member; joinKey
 // (their user id) keeps it to one per person.
 model GroupMessage {
-  id        String    @id @default(cuid())
-  userId    String    @map("user_id")
-  kind      String    @default("message") // message | join
-  body      String
-  joinKey   String?   @unique @map("join_key")
-  editedAt  DateTime? @map("edited_at") // set when the author edits it
-  removedAt DateTime? @map("removed_at") // removed by an admin; an author's unsend deletes the row
-  createdAt DateTime  @default(now()) @map("created_at")
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  kind       String    @default("message") // message | join
+  body       String
+  joinKey    String?   @unique @map("join_key")
+  editedAt   DateTime? @map("edited_at") // set when the author edits it
+  removedAt  DateTime? @map("removed_at") // removed by an admin; an author's unsend deletes the row
+  replyToId  String?   @map("reply_to_id") // the group message this one answers
+  forwarded  Boolean   @default(false) // sent on with Forward, from another conversation
+  mentionIds String[]  @default([]) @map("mention_ids") // members @mentioned in it (each was notified)
+  createdAt  DateTime  @default(now()) @map("created_at")
 
-  user  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photo GroupMessagePhoto?
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photo     GroupMessagePhoto?
+  replyTo   GroupMessage?          @relation("GroupMessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   GroupMessage[]         @relation("GroupMessageReply")
+  reactions GroupMessageReaction[]
 
   @@index([createdAt])
   @@map("group_messages")
@@ -644,34 +687,34 @@ model RateLimit {
 // version of the form (Nov 2026) have email/world/role/building/bring set instead of
 // the newer columns, which is why most columns are optional here.
 model Inquiry {
-  id           String   @id @default(cuid())
-  name         String
-  city         String
-  field        String?
-  contact      String?  @unique // normalised email or +977… WhatsApp; one sign-up each
-  contactType  String?  @map("contact_type") // "email" | "whatsapp"
-  perks        String[] @default([]) // no longer asked
-  priceBand    String?  @map("price_band") // no longer asked
-  craft        String? // where we can see their work: Instagram, TikTok, X handles or links
-  about        String? // about them, and the change they hope to bring
-  deposit      String? // Yes / Maybe / No (no longer asked)
-  helpBuild    String?  @map("help_build")
-  eventsOutside String? @map("events_outside") // events outside their city they could attend a year (config/site.ts eventsOutsideOptions)
-  contribution String[] @default([])
-  source       String? // Instagram, TikTok, Referral… (config/site.ts inquirySources)
-  sourceDetail String?  @map("source_detail") // raw utm_source / ref / referring host
+  id            String   @id @default(cuid())
+  name          String
+  city          String
+  field         String?
+  contact       String?  @unique // normalised email or +977… WhatsApp; one sign-up each
+  contactType   String?  @map("contact_type") // "email" | "whatsapp"
+  perks         String[] @default([]) // no longer asked
+  priceBand     String?  @map("price_band") // no longer asked
+  craft         String? // where we can see their work: Instagram, TikTok, X handles or links
+  about         String? // about them, and the change they hope to bring
+  deposit       String? // Yes / Maybe / No (no longer asked)
+  helpBuild     String?  @map("help_build")
+  eventsOutside String?  @map("events_outside") // events outside their city they could attend a year (config/site.ts eventsOutsideOptions)
+  contribution  String[] @default([])
+  source        String? // Instagram, TikTok, Referral… (config/site.ts inquirySources)
+  sourceDetail  String?  @map("source_detail") // raw utm_source / ref / referring host
   // First version of the form
-  email        String?
-  whatsapp     String?
-  world        String?
-  role         String?
-  building     String?
-  link         String?
-  interests    String[] @default([])
-  bring        String?
-  referrer     String?
-  notes        String?
-  createdAt    DateTime @default(now()) @map("created_at")
+  email         String?
+  whatsapp      String?
+  world         String?
+  role          String?
+  building      String?
+  link          String?
+  interests     String[] @default([])
+  bring         String?
+  referrer      String?
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([createdAt])
   @@map("inquiries")
@@ -711,7 +754,7 @@ model Place {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  addedBy User?        @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
+  addedBy User?         @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
   photos  PlacePhoto[]
   reviews PlaceReview[]
 
@@ -764,7 +807,7 @@ model Event {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  createdBy User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
   rsvps     EventRsvp[]
   reviews   EventReview[]
 

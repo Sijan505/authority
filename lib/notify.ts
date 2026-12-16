@@ -6,6 +6,8 @@ export type NotificationType =
   | "connect.request"
   | "connect.accepted"
   | "message"
+  | "mention"
+  | "group.reply"
   | "concierge.reply"
   | "concierge.member_reply"
   | "event.new"

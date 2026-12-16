@@ -2,10 +2,10 @@ import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { GroupHeaderLogo } from "@/components/GroupLogo";
-import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
+import { bubbleClass, Divider, ForwardedLabel, groupReactions, layoutThread, MessageText, ReplyQuote, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
 import { MessagePhoto } from "@/components/MessagePhoto";
-import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
+import { LiveRefresh, MessageComposer, MessageMenu, Reactions, ScrollToEnd } from "@/components/social";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -37,9 +37,29 @@ export default async function GroupChatPage() {
     where: { OR: [{ kind: "join" }, { userId: { notIn: hidden } }], ...sinceWhere(visibleSince(viewer)) },
     orderBy: { createdAt: "desc" },
     take: 150,
-    include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } }, photo: { select: { id: true, width: true, height: true } } },
+    include: {
+      user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } },
+      photo: { select: { id: true, width: true, height: true } },
+      replyTo: { select: { id: true, body: true, userId: true, removedAt: true, user: { select: { name: true } }, photo: { select: { id: true } } } },
+      reactions: { select: { emoji: true, userId: true } },
+    },
   });
   const messages = recent.reverse();
+  // Names of everyone @mentioned on screen, to show their mentions in bold.
+  const mentionIds = [...new Set(messages.flatMap((m) => m.mentionIds))];
+  const mentioned = new Map(
+    mentionIds.length ? (await db.user.findMany({ where: { id: { in: mentionIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name ?? ""]) : [],
+  );
+  const s = copy.social;
+  const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || "";
+  // "You replied to Asha", "Asha replied to you", "Asha replied to themselves"…
+  const replyLabel = (m: (typeof messages)[number]) => {
+    const r = m.replyTo!;
+    const mine = m.userId === me;
+    const from = mine ? s.you : first(m.user.name);
+    const to = r.userId === me ? (mine ? s.yourself : s.youLower) : r.userId === m.userId ? s.themselves : first(r.user.name);
+    return s.repliedTo(from, to);
+  };
   const thread = layoutThread(messages.map((m) => ({ ...m, author: m.userId, joins: m.kind === "message" })));
 
   // Opening the group clears its unread count.
@@ -72,7 +92,7 @@ export default async function GroupChatPage() {
             const mine = m.userId === me;
             const startsRun = pos === "single" || pos === "first";
             return (
-              <li key={m.id} className={startsRun ? "mt-3" : "mt-0.5"}>
+              <li key={m.id} id={`m-${m.id}`} className={startsRun || m.replyTo || m.forwarded ? "mt-3" : "mt-0.5"}>
                 {divider && <Divider at={m.createdAt} />}
                 {m.kind === "join" ? (
                   <div className="my-3 flex justify-center">
@@ -110,14 +130,30 @@ export default async function GroupChatPage() {
                         mine={mine && !m.removedAt}
                         canCopy={!m.removedAt}
                         canRemove={viewer.isAdmin && !m.removedAt}
+                        author={first(m.user.name)}
+                        canReply={!m.removedAt}
+                        canForward={!m.removedAt}
+                        canReact={!m.removedAt}
+                        myReaction={m.reactions.find((r) => r.userId === me)?.emoji ?? null}
                         className="max-w-[75%]"
                       >
+                        {!m.removedAt && m.forwarded && <ForwardedLabel mine={mine} label={s.forwarded} />}
+                        {!m.removedAt && m.replyTo && (
+                          <ReplyQuote
+                            mine={mine}
+                            label={replyLabel(m)}
+                            original={m.replyTo.removedAt || hidden.includes(m.replyTo.userId) ? null : { id: m.replyTo.id, body: m.replyTo.body, photo: !!m.replyTo.photo }}
+                            goneLabel={s.originalGone}
+                            photoLabel={s.photoPreview}
+                          />
+                        )}
                         {!m.removedAt && m.photo && <MessagePhoto kind="group" photo={m.photo} from={m.user.name} mine={mine} />}
                         {(m.removedAt || m.body) && (
                           <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.removedAt ? "italic opacity-60" : ""} ${!m.removedAt && m.photo ? "mt-1" : ""}`}>
-                            {m.removedAt ? t.removed : m.body}
+                            {m.removedAt ? t.removed : <MessageText body={m.body} names={m.mentionIds.map((id) => mentioned.get(id) ?? "")} />}
                           </p>
                         )}
+                        {!m.removedAt && <Reactions kind="group" messageId={m.id} mine={mine} list={groupReactions(m.reactions, me)} />}
                       </MessageMenu>
                     </div>
                     {endsRun && (

@@ -1388,6 +1388,46 @@ html:has(.app-shell) :is(input, textarea, [contenteditable="true"], .selectable)
 html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .ig-theirs {
   background: #2a2926;
 }
+/* A reply's faded copy of the message it answers, and the reaction pills under a bubble. */
+.chat-quote {
+  color: var(--color-mute);
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-ivory));
+  border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .chat-quote {
+  background: #22211f;
+  border-color: #34322e;
+}
+.chat-react {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+.chat-react[aria-pressed="true"] {
+  border-color: var(--color-tika);
+  background: color-mix(in srgb, var(--color-tika) 10%, var(--color-paper));
+}
+html[data-app-theme="dark"]:is(:has(.app-shell), .app-reading) .chat-react {
+  background: #2a2926;
+  border-color: #3a3833;
+}
+/* A message opened from a link (#m-…): a soft flash so it's easy to spot. */
+.chat-flash {
+  animation: chat-flash 1.6s ease-out;
+  border-radius: 1.25rem;
+}
+@keyframes chat-flash {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--color-gold) 25%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+[id^="m-"] {
+  scroll-margin: 6rem 0 8rem;
+}
 .ig-mine.ig-first {
   border-bottom-right-radius: 6px;
 }

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { bubbleClass, Divider, layoutThread, RunTime } from "@/components/chat";
+import { bubbleClass, Divider, ForwardedLabel, groupReactions, layoutThread, ReplyQuote, RunTime } from "@/components/chat";
 import { MembersLocked } from "@/components/MembersLocked";
 import { MessagePhoto } from "@/components/MessagePhoto";
-import { LiveRefresh, MessageComposer, MessageMenu, ScrollToEnd } from "@/components/social";
+import { LiveRefresh, MessageComposer, MessageMenu, Reactions, ScrollToEnd } from "@/components/social";
 import { AppHeader } from "@/components/AppHeader";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
@@ -42,18 +42,26 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
   const [connected, blocked] = admin || team ? [true, false] : await Promise.all([areConnected(me, id), blockedEitherWay(me, id)]);
   if (!person || blocked || id === me) notFound();
 
+  const since = visibleSince(viewer);
   const recent = await db.message.findMany({
     // Only messages from the viewer's current membership on (lib/access.ts visibleSince).
-    where: { OR: [{ senderId: me, recipientId: id }, { senderId: id, recipientId: me }], ...sinceWhere(visibleSince(viewer)) },
+    where: { OR: [{ senderId: me, recipientId: id }, { senderId: id, recipientId: me }], ...sinceWhere(since) },
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { photo: { select: { id: true, width: true, height: true } } },
+    include: {
+      photo: { select: { id: true, width: true, height: true } },
+      replyTo: { select: { id: true, body: true, senderId: true, createdAt: true, photo: { select: { id: true } } } },
+      reactions: { select: { emoji: true, userId: true } },
+    },
   });
   const messages = recent.reverse();
   const thread = layoutThread(messages.map((m) => ({ ...m, author: m.senderId })));
   // "Seen" goes under your newest message they've read, as long as it's your latest message.
   const lastMine = [...messages].reverse().find((m) => m.senderId === me);
   const lastSeenId = lastMine?.readAt ? lastMine.id : null;
+  // "You replied to Asha", "Asha replied to you", "Asha replied to themselves"…
+  const replyLabel = (mine: boolean, toMine: boolean) =>
+    t.repliedTo(mine ? t.you : (person?.name ?? ""), toMine ? (mine ? t.yourself : t.youLower) : mine ? (person?.name ?? "") : t.themselves);
 
   // Reading the conversation clears its unread messages and its notification.
   await Promise.all([
@@ -94,13 +102,36 @@ export default async function ConversationPage({ params }: PageProps<"/app/messa
           {thread.map(({ m, divider, pos, endsRun }) => {
             const mine = m.senderId === me;
             return (
-              <li key={m.id} className={pos === "single" || pos === "first" ? "mt-3" : "mt-0.5"}>
+              <li key={m.id} id={`m-${m.id}`} className={pos === "single" || pos === "first" || m.replyTo || m.forwarded ? "mt-3" : "mt-0.5"}>
                 {divider && <Divider at={m.createdAt} />}
                 <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine && <span className="w-7 shrink-0">{endsRun && <Avatar name={person.name} image={photoUrl(person)} size={28} />}</span>}
-                  <MessageMenu kind="dm" messageId={m.id} body={m.body} sentAt={m.createdAt.toISOString()} mine={mine} className="max-w-[75%]">
+                  <MessageMenu
+                    kind="dm"
+                    messageId={m.id}
+                    body={m.body}
+                    sentAt={m.createdAt.toISOString()}
+                    mine={mine}
+                    author={person.name ?? ""}
+                    canReply={connected}
+                    canForward
+                    canReact
+                    myReaction={m.reactions.find((r) => r.userId === me)?.emoji ?? null}
+                    className="max-w-[75%]"
+                  >
+                    {m.forwarded && <ForwardedLabel mine={mine} label={t.forwarded} />}
+                    {m.replyTo && (
+                      <ReplyQuote
+                        mine={mine}
+                        label={replyLabel(mine, m.replyTo.senderId === me)}
+                        original={m.replyTo && !(since && m.replyTo.createdAt < since) ? { id: m.replyTo.id, body: m.replyTo.body, photo: !!m.replyTo.photo } : null}
+                        goneLabel={t.originalGone}
+                        photoLabel={t.photoPreview}
+                      />
+                    )}
                     {m.photo && <MessagePhoto kind="dm" photo={m.photo} from={mine ? viewer.user.name : person.name} mine={mine} />}
                     {m.body && <p className={`${bubbleClass(mine, pos)} break-words whitespace-pre-line ${m.photo ? "mt-1" : ""}`}>{m.body}</p>}
+                    <Reactions kind="dm" messageId={m.id} mine={mine} list={groupReactions(m.reactions, me)} />
                   </MessageMenu>
                 </div>
                 {endsRun && (

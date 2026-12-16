@@ -77,3 +77,61 @@ export function chatAgo(d: Date, now = new Date()) {
   if (s < 5 * 7 * 86_400) return `${Math.floor(s / (7 * 86_400))}w`;
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: TZ });
 }
+
+/** Message text with each @mention of a member in bold. `names`: the mentioned members' names. */
+export function MessageText({ body, names = [] }: { body: string; names?: string[] }) {
+  const list = names.map((n) => n.trim()).filter(Boolean);
+  if (!list.length) return <>{body}</>;
+  // Longest names first, so "@Asha Rai" wins over "@Asha".
+  const escaped = [...list].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const parts = body.split(new RegExp(`(@(?:${escaped.join("|")}))`, "g"));
+  return <>{parts.map((p, i) => (i % 2 ? <b key={i} className="font-semibold">{p}</b> : p))}</>;
+}
+
+/** The small "↪ Forwarded" line above a forwarded message. */
+export function ForwardedLabel({ mine, label }: { mine: boolean; label: string }) {
+  return (
+    <p className={`mb-0.5 flex items-center gap-1 px-3 text-[0.6875rem] text-mute ${mine ? "justify-end" : ""}`}>
+      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 7.5 19.5 12 14 16.5M19 12h-9a5.5 5.5 0 0 0-5.5 5.5" />
+      </svg>
+      {label}
+    </p>
+  );
+}
+
+/**
+ * Instagram-style reply: who replied to whom, then a faded copy of the original that jumps to it.
+ * `original` is null when that message has since been unsent.
+ */
+export function ReplyQuote({ mine, label, original, goneLabel, photoLabel }: { mine: boolean; label: string; original: { id: string; body: string; photo: boolean } | null; goneLabel: string; photoLabel: string }) {
+  return (
+    <div className={`mb-0.5 flex flex-col ${mine ? "items-end" : "items-start"}`}>
+      <p className="mb-0.5 flex items-center gap-1 px-3 text-[0.6875rem] text-mute">
+        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 7.5 4.5 12l5.5 4.5M5 12h9a5.5 5.5 0 0 1 5.5 5.5" />
+        </svg>
+        {label}
+      </p>
+      {original ? (
+        <a href={`#m-${original.id}`} className="chat-quote max-w-full rounded-[18px] px-3.5 py-2 text-[0.875rem]">
+          <span className="line-clamp-2 break-words whitespace-pre-line">{original.body || photoLabel}</span>
+        </a>
+      ) : (
+        <span className="chat-quote rounded-[18px] px-3.5 py-2 text-[0.875rem] italic">{goneLabel}</span>
+      )}
+    </div>
+  );
+}
+
+/** Reactions on one message, grouped by emoji, for the pills under its bubble. */
+export function groupReactions(rows: { emoji: string; userId: string }[], me: string) {
+  const by = new Map<string, { emoji: string; count: number; mine: boolean }>();
+  for (const r of rows) {
+    const g = by.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false };
+    g.count++;
+    g.mine ||= r.userId === me;
+    by.set(r.emoji, g);
+  }
+  return [...by.values()].sort((a, b) => b.count - a.count);
+}

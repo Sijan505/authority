@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
-import { AccessError, assertPro, assertViewer, visibleSince } from "@/lib/access";
+import { AccessError, assertPro, assertViewer, sinceWhere, visibleSince } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notify";
 import { readPhoto } from "@/lib/upload-photo";
-import { adminHasWritten, areConnected, blockedEitherWay, connectionBetween, isActiveMember } from "@/lib/social";
-import { groupMessageIdSchema, groupMessageSchema, messageEditSchema, messageRefSchema, messageSchema, pushSubscriptionSchema, respondSchema, userIdSchema, type ActionState } from "@/lib/validation";
+import { photoUrl } from "@/lib/photo";
+import { activeMemberWhere, adminHasWritten, adminsWhoWrote, adminUserWhere, areConnected, blockedEitherWay, blockedIds, connectionBetween, isActiveMember } from "@/lib/social";
+import { forwardSchema, groupMessageIdSchema, groupMessageSchema, mentionQuerySchema, messageEditSchema, messageRefSchema, messageSchema, pushSubscriptionSchema, reactSchema, respondSchema, userIdSchema, type ActionState } from "@/lib/validation";
 
 const t = copy.social;
 const displayName = (name: string | null) => (name ?? "").trim() || "An Authority member";
@@ -108,47 +109,231 @@ async function assertMessenger() {
 export async function sendMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("message", { max: 120, windowSeconds: 600 }, async (): Promise<ActionState> => {
     const viewer = await assertMessenger();
-    const parsed = messageSchema.safeParse({ to: formData.get("to"), body: formData.get("body") ?? "" });
+    const parsed = messageSchema.safeParse({ to: formData.get("to"), body: formData.get("body") ?? "", replyTo: formData.get("replyTo") });
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
     const { to, body } = parsed.data;
-    if (to === viewer.user.id) throw new AccessError(copy.errors.forbidden);
-    if (viewer.isAdmin) {
-      if (!(await isActiveMember(to))) throw new AccessError(t.unavailable);
-    } else if (!(await adminHasWritten(to, viewer.user.id))) {
-      await assertCanReach(viewer.user.id, to);
-      if (!(await areConnected(viewer.user.id, to))) throw new AccessError(t.connectFirst);
-    }
+    await assertCanMessage(viewer, to);
     // An optional photo, re-encoded so no EXIF or GPS is kept.
     const photo = await readPhoto(formData);
     if (photo && "error" in photo) return { message: photo.error };
     if (!body && !photo) return { message: t.writeFirst };
+    // A reply must answer a message in this same conversation; anything else is dropped.
+    const replyTo = parsed.data.replyTo
+      ? await db.message.findFirst({
+          where: { id: parsed.data.replyTo, OR: [{ senderId: viewer.user.id, recipientId: to }, { senderId: to, recipientId: viewer.user.id }], ...sinceWhere(visibleSince(viewer)) },
+          select: { id: true },
+        })
+      : null;
 
-    await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body, ...(photo ? { photo: { create: photo } } : {}) } });
-    // One unread "new message" notice per conversation, not one per message.
-    const already = await db.notification.findFirst({ where: { userId: to, actorId: viewer.user.id, type: "message", readAt: null } });
-    if (already) await db.notification.update({ where: { id: already.id }, data: { createdAt: new Date() } });
-    else await notify(to, { type: "message", ...t.notice.message(displayName(viewer.user.name)), link: `/app/messages/${viewer.user.id}`, actorId: viewer.user.id });
+    await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body, replyToId: replyTo?.id ?? null, ...(photo ? { photo: { create: photo } } : {}) } });
+    await noticeOfMessage(viewer.user, to);
     revalidatePath(`/app/messages/${to}`);
     revalidatePath("/app/messages");
     return { ok: true };
   });
 }
 
-/** Post in the members' group chat. Every active member can read it. */
+/** Throws unless the viewer may send a private message to this person (see sendMessage). */
+async function assertCanMessage(viewer: Awaited<ReturnType<typeof assertMessenger>>, to: string) {
+  if (to === viewer.user.id) throw new AccessError(copy.errors.forbidden);
+  if (viewer.isAdmin) {
+    if (!(await isActiveMember(to))) throw new AccessError(t.unavailable);
+  } else if (!(await adminHasWritten(to, viewer.user.id))) {
+    await assertCanReach(viewer.user.id, to);
+    if (!(await areConnected(viewer.user.id, to))) throw new AccessError(t.connectFirst);
+  }
+}
+
+/** One unread "new message" notice per conversation, not one per message. */
+async function noticeOfMessage(from: { id: string; name: string | null }, to: string) {
+  const already = await db.notification.findFirst({ where: { userId: to, actorId: from.id, type: "message", readAt: null } });
+  if (already) await db.notification.update({ where: { id: already.id }, data: { createdAt: new Date() } });
+  else await notify(to, { type: "message", ...t.notice.message(displayName(from.name)), link: `/app/messages/${from.id}`, actorId: from.id });
+}
+
+/** The ids sent in the composer's hidden "mentions" field (a JSON list), or none. */
+function readMentions(formData: FormData) {
+  try {
+    const v = JSON.parse(String(formData.get("mentions") ?? "[]"));
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Post in the members' group chat. Every active member can read it. A post can answer another
+ * (replyTo) and @mention members: each one named in the text is notified, and so is the author
+ * of the message it answers.
+ */
 export async function sendGroupMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("group", { max: 60, windowSeconds: 600 }, async (): Promise<ActionState> => {
     const viewer = await assertPro();
-    const parsed = groupMessageSchema.safeParse({ body: formData.get("body") ?? "" });
+    const me = viewer.user.id;
+    const parsed = groupMessageSchema.safeParse({ body: formData.get("body") ?? "", replyTo: formData.get("replyTo"), mentions: readMentions(formData) });
     if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
+    const { body } = parsed.data;
     const photo = await readPhoto(formData);
     if (photo && "error" in photo) return { message: photo.error };
-    if (!parsed.data.body && !photo) return { message: t.writeFirst };
+    if (!body && !photo) return { message: t.writeFirst };
+
+    const hidden = await blockedIds(me);
+    const [replyTo, named] = await Promise.all([
+      parsed.data.replyTo
+        ? db.groupMessage.findFirst({
+            where: { id: parsed.data.replyTo, kind: "message", removedAt: null, userId: { notIn: hidden }, ...sinceWhere(visibleSince(viewer)) },
+            select: { id: true, userId: true },
+          })
+        : null,
+      parsed.data.mentions.length
+        ? db.user.findMany({ where: { id: { in: parsed.data.mentions, notIn: [me, ...hidden] }, ...activeMemberWhere() }, select: { id: true, name: true } })
+        : [],
+    ]);
+    // Only people whose @name is still in the text count as mentioned.
+    const mentioned = named.filter((u) => u.name?.trim() && body.includes(`@${u.name.trim()}`)).map((u) => u.id);
+
     const now = new Date();
-    await db.$transaction([
-      db.groupMessage.create({ data: { userId: viewer.user.id, body: parsed.data.body, createdAt: now, ...(photo ? { photo: { create: photo } } : {}) } }),
-      db.user.update({ where: { id: viewer.user.id }, data: { groupReadAt: now } }),
+    const [created] = await db.$transaction([
+      db.groupMessage.create({
+        data: { userId: me, body, createdAt: now, replyToId: replyTo?.id ?? null, mentionIds: mentioned, ...(photo ? { photo: { create: photo } } : {}) },
+        select: { id: true },
+      }),
+      db.user.update({ where: { id: me }, data: { groupReadAt: now } }),
+    ]);
+
+    const name = displayName(viewer.user.name);
+    const link = `/app/messages/group#m-${created.id}`;
+    const repliedTo = replyTo && replyTo.userId !== me && !mentioned.includes(replyTo.userId) ? replyTo.userId : null;
+    await Promise.all([
+      ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), link, actorId: me })),
+      ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), link, actorId: me })] : []),
     ]);
     revalidatePath("/app/messages", "layout");
+    return { ok: true };
+  });
+}
+
+/** Members to suggest after "@" in the group composer: active members whose name matches. */
+export async function mentionSuggestions(query: string): Promise<{ id: string; name: string; image: string | null }[]> {
+  const viewer = await assertPro().catch(() => null);
+  const parsed = mentionQuerySchema.safeParse(query);
+  if (!viewer || !parsed.success) return [];
+  const hidden = await blockedIds(viewer.user.id);
+  const users = await db.user.findMany({
+    where: { ...activeMemberWhere(), id: { notIn: [viewer.user.id, ...hidden] }, name: { contains: parsed.data, mode: "insensitive" } },
+    select: { id: true, name: true, image: true, photoUpdatedAt: true },
+    orderBy: { name: "asc" },
+    take: 6,
+  });
+  return users.filter((u) => u.name?.trim()).map((u) => ({ id: u.id, name: u.name!.trim(), image: photoUrl(u) }));
+}
+
+/**
+ * A message the viewer can see, private or in the group, with its photo's bytes (for Forward).
+ * Private: they sent or received it. Group: they're a member, it isn't removed, and its author
+ * hasn't blocked them or been blocked. Either way, not from before their current membership.
+ */
+async function visibleMessage(kind: "dm" | "group", messageId: string, viewer: Awaited<ReturnType<typeof assertViewer>>) {
+  const me = viewer.user.id;
+  const since = visibleSince(viewer);
+  if (kind === "dm") {
+    const m = await db.message.findUnique({ where: { id: messageId }, include: { photo: true } });
+    if (!m || (m.senderId !== me && m.recipientId !== me) || (since && m.createdAt < since)) throw new AccessError(t.messageGone);
+    const other = m.senderId === me ? m.recipientId : m.senderId;
+    if (!viewer.isAdmin && (await blockedEitherWay(me, other))) throw new AccessError(t.messageGone);
+    return { id: m.id, body: m.body, photo: m.photo, other };
+  }
+  if (viewer.plan !== "PRO") throw new AccessError(copy.errors.forbidden);
+  const m = await db.groupMessage.findUnique({ where: { id: messageId }, include: { photo: true } });
+  if (!m || m.kind !== "message" || m.removedAt || (since && m.createdAt < since) || (await blockedIds(me)).includes(m.userId)) throw new AccessError(t.messageGone);
+  return { id: m.id, body: m.body, photo: m.photo, other: null };
+}
+
+/** React to a message with an emoji. The same emoji again takes the reaction away; another replaces it. */
+export async function reactToMessage(input: { kind: "dm" | "group"; messageId: string; emoji: string }): Promise<ActionState> {
+  return runAction("message-react", { max: 120, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const viewer = await assertMessenger();
+    const parsed = reactSchema.safeParse(input);
+    if (!parsed.success) return { message: copy.errors.generic };
+    const { kind, messageId, emoji } = parsed.data;
+    const m = await visibleMessage(kind, messageId, viewer);
+    const me = viewer.user.id;
+    if (kind === "dm") {
+      const where = { messageId_userId: { messageId: m.id, userId: me } };
+      const had = await db.messageReaction.findUnique({ where });
+      if (had?.emoji === emoji) await db.messageReaction.delete({ where });
+      else await db.messageReaction.upsert({ where, create: { messageId: m.id, userId: me, emoji }, update: { emoji, createdAt: new Date() } });
+    } else {
+      const where = { groupMessageId_userId: { groupMessageId: m.id, userId: me } };
+      const had = await db.groupMessageReaction.findUnique({ where });
+      if (had?.emoji === emoji) await db.groupMessageReaction.delete({ where });
+      else await db.groupMessageReaction.upsert({ where, create: { groupMessageId: m.id, userId: me, emoji }, update: { emoji, createdAt: new Date() } });
+    }
+    refreshMessages(kind, m.other);
+    return { ok: true };
+  });
+}
+
+/** Where the viewer can forward a message: their conversations, and the group for members. */
+export async function forwardTargets(): Promise<{ group: boolean; people: { id: string; name: string; image: string | null }[] }> {
+  const viewer = await assertMessenger().catch(() => null);
+  if (!viewer) return { group: false, people: [] };
+  const me = viewer.user.id;
+  const select = { id: true, name: true, image: true, photoUpdatedAt: true } as const;
+  let users: { id: string; name: string | null; image: string | null; photoUpdatedAt: Date | null }[];
+  if (viewer.isAdmin) {
+    // Admins: the members they've been talking with lately.
+    const recent = await db.message.findMany({
+      where: { OR: [{ senderId: me }, { recipientId: me }] },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+      select: { senderId: true, recipientId: true },
+    });
+    const ids = [...new Set(recent.map((r) => (r.senderId === me ? r.recipientId : r.senderId)))].slice(0, 40);
+    users = await db.user.findMany({ where: { id: { in: ids }, ...activeMemberWhere() }, select });
+  } else {
+    const [hidden, links, admins] = await Promise.all([
+      blockedIds(me),
+      db.connection.findMany({ where: { status: "ACCEPTED", OR: [{ requesterId: me }, { addresseeId: me }] }, select: { requesterId: true, addresseeId: true } }),
+      adminsWhoWrote(me, visibleSince(viewer)),
+    ]);
+    const ids = links.map((c) => (c.requesterId === me ? c.addresseeId : c.requesterId)).filter((id) => !hidden.includes(id));
+    const [members, team] = await Promise.all([
+      db.user.findMany({ where: { id: { in: ids }, ...activeMemberWhere() }, select }),
+      admins.length ? db.user.findMany({ where: { id: { in: admins }, ...adminUserWhere() }, select }) : [],
+    ]);
+    users = [...team, ...members];
+  }
+  const people = users.map((u) => ({ id: u.id, name: displayName(u.name), image: photoUrl(u) })).sort((a, b) => a.name.localeCompare(b.name));
+  return { group: viewer.plan === "PRO", people };
+}
+
+/** Send a copy of a message (text and photo) to someone else, or to the group, marked "Forwarded". */
+export async function forwardMessage(input: { kind: "dm" | "group"; messageId: string; to: string }): Promise<ActionState> {
+  return runAction("message", { max: 120, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const viewer = await assertMessenger();
+    const parsed = forwardSchema.safeParse(input);
+    if (!parsed.success) return { message: copy.errors.generic };
+    const { kind, messageId, to } = parsed.data;
+    const m = await visibleMessage(kind, messageId, viewer);
+    const photo = m.photo ? { create: { data: m.photo.data, dataSmall: m.photo.dataSmall, width: m.photo.width, height: m.photo.height } } : undefined;
+
+    if (to === "group") {
+      if (viewer.plan !== "PRO") throw new AccessError(copy.errors.forbidden);
+      const now = new Date();
+      await db.$transaction([
+        db.groupMessage.create({ data: { userId: viewer.user.id, body: m.body, forwarded: true, createdAt: now, ...(photo ? { photo } : {}) } }),
+        db.user.update({ where: { id: viewer.user.id }, data: { groupReadAt: now } }),
+      ]);
+      revalidatePath("/app/messages", "layout");
+      return { ok: true };
+    }
+
+    await assertCanMessage(viewer, to);
+    await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body: m.body, forwarded: true, ...(photo ? { photo } : {}) } });
+    await noticeOfMessage(viewer.user, to);
+    revalidatePath(`/app/messages/${to}`);
+    revalidatePath("/app/messages");
     return { ok: true };
   });
 }
