@@ -13,6 +13,7 @@ import { LOGO_PATH } from "@/components/Decor";
 import { copy } from "@/content/copy";
 
 const OPEN_EVENT = "authority:install";
+const HASH = "get-the-app";
 const t = copy.install;
 
 // Chrome's install event; not in the DOM typings yet.
@@ -69,13 +70,17 @@ const useCanPrompt = () =>
     () => false,
   );
 
-/** Opens the guide. Hidden inside the installed app; without JS it falls back to /app. */
+/**
+ * Opens the guide. Hidden inside the installed app. Tapped before the page's scripts have
+ * loaded (common on a slow phone), the link sets #get-the-app, which the guide picks up as
+ * soon as it is ready, instead of leaving the page.
+ */
 export function InstallAppButton({ className = "btn", children = t.cta }: { className?: string; children?: React.ReactNode }) {
   const hidden = useSyncExternalStore(subscribeStandalone, isStandalone, () => false);
   if (hidden) return null;
   return (
     <a
-      href="/app"
+      href={`#${HASH}`}
       className={className}
       onClick={(e) => {
         e.preventDefault();
@@ -188,11 +193,19 @@ export function InstallGuide() {
       setCopied(false);
       setOpen(true);
     };
+    // A #get-the-app link opens the guide too: on arrival, or when tapped before the
+    // button's own click handler was ready.
+    const onHash = () => {
+      if (window.location.hash !== `#${HASH}`) return;
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      onOpen();
+    };
     window.addEventListener(OPEN_EVENT, onOpen);
-    // A #get-the-app link opens the guide too.
-    if (window.location.hash === "#get-the-app") onOpen();
+    window.addEventListener("hashchange", onHash);
+    onHash();
     return () => {
       window.removeEventListener(OPEN_EVENT, onOpen);
+      window.removeEventListener("hashchange", onHash);
     };
   }, []);
 
