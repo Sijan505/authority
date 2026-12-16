@@ -187,9 +187,9 @@ self.addEventListener("push", (event) => {
       if (reading && chat) return;
       await self.registration.showNotification(title, {
         body: data.body || "",
-        // Large icon: the Authority star on ivory. Badge: the small status-bar icon,
-        // which Android draws as a white silhouette, so it is a transparent outline.
-        icon: "/icons/icon-192.png",
+        // Large icon: the sender's photo (a signed link from the server), else the Authority star.
+        // Badge: the Authority star in the status bar, which Android draws as a white silhouette.
+        icon: data.icon || "/icons/icon-192.png",
         badge: "/icons/badge-96.png",
         // One notification per conversation: a new message replaces the last and buzzes again.
         tag: data.tag || undefined,

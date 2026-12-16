@@ -8,6 +8,7 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { notify, previewOf, pushTo } from "@/lib/notify";
+import { notificationPhoto } from "@/lib/photo-link";
 import { readPhoto } from "@/lib/upload-photo";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, adminHasWritten, adminsWhoWrote, adminUserWhere, areConnected, blockedEitherWay, blockedIds, connectionBetween, isActiveMember } from "@/lib/social";
@@ -151,7 +152,7 @@ async function assertCanMessage(viewer: Awaited<ReturnType<typeof assertMessenge
  * Every message reaches the other person's phone, showing who wrote and what (or "📷 Photo").
  * The in-app list keeps one unread "sent you a message" per conversation, not one per message.
  */
-async function noticeOfMessage(from: { id: string; name: string | null }, to: string, message: { body: string; photo: boolean; forwarded?: boolean }) {
+async function noticeOfMessage(from: { id: string; name: string | null; image: string | null; photoUpdatedAt: Date | null }, to: string, message: { body: string; photo: boolean; forwarded?: boolean }) {
   const text = message.body ? previewOf(message.body) : message.photo ? t.notice.photo : "";
   const n = {
     type: "message" as const,
@@ -159,6 +160,7 @@ async function noticeOfMessage(from: { id: string; name: string | null }, to: st
     preview: message.forwarded ? `${t.forwarded}: ${text}` : text,
     link: `/app/messages/${from.id}`,
     actorId: from.id,
+    icon: notificationPhoto(from),
   };
   const already = await db.notification.findFirst({ where: { userId: to, actorId: from.id, type: "message", readAt: null } });
   if (!already) return notify(to, n);
@@ -226,14 +228,15 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
     const link = `/app/messages/group#m-${created.id}`;
     // On the phone: "Asha mentioned you" over the message itself.
     const preview = body ? previewOf(body) : photo ? t.notice.photo : undefined;
+    const icon = notificationPhoto(viewer.user);
     // With @everyone, every other active member (not blocked either way) hears about it once.
     const all = everyone ? (await db.user.findMany({ where: { ...activeMemberWhere(), id: { notIn: [me, ...hidden] } }, select: { id: true } })).map((u) => u.id) : [];
     const told = new Set([...mentioned, ...all]);
     const repliedTo = replyTo && replyTo.userId !== me && !told.has(replyTo.userId) ? replyTo.userId : null;
     await Promise.all([
-      ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), preview, link, actorId: me })),
-      ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), preview, link, actorId: me })),
-      ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), preview, link, actorId: me })] : []),
+      ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), preview, icon, link, actorId: me })),
+      ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), preview, icon, link, actorId: me })),
+      ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), preview, icon, link, actorId: me })] : []),
     ]);
     revalidatePath("/app/messages", "layout");
     return { ok: true };

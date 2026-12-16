@@ -27,8 +27,11 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 const optionCard =
   "flex h-full cursor-pointer flex-col rounded-xl border-2 border-line bg-paper p-4 transition-colors hover:border-mute peer-checked:border-tika peer-checked:bg-tika/5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tika";
 
-/** Membership payment form. There is one plan, so there is no package choice. */
-export function JoinForm() {
+/**
+ * Membership payment form. There is one plan, so there is no package choice. `preview`: the same
+ * form for admins (Admin → Payments), working except that nothing can be sent.
+ */
+export function JoinForm({ preview = false }: { preview?: boolean }) {
   const [state, onSubmit, pending] = useKeepValuesAction(submitPayment);
   const [cycle, setCycle] = useState<CycleId>("YEARLY");
   const methods = availableMethods();
@@ -48,7 +51,7 @@ export function JoinForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form onSubmit={preview ? (e) => e.preventDefault() : onSubmit} className="space-y-4" noValidate>
       <Step n={1} title={t.chooseCycle}>
         <fieldset aria-invalid={!!state.errors?.cycle || undefined} aria-describedby={state.errors?.cycle ? "e-cycle" : undefined}>
           <legend className="sr-only">{t.chooseCycle}</legend>
@@ -144,7 +147,7 @@ export function JoinForm() {
       </Step>
 
       <Step n={3} title={t.proof}>
-        <div className="space-y-5">
+        <fieldset disabled={preview} className="space-y-5">
           <div>
             <label htmlFor="f-reference" className="label">
               {t.reference}
@@ -181,13 +184,19 @@ export function JoinForm() {
             />
             <FieldError id="e-screenshot" message={state.errors?.screenshot} />
           </div>
-        </div>
+        </fieldset>
       </Step>
 
       <FormMessage state={state} />
-      <PendingButton pending={pending} pendingLabel={t.submitting} className="btn w-full !rounded-full !py-3.5">
-        {t.submit} · {formatNPR(proPriceOf(cycle))}
-      </PendingButton>
+      {preview ? (
+        <button type="button" disabled className="btn w-full cursor-not-allowed !rounded-full !py-3.5 opacity-60">
+          {t.submit} · {formatNPR(proPriceOf(cycle))}
+        </button>
+      ) : (
+        <PendingButton pending={pending} pendingLabel={t.submitting} className="btn w-full !rounded-full !py-3.5">
+          {t.submit} · {formatNPR(proPriceOf(cycle))}
+        </PendingButton>
+      )}
       <p className="text-center text-[0.8125rem] text-mute">{t.afterSubmit}</p>
     </form>
   );

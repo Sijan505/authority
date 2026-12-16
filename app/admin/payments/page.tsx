@@ -1,4 +1,5 @@
 import { formatDate } from "@/components/ArticleCard";
+import { JoinForm } from "@/app/dashboard/membership/JoinForm";
 import { cycleLabels, formatNPR, packages, paymentMethods } from "@/config/pricing";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -85,6 +86,22 @@ export default async function AdminPayments() {
           </li>
         ))}
       </ul>
+
+      {/* The members' payment form exactly as they see it on /dashboard/membership, with sending turned off. */}
+      <details className="card mt-8 p-0">
+        <summary className="cursor-pointer list-none px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
+          What members see when they pay <span className="font-normal text-mute">· preview of the payment page</span>
+        </summary>
+        <div className="border-t border-line px-5 pt-5 pb-6">
+          <p className="mb-5 max-w-2xl text-sm text-mute">
+            This is the payment page members fill in, with the bank details and QR code from <code>config/pricing.ts</code>. You can switch Monthly
+            and Yearly to see both amounts; the Submit button is turned off here.
+          </p>
+          <div className="max-w-xl">
+            <JoinForm preview />
+          </div>
+        </div>
+      </details>
 
       <section aria-labelledby="pending" className="mt-12">
         <div className="flex items-center gap-3">

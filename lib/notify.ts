@@ -38,6 +38,8 @@ type Notice = {
   actorId?: string | null;
   /** What the phone shows under the title instead of `text`, e.g. the message itself. */
   preview?: string;
+  /** The picture on the phone's notification, e.g. the sender's photo (lib/photo-link.ts); else the Authority logo. */
+  icon?: string | null;
 };
 
 /**
@@ -70,6 +72,7 @@ export async function pushTo(userId: string, n: Notice) {
     title: n.title,
     body: n.preview || n.text,
     url: n.link,
+    icon: n.icon ?? undefined,
     kind: n.type,
     tag: chat ? `message:${n.actorId}` : `${n.type}:${Date.now()}`,
     timestamp: Date.now(),

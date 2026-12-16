@@ -1,10 +1,11 @@
 import { getViewer } from "@/lib/access";
 import { db } from "@/lib/db";
+import { validPhotoLink } from "@/lib/photo-link";
 
 /**
  * Serves a member's uploaded photo to: the member, admins, active members (who see
  * each other in the app), and anyone holding that member's card code (a venue
- * scanning the QR on /verify).
+ * scanning the QR on /verify), and a phone showing a notification from them (a signed link).
  */
 export async function GET(req: Request, ctx: RouteContext<"/api/photo/[id]">) {
   const { id } = await ctx.params;
@@ -24,7 +25,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/photo/[id]">) {
     return new Response("Not found", { status: 404 });
   }
 
-  let allowed = Boolean(code && user.memberCode && code === user.memberCode);
+  // Holding the card code, or a notification's signed link (lib/photo-link.ts).
+  const url = new URL(req.url).searchParams;
+  let allowed = Boolean(code && user.memberCode && code === user.memberCode) || validPhotoLink(id, url.get("until"), url.get("sig"));
   if (!allowed) {
     allowed =
       !!viewer &&
