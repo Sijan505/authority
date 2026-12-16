@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
 import { AppHeader } from "@/components/AppHeader";
+import { BioForm } from "@/components/BioForm";
 import { CityForm } from "@/components/CityForm";
 import { SignOutButton } from "@/components/AuthButtons";
 import { InstallAppButton } from "@/components/InstallGuide";
@@ -191,6 +192,13 @@ export default async function AccountPage() {
               </div>
             ))}
           </dl>
+        </Group>
+
+        <Group id="about" title={t.bioHeading}>
+          <div className="ed-card p-4">
+            <p className="mb-3 text-[0.8125rem] text-mute">{t.bioHint}</p>
+            <BioForm bio={viewer.user.bio ?? null} labels={{ heading: t.bioHeading, placeholder: t.bioPlaceholder, save: t.bioSave }} />
+          </div>
         </Group>
 
         <Group id="city" title={t.cityHeading}>

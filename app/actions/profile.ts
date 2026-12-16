@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { cities } from "@/config/site";
+import { BIO_MAX, cities } from "@/config/site";
 import { copy } from "@/content/copy";
 import { assertViewer } from "@/lib/access";
 import { runAction } from "@/lib/action";
@@ -21,6 +21,20 @@ export async function updateCity(_prev: ActionState, formData: FormData): Promis
     await db.user.update({ where: { id: viewer.user.id }, data: { city: parsed.data } });
     revalidatePath("/app", "layout");
     return { ok: true, message: copy.app.account.citySaved };
+  });
+}
+
+/** Saves "About you", the few lines shown on the member's profile. Empty clears it. */
+export async function updateBio(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("profile", { max: 30, windowSeconds: 3600 }, async (): Promise<ActionState> => {
+    const viewer = await assertViewer();
+    const parsed = z.string().trim().max(BIO_MAX, copy.app.account.bioTooLong).safeParse(formData.get("bio") ?? "");
+    if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? copy.errors.generic };
+    // Line breaks kept, but no more than one blank line in a row.
+    const bio = parsed.data.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n");
+    await db.user.update({ where: { id: viewer.user.id }, data: { bio: bio || null } });
+    revalidatePath("/app", "layout");
+    return { ok: true, message: copy.app.account.bioSaved };
   });
 }
 

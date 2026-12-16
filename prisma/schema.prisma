@@ -95,6 +95,7 @@ model User {
   status            UserStatus @default(ACTIVE)
   fieldId           String?    @map("field_id")
   city              String?
+  bio               String? // "About you": a few lines the member writes in Account, shown on their profile
   contact           String?
   onboardedAt       DateTime?  @map("onboarded_at")
   groupReadAt       DateTime?  @map("group_read_at") // last time they opened the members' group chat

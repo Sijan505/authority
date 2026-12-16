@@ -534,6 +534,29 @@ export const copy = {
     noRequests: "No requests right now.",
     noConnections: "No connections yet. Find members and connect.",
     memberSince: "Member since",
+    // A member's profile (app/app/members/[id]).
+    profile: {
+      showCard: "Show membership card",
+      close: "Close",
+      about: "About",
+      collab: "Open to collab",
+      places: "Places",
+      recentArticles: "Recent articles",
+      noAbout: "They haven't written anything about themselves yet.",
+      noCollab: "Nothing open to collab right now.",
+      noPlaces: "No places added yet.",
+      ago: (d: Date) => {
+        const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+        if (days < 1) return "today";
+        if (days === 1) return "yesterday";
+        if (days < 7) return `${days} days ago`;
+        if (days < 14) return "1 week ago";
+        if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+        if (days < 60) return "1 month ago";
+        if (days < 365) return `${Math.floor(days / 30)} months ago`;
+        return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Kathmandu" });
+      },
+    },
     messages: "Messages",
     messagesIntro: "The members' room, and private conversations with your connections.",
     groupKicker: "Members' room",
@@ -982,6 +1005,12 @@ export const copy = {
       more: "More",
       citySaved: "City saved.",
       cityInvalid: "Please choose a city.",
+      bioHeading: "About you",
+      bioHint: "A few lines on your profile, for other members: what you do, what you're working on.",
+      bioPlaceholder: "Runs a small café in Lakeside and writes about local food…",
+      bioSave: "Save",
+      bioSaved: "Saved.",
+      bioTooLong: "Please keep it to 300 characters.",
     },
     concierge: {
       eyebrow: "The Request Desk",
