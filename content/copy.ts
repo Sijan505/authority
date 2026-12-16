@@ -1240,7 +1240,7 @@ export const copy = {
 
   membership: {
     heading: "Membership",
-    intro: "One membership, for the people shaping your field. Paid by eSewa, Khalti or bank transfer and verified by our team before it starts.",
+    intro: "One membership, for the people shaping your field. Paid by bank transfer and verified by our team before it starts.",
     monthly: "per month",
     yearly: "per year",
     yearlySaving: (full: string) => `20% off ${full}`,
@@ -1339,8 +1339,10 @@ export const copy = {
     chooseMethod: "Payment method",
     amount: "Amount to pay",
     instructions: "How to pay",
+    scanToPay: "Scan the QR code with your banking app to pay.",
+    qrAlt: "QR code for paying into the NMB Bank account of SIJAN KC",
     reference: "Payment reference / transaction ID",
-    referenceHint: "From your eSewa, Khalti or bank receipt.",
+    referenceHint: "From your bank receipt or transfer confirmation.",
     screenshot: "Payment screenshot",
     screenshotHint: "JPG, PNG, WebP or PDF, up to 2 MB. Optional if you give a reference.",
     submit: "Submit payment for verification",
@@ -1442,7 +1444,7 @@ export const copy = {
     items: [
       { q: "How much does membership cost?", a: "Membership is NPR 1,000 a month or NPR 9,600 a year (20% off NPR 12,000)." },
       { q: "Who can join?", a: "TBC. People working in fashion, food, hospitality, travel and luxury, plus creators and students." },
-      { q: "How do I pay?", a: "TBC. By eSewa, Khalti or bank transfer. Our team verifies each payment before your membership starts." },
+      { q: "How do I pay?", a: "By bank transfer to our NMB Bank account, or by scanning its QR code. Our team verifies each payment before your membership starts." },
       { q: "When does Authority launch?", a: `TBC. Launch date: ${site.launchDate}.` },
       { q: "Which cities?", a: "Kathmandu, Chitwan and Pokhara to begin with. TBC." },
       { q: "Can I change my field?", a: "TBC. Contact us and our team can move you to another field." },

@@ -97,7 +97,7 @@ export async function submitPayment(_prev: ActionState, formData: FormData): Pro
       });
       if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields." };
       const v = parsed.data;
-      if (!paymentMethods[v.method].available) return { errors: { method: "Please choose eSewa or Khalti." } };
+      if (!paymentMethods[v.method].available) return { errors: { method: "Please choose a payment method." } };
 
       const pending = await db.payment.findFirst({ where: { userId: viewer.user.id, status: "PENDING" } });
       if (pending) return { message: copy.join.pendingBlock };

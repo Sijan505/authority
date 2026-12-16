@@ -31,8 +31,8 @@ const optionCard =
 export function JoinForm() {
   const [state, onSubmit, pending] = useKeepValuesAction(submitPayment);
   const [cycle, setCycle] = useState<CycleId>("YEARLY");
-  const [method, setMethod] = useState<MethodId>("ESEWA");
   const methods = availableMethods();
+  const [method, setMethod] = useState<MethodId>(methods[0]);
 
   if (state.ok) {
     return (
@@ -110,7 +110,25 @@ export function JoinForm() {
           <p className="ed-kicker">
             {t.instructions}: {paymentMethods[method].name}
           </p>
-          <ol className="mt-3 space-y-2">
+          {paymentMethods[method].qr && (
+            <div className="mt-3 flex flex-col items-center rounded-xl bg-white p-4">
+              <p className="text-center text-[0.875rem] text-[#3b1a12]">{t.scanToPay}</p>
+              {/* A scanned bank QR: kept pixel-sharp so banking apps can read it. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={paymentMethods[method].qr} alt={t.qrAlt} width={227} height={226} className="mt-3 h-auto w-52 [image-rendering:pixelated]" />
+            </div>
+          )}
+          {paymentMethods[method].details && (
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+              {paymentMethods[method].details!.map((d) => (
+                <div key={d.label} className="min-w-0">
+                  <dt className="text-[0.8125rem] text-mute">{d.label}</dt>
+                  <dd className="selectable mt-0.5 font-medium break-words tabular-nums">{d.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <ol className="mt-4 space-y-2">
             {paymentMethods[method].instructions.map((line, i) => (
               <li key={line} className="selectable flex gap-3 text-[0.9375rem]">
                 <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-paper text-[0.6875rem] font-medium text-mute tabular-nums">{i + 1}</span>

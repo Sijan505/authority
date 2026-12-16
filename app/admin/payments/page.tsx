@@ -71,7 +71,7 @@ export default async function AdminPayments() {
     <>
       <h1>Payments</h1>
       <p className="max-w-3xl text-mute">
-        Check each payment in eSewa, Khalti or the bank statement before verifying. Verifying activates the membership
+        Check each payment in the bank statement before verifying. Verifying activates the membership
         (monthly = 30 days, yearly = 365 days). A renewal starts when the member&apos;s current period of the same package
         ends; a first payment starts the membership immediately.
       </p>

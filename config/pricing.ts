@@ -36,36 +36,35 @@ export const cycleLabels: Record<CycleId, string> = {
   YEARLY: "Yearly",
 };
 
-// `available: false` hides a method from members until its details are filled in.
-export const paymentMethods: Record<MethodId, { name: string; available: boolean; instructions: string[] }> = {
+// `available: false` hides a method from members. eSewa and Khalti are no longer offered; they stay
+// here because earlier payments were made with them.
+export const paymentMethods: Record<
+  MethodId,
+  { name: string; available: boolean; instructions: string[]; details?: { label: string; value: string }[]; qr?: string }
+> = {
   ESEWA: {
     name: "eSewa",
-    available: true,
-    instructions: [
-      "Open eSewa and choose Send Money.",
-      "eSewa ID: 9826204197",
-      "Account name: SIJAN KC",
-      "Put your registered email or WhatsApp number in the remarks.",
-    ],
+    available: false,
+    instructions: [],
   },
   KHALTI: {
     name: "Khalti",
-    available: true,
-    instructions: [
-      "Open Khalti and choose Send Money.",
-      "Khalti ID: 9826204197",
-      "Account name: SIJAN KC",
-      "Put your registered email or WhatsApp number in the remarks.",
-    ],
+    available: false,
+    instructions: [],
   },
   BANK_TRANSFER: {
     name: "Bank transfer",
-    available: false, // TBC: set to true once the bank details below are filled in
+    available: true,
+    details: [
+      { label: "Bank name", value: "NMB Bank Limited" },
+      { label: "Name", value: "SIJAN KC" },
+      { label: "Account number", value: "1320234916200012" },
+      { label: "Branch code", value: "132" },
+    ],
+    // The account's payment QR, scanned from a banking app.
+    qr: "/payment/bank-qr.png",
     instructions: [
-      "Bank: [TBC]", // TBC
-      "Account name: [TBC]", // TBC
-      "Account number: [TBC]", // TBC
-      "Branch: [TBC]", // TBC
+      "Scan the QR code with your banking app, or transfer to the account above.",
       "Put your registered email or WhatsApp number in the remarks.",
     ],
   },
