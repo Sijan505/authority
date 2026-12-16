@@ -27,6 +27,7 @@ export async function SiteHeader() {
         </Link>
       )}
       <SignOutButton className="nav-link text-left" />
+      <InstallAppButton className="btn btn-sm" />
     </>
   ) : (
     <>

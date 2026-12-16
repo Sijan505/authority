@@ -13,15 +13,17 @@ export default async function Home() {
   const { brand, home } = copy;
   const viewer = await getViewer();
 
-  // Signed-in visitors go to their dashboard; everyone else gets the app (where they sign in).
-  const join = (className: string) =>
-    viewer ? (
-      <Link href="/dashboard" className={className}>
-        {copy.nav.dashboard}
-      </Link>
-    ) : (
+  // Everyone is offered the app; signed-in visitors also get a link to their dashboard.
+  const join = (className: string) => (
+    <>
+      {viewer && (
+        <Link href="/dashboard" className={className}>
+          {copy.nav.dashboard}
+        </Link>
+      )}
       <InstallAppButton className={className} />
-    );
+    </>
+  );
 
   // Tells Google the site's name and logo, for the logo beside it in search results.
   const base = siteUrl();
