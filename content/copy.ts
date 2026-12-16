@@ -830,7 +830,7 @@ export const copy = {
     intro: "Every member, in one room.",
     preview: "The group chat for every member",
     joined: (name: string, field: string | null) => (field ? `${name} joined Authority as a ${field} member` : `${name} joined Authority as a member`),
-    write: "Message all members",
+    write: "Message",
     privacy: "Every active member can read this group.",
     empty: "No messages yet. Say hello to everyone.",
     remove: "Remove",

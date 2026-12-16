@@ -98,6 +98,8 @@ export function DisconnectButton({ userId, label, confirm }: { userId: string; l
   );
 }
 
+/** How far (px) a message is swiped before letting go replies to it. */
+const SWIPE_REPLY_AT = 64;
 /** Fired by a message's Reply option; the composer on the page picks it up. */
 const REPLY_EVENT = "authority:reply";
 type ReplyTarget = { id: string; name: string; body: string };
@@ -365,6 +367,10 @@ export function MessageMenu({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const press = useRef<number | null>(null);
+  // Swipe to reply, like Messenger and Instagram: their messages to the right, yours to the left.
+  const swipe = useRef<{ x: number; y: number; horizontal: boolean | null; armed: boolean } | null>(null);
+  const [drag, setDrag] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
   // Escape closes the sheet; the page behind it doesn't scroll while it's open.
   useEffect(() => {
@@ -481,6 +487,7 @@ export function MessageMenu({
   }
 
   const item = "flex w-full items-center justify-between px-5 py-3.5 text-left text-[1rem] disabled:opacity-50";
+  const swipeDir = mine ? -1 : 1;
 
   return (
     <div
@@ -489,14 +496,67 @@ export function MessageMenu({
         e.preventDefault();
         openMenu();
       }}
-      onTouchStart={() => {
+      data-no-swipe
+      onTouchStart={(e) => {
         cancelPress();
         press.current = window.setTimeout(openMenu, 420);
+        const p = e.touches[0];
+        swipe.current = canReply && e.touches.length === 1 ? { x: p.clientX, y: p.clientY, horizontal: null, armed: false } : null;
       }}
-      onTouchEnd={cancelPress}
-      onTouchMove={cancelPress}
+      onTouchMove={(e) => {
+        const sw = swipe.current;
+        const p = e.touches[0];
+        const dx = sw ? p.clientX - sw.x : 0;
+        const dy = sw ? p.clientY - sw.y : 0;
+        if (!sw || Math.abs(dx) > 8 || Math.abs(dy) > 8) cancelPress();
+        if (!sw) return;
+        // Decide once, on the first real movement: sideways towards the middle is a swipe; anything else scrolls.
+        if (sw.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) sw.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2 && dx * swipeDir > 0;
+        if (!sw.horizontal) return;
+        setDragging(true);
+        const pulled = Math.max(0, dx * swipeDir);
+        // Follows the finger up to the reply point, then resists.
+        const shown = pulled < SWIPE_REPLY_AT ? pulled : SWIPE_REPLY_AT + (pulled - SWIPE_REPLY_AT) * 0.25;
+        setDrag(shown * swipeDir);
+        const armed = pulled >= SWIPE_REPLY_AT;
+        if (armed && !sw.armed) navigator.vibrate?.(10);
+        sw.armed = armed;
+      }}
+      onTouchEnd={() => {
+        cancelPress();
+        const armed = swipe.current?.armed;
+        swipe.current = null;
+        setDragging(false);
+        setDrag(0);
+        if (armed) startReply();
+      }}
+      onTouchCancel={() => {
+        cancelPress();
+        swipe.current = null;
+        setDragging(false);
+        setDrag(0);
+      }}
     >
-      <div className={`transition-transform duration-150 ${open ? "scale-[0.97]" : ""}`}>{children}</div>
+      {canReply && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-mute ${mine ? "right-0" : "left-0"} ${
+            Math.abs(drag) >= SWIPE_REPLY_AT ? "bg-ink/10 text-ink" : ""
+          }`}
+          style={{ opacity: Math.min(1, Math.abs(drag) / SWIPE_REPLY_AT), transform: `translateY(-50%) scale(${0.6 + 0.4 * Math.min(1, Math.abs(drag) / SWIPE_REPLY_AT)})` }}
+        >
+          <ReplyIcon />
+        </span>
+      )}
+      <div
+        className="touch-pan-y"
+        style={{
+          transform: `translateX(${drag}px)${open ? " scale(0.97)" : ""}`,
+          transition: dragging ? "none" : "transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1)",
+        }}
+      >
+        {children}
+      </div>
       <button
         type="button"
         aria-label={t.moreActions}
