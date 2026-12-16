@@ -7,7 +7,7 @@ import { AccessError, assertPro, assertViewer, sinceWhere, visibleSince } from "
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { notify } from "@/lib/notify";
+import { notify, previewOf, pushTo } from "@/lib/notify";
 import { readPhoto } from "@/lib/upload-photo";
 import { photoUrl } from "@/lib/photo";
 import { activeMemberWhere, adminHasWritten, adminsWhoWrote, adminUserWhere, areConnected, blockedEitherWay, blockedIds, connectionBetween, isActiveMember } from "@/lib/social";
@@ -129,7 +129,7 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
       : null;
 
     await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body, replyToId: replyTo?.id ?? null, ...(photo ? { photo: { create: photo } } : {}) } });
-    await noticeOfMessage(viewer.user, to);
+    await noticeOfMessage(viewer.user, to, { body, photo: !!photo });
     revalidatePath(`/app/messages/${to}`);
     revalidatePath("/app/messages");
     return { ok: true };
@@ -147,11 +147,23 @@ async function assertCanMessage(viewer: Awaited<ReturnType<typeof assertMessenge
   }
 }
 
-/** One unread "new message" notice per conversation, not one per message. */
-async function noticeOfMessage(from: { id: string; name: string | null }, to: string) {
+/**
+ * Every message reaches the other person's phone, showing who wrote and what (or "📷 Photo").
+ * The in-app list keeps one unread "sent you a message" per conversation, not one per message.
+ */
+async function noticeOfMessage(from: { id: string; name: string | null }, to: string, message: { body: string; photo: boolean; forwarded?: boolean }) {
+  const text = message.body ? previewOf(message.body) : message.photo ? t.notice.photo : "";
+  const n = {
+    type: "message" as const,
+    ...t.notice.message(displayName(from.name)),
+    preview: message.forwarded ? `${t.forwarded}: ${text}` : text,
+    link: `/app/messages/${from.id}`,
+    actorId: from.id,
+  };
   const already = await db.notification.findFirst({ where: { userId: to, actorId: from.id, type: "message", readAt: null } });
-  if (already) await db.notification.update({ where: { id: already.id }, data: { createdAt: new Date() } });
-  else await notify(to, { type: "message", ...t.notice.message(displayName(from.name)), link: `/app/messages/${from.id}`, actorId: from.id });
+  if (!already) return notify(to, n);
+  await db.notification.update({ where: { id: already.id }, data: { createdAt: new Date() } });
+  await pushTo(to, n);
 }
 
 /** The ids sent in the composer's hidden "mentions" field (a JSON list), or none. */
@@ -212,14 +224,16 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
 
     const name = displayName(viewer.user.name);
     const link = `/app/messages/group#m-${created.id}`;
+    // On the phone: "Asha mentioned you" over the message itself.
+    const preview = body ? previewOf(body) : photo ? t.notice.photo : undefined;
     // With @everyone, every other active member (not blocked either way) hears about it once.
     const all = everyone ? (await db.user.findMany({ where: { ...activeMemberWhere(), id: { notIn: [me, ...hidden] } }, select: { id: true } })).map((u) => u.id) : [];
     const told = new Set([...mentioned, ...all]);
     const repliedTo = replyTo && replyTo.userId !== me && !told.has(replyTo.userId) ? replyTo.userId : null;
     await Promise.all([
-      ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), link, actorId: me })),
-      ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), link, actorId: me })),
-      ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), link, actorId: me })] : []),
+      ...mentioned.map((id) => notify(id, { type: "mention", ...t.notice.mention(name), preview, link, actorId: me })),
+      ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), preview, link, actorId: me })),
+      ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), preview, link, actorId: me })] : []),
     ]);
     revalidatePath("/app/messages", "layout");
     return { ok: true };
@@ -346,7 +360,7 @@ export async function forwardMessage(input: { kind: "dm" | "group"; messageId: s
 
     await assertCanMessage(viewer, to);
     await db.message.create({ data: { senderId: viewer.user.id, recipientId: to, body: m.body, forwarded: true, ...(photo ? { photo } : {}) } });
-    await noticeOfMessage(viewer.user, to);
+    await noticeOfMessage(viewer.user, to, { body: m.body, photo: !!m.photo, forwarded: true });
     revalidatePath(`/app/messages/${to}`);
     revalidatePath("/app/messages");
     return { ok: true };

@@ -30,28 +30,55 @@ const privateKey = process.env.VAPID_PRIVATE_KEY;
 const pushReady = Boolean(publicKey && privateKey);
 if (pushReady) webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:hello@example.com", publicKey!, privateKey!);
 
+type Notice = {
+  type: NotificationType;
+  title: string;
+  text: string;
+  link: string;
+  actorId?: string | null;
+  /** What the phone shows under the title instead of `text`, e.g. the message itself. */
+  preview?: string;
+};
+
 /**
  * Records an in-app notification and pushes it to every phone the member turned
  * notifications on for. Push failures never fail the action that caused them;
  * phones that have unsubscribed (404/410) are forgotten.
  */
-export async function notify(userId: string, n: { type: NotificationType; title: string; text: string; link: string; actorId?: string | null }) {
+export async function notify(userId: string, n: Notice) {
   await db.notification.create({ data: { userId, type: n.type, text: n.text, link: n.link, actorId: n.actorId ?? null } });
-  if (!pushReady) return;
+  await pushTo(userId, n);
+}
 
+/** Short enough for a phone's notification: one or two lines. */
+export const previewOf = (text: string, max = 140) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+};
+
+/**
+ * Pushes a notice to the member's phones without adding to their in-app list (e.g. a second
+ * message in a conversation that already has an unread notice). Messages from one person share a
+ * tag, so the phone shows their latest message in place of the last one, as chat apps do.
+ */
+export async function pushTo(userId: string, n: Notice) {
+  if (!pushReady) return;
   const subs = await db.pushSubscription.findMany({ where: { userId } });
-  // The lock screen shows only who and what, never message text.
+  if (!subs.length) return;
+  const chat = n.type === "message";
   const payload = JSON.stringify({
     title: n.title,
-    body: n.text,
+    body: n.preview || n.text,
     url: n.link,
-    tag: n.type === "message" ? `message:${n.actorId}` : `${n.type}:${Date.now()}`,
+    kind: n.type,
+    tag: chat ? `message:${n.actorId}` : `${n.type}:${Date.now()}`,
     timestamp: Date.now(),
   });
   await Promise.all(
     subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
+        // Urgent, so phones in battery saving still show it at once; kept a day if the phone is off.
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, urgency: "high" });
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) await db.pushSubscription.delete({ where: { id: s.id } }).catch(() => {});
@@ -68,7 +95,7 @@ export const pushConfigured = () => pushReady;
  * phones. Runs after the response, a few at a time, so posting stays fast; one failure never stops
  * the rest.
  */
-export function notifyMany(userIds: string[], n: { type: NotificationType; title: string; text: string; link: string; actorId?: string | null }) {
+export function notifyMany(userIds: string[], n: Notice) {
   const ids = [...new Set(userIds)];
   if (!ids.length) return;
   after(async () => {

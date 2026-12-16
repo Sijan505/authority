@@ -173,25 +173,47 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Authority";
+  const url = data.url || "/app";
+  const chat = data.kind === "message" || data.kind === "mention" || data.kind === "group.reply";
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "",
-      // Large icon: the Authority star on ivory. Badge: the small status-bar icon,
-      // which Android draws as a white silhouette, so it is a transparent outline.
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      tag: data.tag || undefined,
-      renotify: Boolean(data.tag),
-      timestamp: data.timestamp || Date.now(),
-      vibrate: [60, 40, 60],
-      lang: "en",
-      data: { url: data.url || "/app" },
-    }),
+    (async () => {
+      // Already reading that conversation, in front of them: no need to buzz.
+      const target = new URL(url, self.location.origin);
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const reading = windows.some((w) => {
+        const at = new URL(w.url);
+        return w.focused && w.visibilityState === "visible" && at.pathname === target.pathname;
+      });
+      if (reading && chat) return;
+      await self.registration.showNotification(title, {
+        body: data.body || "",
+        // Large icon: the Authority star on ivory. Badge: the small status-bar icon,
+        // which Android draws as a white silhouette, so it is a transparent outline.
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        // One notification per conversation: a new message replaces the last and buzzes again.
+        tag: data.tag || undefined,
+        renotify: Boolean(data.tag),
+        timestamp: data.timestamp || Date.now(),
+        vibrate: chat ? [80, 60, 80] : [60, 40, 60],
+        silent: false,
+        lang: "en",
+        // Messages get Reply and Dismiss buttons, as chat apps do (Android and computers).
+        actions: chat
+          ? [
+              { action: "reply", title: "Reply" },
+              { action: "dismiss", title: "Dismiss" },
+            ]
+          : [{ action: "open", title: "Open" }],
+        data: { url },
+      });
+    })(),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.action === "dismiss") return;
   const url = new URL(event.notification.data?.url || "/app", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
