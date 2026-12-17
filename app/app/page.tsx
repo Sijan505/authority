@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
+import { HomeB } from "@/components/HomeB";
 import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
 import { InquiryButton } from "@/components/Inquiry";
@@ -7,6 +8,7 @@ import { MemberCard } from "@/components/MemberCard";
 import { CoverStory, EditorialArticleCard, FacultyPanel, StatCard } from "@/components/editorial";
 import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
+import { HOME_DESIGN } from "@/config/home";
 import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
@@ -14,6 +16,7 @@ import { firstName, memberNumber, partOfDay } from "@/lib/app";
 import { seesBrandCollabs } from "@/lib/brand-collab-access";
 import { db } from "@/lib/db";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
+import { upcomingEvents } from "@/lib/events-server";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
@@ -62,6 +65,13 @@ const SHORTCUTS = [
 // In place of Members once a brand collab is shown to the viewer (lib/brand-collab-access.ts).
 const COLLABS_SHORTCUT = { href: "/app/brand-collabs", key: "collabs", d: "M4 8h16v11H4zM9 8V5.5h6V8M4 13h16" } as const;
 
+type Viewer = Awaited<ReturnType<typeof requireAppAccess>>;
+/** Place lists are open to anyone signed in; the other worlds are the Request Desk, for members. */
+function tileHref(tile: (typeof copy.app.tiles)[number], viewer: Viewer | null, member: boolean) {
+  if (tile.section) return viewer ? `/app/places/${tile.section}` : "/app/account";
+  return member ? `/app/concierge?c=${encodeURIComponent(tile.category)}` : viewer ? "/dashboard/membership" : "/app/account";
+}
+
 function StarMark({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
@@ -76,7 +86,7 @@ export default async function AppHome() {
   const a = copy.app;
   const member = viewer?.plan === "PRO";
   const ed = copy.editorial;
-  const [number, unread, card, stats, latest, comments, fields, collabs] = await Promise.all([
+  const [number, unread, card, stats, latest, comments, fields, collabs, events] = await Promise.all([
     memberNumber(viewer),
     viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null, ...sinceWhere(visibleSince(viewer)) } }) : 0,
     cardFor(viewer),
@@ -85,6 +95,8 @@ export default async function AppHome() {
     facultyComments({ take: 3 }),
     listFields(),
     seesBrandCollabs(viewer),
+    // Variant B shows the next event; the calendar is for members and admins.
+    HOME_DESIGN === "b" && viewer && (member || viewer.isAdmin) ? upcomingEvents(viewer.user.id, 1) : [],
   ]);
   const shortcuts = SHORTCUTS.map((sc) => (collabs && sc.key === "members" ? COLLABS_SHORTCUT : sc));
   // The member's own field first, then the rest, newest first.
@@ -94,6 +106,49 @@ export default async function AppHome() {
   const tier = !viewer ? a.tierGuest : viewer.staff ? copy.nav.admin : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
   const e = copy.home.issue.event;
+
+  if (HOME_DESIGN === "b") {
+    return (
+      <HomeB
+        date={today()}
+        greeting={a.greetingPart(partOfDay())}
+        first={first}
+        tier={tier}
+        member={member || !!viewer?.isAdmin}
+        number={number}
+        card={card}
+        right={
+          <div className="flex shrink-0 items-center gap-2.5">
+            {viewer && (
+              <Link href="/app/notifications" aria-label={unread > 0 ? `${copy.social.notifications} (${unread})` : copy.social.notifications} className="hb-bell">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+                </svg>
+                {unread > 0 && <span className="hb-bell-dot" aria-hidden="true" />}
+              </Link>
+            )}
+            <Link href="/app/account" aria-label={a.tabs.account} className="hb-avatar">
+              {avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatar} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <span className="grid h-full w-full place-items-center font-serif text-lg text-tika">{first.charAt(0) || "A"}</span>
+              )}
+            </Link>
+          </div>
+        }
+        shortcuts={shortcuts}
+        stats={stats}
+        tiles={a.tiles.map((tile) => ({ tile, href: tileHref(tile, viewer, member) }))}
+        fields={fields}
+        ownFieldId={own ?? null}
+        reading={reading}
+        comments={comments}
+        event={events[0] ?? null}
+        join={!!viewer && !member && !viewer.isAdmin}
+      />
+    );
+  }
 
   const right = (
     <div className="flex shrink-0 items-center gap-2">
@@ -206,18 +261,7 @@ export default async function AppHome() {
               return (
                 <Link
                   key={tile.key}
-                  href={
-                    // Place lists are open to anyone signed in; the other worlds are the Request Desk, for members.
-                    tile.section
-                      ? viewer
-                        ? `/app/places/${tile.section}`
-                        : "/app/account"
-                      : member
-                        ? `/app/concierge?c=${encodeURIComponent(tile.category)}`
-                        : viewer
-                          ? "/dashboard/membership"
-                          : "/app/account"
-                  }
+                  href={tileHref(tile, viewer, member)}
                   className="world-card group relative flex aspect-[4/5] w-[78%] max-w-[320px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-5"
                   style={cssVars({ "--tile-accent": c.accent, "--tile-tint": c.tint })}
                 >

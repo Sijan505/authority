@@ -3,12 +3,12 @@ import { copy } from "@/content/copy";
 import type { CardData } from "@/lib/member-card";
 
 /** 12 / 2027, as printed on a card. */
-const validThru = (d: Date) => {
+export const validThru = (d: Date) => {
   const [m, y] = d.toLocaleDateString("en-GB", { month: "2-digit", year: "numeric", timeZone: "Asia/Kathmandu" }).split("/");
   return `${m} / ${y}`;
 };
 /** 000 042 */
-const cardNumber = (n: number) => String(n).padStart(6, "0").replace(/^(\d{3})(\d+)$/, "$1 $2");
+export const cardNumber = (n: number) => String(n).padStart(6, "0").replace(/^(\d{3})(\d+)$/, "$1 $2");
 
 /**
  * The face of the Authority membership card, a landscape card on the theme's cream paper with

@@ -888,6 +888,10 @@ export const copy = {
     readBody: "Articles and stories",
     forumBody: "Your field's discussion",
     radar: "On your radar",
+    // Home, Variant B (components/HomeB.tsx).
+    whereToGo: "Where to go",
+    allEvents: "All events",
+    firstEvent: "The first event",
     viewEvent: "View event",
     hideEvent: "Close",
     notifications: "Replies from the Request Desk",
