@@ -1,0 +1,133 @@
+/**
+ * Members' places in Gaas, Baas and Kapas: the add form, the lists, "My places", admin approval
+ * and the notifications about them. Every word members and admins see for this, in one place.
+ */
+export const placeText = {
+  // Limits (checked on the phone and again on the server).
+  limits: {
+    nameMin: 2,
+    nameMax: 80,
+    areaMax: 80,
+    photosMin: 1,
+    photosMax: 6,
+    photoMaxBytes: 10 * 1024 * 1024, // the original file the member picks
+    photoEdge: 1600, // long side after resizing
+    highlightsMin: 1,
+    highlightsMax: 3,
+    highlightMax: 24,
+    whyMin: 40,
+    whyMax: 300,
+    phoneMax: 40,
+    hoursMax: 120,
+    perDay: 5,
+  },
+
+  status: { pending: "Pending", published: "Published", rejected: "Not approved" } as Record<string, string>,
+
+  list: {
+    empty: "No places here yet. Add the first one.",
+    emptyFiltered: "No places in this category yet.",
+    addedBy: (name: string) => `Added by ${name}`,
+    mine: "Your places",
+    open: "Open",
+    all: "All",
+    signIn: { heading: "Sign in to add a place", body: "Members add places here, with their own photos. Sign in with your username and code.", cta: "Sign in" },
+  },
+
+  cta: {
+    kicker: "Open to every member",
+    heading: "Add your place",
+    body: "Share a place you love, with your own photos. Authority checks it before it shows here.",
+  },
+
+  form: {
+    heading: (section: string) => `Add a place to ${section}`,
+    intro: "Every place is checked by the Authority team before it shows on the list. You'll get a notification when it's published.",
+    name: "Name",
+    namePlaceholder: "e.g. Thakali Bhanchha Ghar",
+    category: "Category",
+    area: "Area or city",
+    areaPlaceholder: "e.g. Jhamsikhel, Lalitpur",
+    photos: "Photos",
+    photosHint: "1 to 6 photos. JPG, PNG or HEIC, up to 10 MB each. Location data is removed.",
+    addPhotos: "Add photos",
+    addMore: "Add more",
+    removePhoto: "Remove photo",
+    cover: "Cover",
+    preparing: "Preparing photos…",
+    uploading: (done: number, total: number) => `Uploading photos… ${done} of ${total}`,
+    highlights: "Highlights",
+    highlightsHint: "1 to 3 short tags, up to 24 characters each.",
+    highlightPlaceholder: ["e.g. Momo", "e.g. Garden seating", "e.g. Open late"],
+    why: "Why check it out",
+    whyHint: "40 to 300 characters: what makes it worth a visit.",
+    phone: "Phone (optional)",
+    hours: "Hours (optional)",
+    hoursPlaceholder: "e.g. 11am–10pm, closed Tuesdays",
+    submit: "Submit for approval",
+    submitting: "Submitting…",
+    submitted: "Thanks! Your place is waiting for approval. We'll let you know when it's published.",
+    duplicateHeading: "Is this the same place?",
+    duplicateBody: "A place with this name in this area is already on Authority:",
+    duplicateConfirm: "It's a different place, submit anyway",
+    duplicateCancel: "Change the details",
+  },
+
+  errors: {
+    form: "Please check the form.",
+    noAccess: "Only members can add places.",
+    name: "Enter a name of 2 to 80 characters.",
+    category: "Choose a category.",
+    area: "Enter the area or city.",
+    photosCount: "Add 1 to 6 photos.",
+    photoType: "This photo couldn't be read. Choose a JPG, PNG or HEIC photo. (On a computer, HEIC photos may need converting to JPG first.)",
+    photoBig: "Each photo must be 10 MB or less.",
+    photoUpload: "A photo didn't upload. Please check your connection and try again.",
+    highlights: "Add 1 to 3 highlights of up to 24 characters each.",
+    why: "Write 40 to 300 characters on why to check it out.",
+    phone: "Enter a valid phone number, or leave it empty.",
+    hours: "Keep the hours under 120 characters.",
+    daily: "You can add up to 5 places a day. Please try again tomorrow.",
+    gone: "This place no longer exists.",
+    reason: "Give a reason (up to 300 characters) so the member knows what to change.",
+  },
+
+  mine: {
+    heading: "Your places",
+    intro: "Places you've added, and whether they're on the list yet.",
+    empty: "You haven't added a place yet.",
+    reason: "Reason",
+    added: "Added",
+  },
+
+  notice: {
+    approved: (name: string, section: string) => ({ title: "Your place is published", text: `AUTHORITY team approved ${name}. It's now on ${section}.` }),
+    rejected: (name: string) => ({ title: "Your place wasn't approved", text: `AUTHORITY team didn't approve ${name}. Tap to see why.` }),
+    newPlace: (who: string, name: string, section: string) => ({ title: "New place to review", text: `${who} added ${name} to ${section}. It's waiting for your approval.` }),
+  },
+
+  admin: {
+    heading: "Places",
+    intro: "Places members added to Gaas, Baas and Kapas. Nothing shows on a list until you approve it. Approving tells the member and puts the place on the list; rejecting tells them your reason.",
+    tabs: { pending: "Pending", published: "Published", rejected: "Not approved" } as Record<string, string>,
+    empty: { pending: "Nothing waiting for approval.", published: "No published places yet.", rejected: "No places turned down." } as Record<string, string>,
+    approve: "Approve",
+    approving: "Approving…",
+    reject: "Reject",
+    rejecting: "Rejecting…",
+    reasonLabel: "Reason, shown to the member",
+    reasonPlaceholder: "e.g. The photos don't show the place clearly.",
+    edit: "Edit",
+    save: "Save changes",
+    saving: "Saving…",
+    remove: "Remove from the list",
+    removeConfirm: "Tap again to remove",
+    approved: "Approved. The member has been told.",
+    rejected: "Rejected. The member has been told why.",
+    saved: "Saved.",
+    removed: "Removed from the list. It can be restored from the backup.",
+    addedBy: "Added by",
+    why: "Why check it out",
+    highlights: "Highlights",
+  },
+} as const;

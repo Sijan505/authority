@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cityCentres, sectionByKey } from "@/config/places";
 import { type Filters, OSM_ATTRIBUTION, buildList, distanceKm, formatDistance, mapsUrl, originFor, parseFilters, parseLocationCookie, resolveCity, toPublicDetail } from "@/lib/places/logic";
-import { type ListEntry, gaasList, kapasList, starterPicks } from "@/config/curated";
+import { type ListEntry, kapasList, starterPicks } from "@/config/curated";
 import { elementsQuery, isOsmId, isPlaceId, parseOsmRef, safePhone, safeUrl, sectionQuery, toRecord } from "@/lib/places/osm";
 import { element, stored } from "./fixtures";
 
@@ -108,7 +108,7 @@ describe("list", () => {
   });
 
   it("only accepts offered filter values", () => {
-    expect(parseFilters(gaas, { category: "cafe", maxKm: "5", sort: "distance" })).toEqual({ category: "cafe", maxKm: 5, sort: "distance" });
+    expect(parseFilters(gaas, { category: "restaurant", maxKm: "5", sort: "distance" })).toEqual({ category: "restaurant", maxKm: 5, sort: "distance" });
     expect(parseFilters(gaas, { category: "hotel", maxKm: "7", sort: "x" })).toEqual(none);
   });
 });
@@ -158,7 +158,8 @@ describe("OpenStreetMap data", () => {
 
 describe("Gaas and Kapas lists", () => {
   const cases = [
-    { key: "gaas", list: gaasList as Record<string, ListEntry[]>, categories: ["cafe", "bakery", "restaurant", "fine-dining"] },
+    // Gaas's old list (cafés and bakeries too) no longer feeds the app: its places were cleared
+    // (scripts/clear-places.ts) and Gaas now has members' restaurants and fine dining only.
     { key: "kapas", list: kapasList as Record<string, ListEntry[]>, categories: ["premium", "suits", "unique"] },
   ];
   it.each(cases)("$key has valid IDs, its section's categories and no repeats in each city", ({ key, list, categories }) => {

@@ -22,6 +22,7 @@ import {
 import { isOsmId, osmUrl } from "@/lib/places/osm";
 import { photoUrl } from "@/lib/photo";
 import { syncPicks, syncSection } from "@/lib/places/sync";
+import { canSeePlace } from "@/lib/places/submissions";
 
 export const LOCATION_COOKIE = "authority_loc";
 
@@ -310,37 +311,40 @@ const adderOf = (
 /** A place photo's URL. Photo IDs never change, so browsers keep them. */
 export const placePhotoUrl = (id: string) => `/api/place-photo/${id}`;
 
-/** A pick's detail page data, or null when hidden or not an Authority pick in this section. */
+/**
+ * A place's detail page data, or null. Members see published places; the member who added a
+ * pending or rejected place, and admins, see it too (with its status). Removed places: admins only.
+ */
 export async function placeDetail(
   osmId: string,
   section: SectionConfig,
-  city: BrowseCity | null,
+  viewer: { user: { id: string }; isAdmin: boolean },
 ) {
   const rows = await db.place.findMany({
-    where: { osmId },
+    where: { osmId, section: section.db, addedById: { not: null } },
     include: {
       addedBy: { select: adderSelect },
       photos: {
         select: { id: true, userId: true },
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
       },
     },
   });
-  if (rows.some((r) => r.isHidden)) return null;
-  const picks = rows.filter(
-    (r) => r.section === section.db && (r.isFeatured || r.addedById),
-  );
-  const row = picks.find((r) => r.city === city) ?? picks[0];
+  const row = rows.find((r) => canSeePlace(r, viewer));
   if (!row) return null;
   return {
     ...toPublicDetail(row, isOsmId(osmId) ? osmUrl(osmId) : null),
     rowId: row.id,
     city: row.city,
     mapsUrl: mapsUrl(row),
-    memberPick: !row.isFeatured && !!row.addedById,
+    memberPick: true,
     addedById: row.addedById,
     adder: adderOf(row.addedBy),
+    addedByName: row.addedByName ?? row.addedBy?.name ?? null,
     description: row.description,
+    highlights: row.highlights,
+    status: row.status,
+    rejectReason: row.rejectReason,
     photos: row.photos.map((p) => ({
       id: p.id,
       userId: p.userId,

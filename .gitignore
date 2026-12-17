@@ -44,3 +44,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Place backups written by scripts/clear-places.ts (may hold members' data)
+/backups/

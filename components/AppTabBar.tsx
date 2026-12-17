@@ -127,7 +127,8 @@ export function AppTabBar() {
   // Phone notifications come on by themselves in the installed app (components/PushToggle.tsx).
   useAutoPush(standalone && !!badges.signedIn);
 
-  const count: Record<string, number> = { connect: badges.requests + badges.messages };
+  // The Connect badge counts unread messages only (requests show in Notifications).
+  const count: Record<string, number> = { connect: badges.messages };
   const items = tabs;
   // Swipe order, left to right: Connect's three screens sit side by side between Articles and Concierge.
   useSwipeTabs(

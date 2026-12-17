@@ -133,6 +133,7 @@ model User {
   groupReactions      GroupMessageReaction[]
   articles            Article[]              @relation("ArticleAuthor")
   placesAdded         Place[]                @relation("PlaceAdder")
+  placesReviewed      Place[]                @relation("PlaceReviewer")
   placePhotos         PlacePhoto[]
   eventsCreated       Event[]                @relation("EventCreator")
   eventRsvps          EventRsvp[]
@@ -796,19 +797,30 @@ model Place {
   authorityNote String?      @map("authority_note")
   isHidden      Boolean      @default(false) @map("is_hidden") // hidden here and everywhere else this place appears
   addedById     String?      @map("added_by_id") // a member's own pick (ID starts with "m-")
-  description   String? // the member's words on why it's their pick
+  description   String? // the member's words on why it's their pick ("Why check it out")
+  /// Members' places need an admin's approval (lib/places/submissions.ts): pending | published | rejected.
+  status        String       @default("published")
+  rejectReason  String?      @map("reject_reason") // shown to the member who added it
+  highlights    String[]     @default([]) // 1–3 short tags, e.g. "Momo", "Garden seating"
+  addedByName   String?      @map("added_by_name") // "Added by", the member's display name when they submitted
+  reviewedAt    DateTime?    @map("reviewed_at")
+  reviewedById  String?      @map("reviewed_by_id")
+  /// Soft delete: set instead of deleting, so the row can be restored (scripts/clear-places.ts).
+  deletedAt     DateTime?    @map("deleted_at")
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  addedBy User?         @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
-  photos  PlacePhoto[]
-  reviews PlaceReview[]
+  addedBy    User?         @relation("PlaceAdder", fields: [addedById], references: [id], onDelete: SetNull)
+  reviewedBy User?         @relation("PlaceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  photos     PlacePhoto[]
+  reviews    PlaceReview[]
 
   @@unique([osmId, section, city])
   @@index([section, city])
   @@index([osmId])
   @@index([cachedAt])
   @@index([addedById])
+  @@index([section, status, deletedAt, createdAt])
   @@map("places")
 }
 
@@ -818,7 +830,11 @@ model PlacePhoto {
   id        String   @id @default(cuid())
   placeId   String   @map("place_id")
   userId    String   @map("user_id")
-  data      Bytes
+  data      Bytes? // older photos, kept in the database; new ones live in Vercel Blob (blobPath)
+  blobPath  String?  @map("blob_path") // private Vercel Blob pathname, served by /api/place-photo/[id]
+  width     Int?
+  height    Int?
+  position  Int      @default(0) // order on the place: 0 is the cover
   createdAt DateTime @default(now()) @map("created_at")
 
   place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)

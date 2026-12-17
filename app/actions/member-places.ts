@@ -2,20 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
-import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { AccessError, canOpenApp, getViewer } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { resolveCity } from "@/lib/places/logic";
-import { isMemberId, safePhone, safeUrl } from "@/lib/places/osm";
 import { PLACE_PHOTOS_PER_UPLOAD, PLACE_PHOTO_MAX_BYTES } from "@/lib/photo";
-import { type ActionState, slugify } from "@/lib/validation";
+import type { ActionState } from "@/lib/validation";
 
 // Members' own picks in Gaas, Baas and Kapas, and the photos anyone in the app adds to a place.
-// Picks and photos go live straight away; the member who added them, or an admin, can remove them.
+// New places are added through app/actions/places.ts (they need an admin's approval). Photos added
+// to a published place go live straight away; the member who added them, or an admin, can remove them.
 
 const t = copy.places.member;
 
@@ -51,154 +48,6 @@ async function readPhotos(
   return out;
 }
 
-const pickSchema = z.object({
-  section: z.string(),
-  city: z.string().optional().default(""),
-  name: z.string().trim().min(2, t.errors.name).max(120, t.errors.name),
-  category: z.string().trim().max(40),
-  area: z.string().trim().min(2, t.errors.area).max(200),
-  phone: z.string().trim().max(40).optional().default(""),
-  website: z.string().trim().max(500).optional().default(""),
-  description: z
-    .string()
-    .trim()
-    .min(10, t.errors.description)
-    .max(500, t.errors.descriptionLong),
-});
-
-/** Adds a member's own pick, with at least one photo, then opens its page. */
-export async function addMemberPlace(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  let target = "";
-  const result = await runAction(
-    "member-place",
-    { max: 10, windowSeconds: 3600 },
-    async (): Promise<ActionState> => {
-      const viewer = await member();
-      const v = pickSchema.safeParse(
-        Object.fromEntries(
-          [
-            "section",
-            "city",
-            "name",
-            "category",
-            "area",
-            "phone",
-            "website",
-            "description",
-          ].map((k) => [k, formData.get(k) ?? ""]),
-        ),
-      );
-      if (!v.success) {
-        const errors = Object.fromEntries(
-          v.error.issues.map((i) => [String(i.path[0]), i.message]),
-        );
-        return { message: v.error.issues[0]?.message ?? t.errors.form, errors };
-      }
-      const d = v.data;
-      const section = sectionByKey(d.section);
-      if (!section) return { message: t.errors.form };
-      const { city } = resolveCity(viewer.user.city, d.city, viewer.isAdmin);
-      if (!city) return { message: t.errors.city };
-      const cat = section.categories.find((c) => c.key === d.category);
-      if (!cat)
-        return {
-          message: t.errors.category,
-          errors: { category: t.errors.category },
-        };
-      const phone = d.phone ? safePhone(d.phone) : null;
-      if (d.phone && !phone)
-        return { message: t.errors.phone, errors: { phone: t.errors.phone } };
-      const website = d.website ? safeUrl(d.website) : null;
-      if (d.website && !website)
-        return {
-          message: t.errors.website,
-          errors: { website: t.errors.website },
-        };
-
-      const where = { section: section.db, city };
-      const same = await db.place.findFirst({
-        where: {
-          ...where,
-          isHidden: false,
-          name: { equals: d.name, mode: "insensitive" },
-          OR: [{ isFeatured: true }, { addedById: { not: null } }],
-        },
-        select: { osmId: true },
-      });
-      if (same)
-        return {
-          message: t.errors.duplicate,
-          errors: { name: t.errors.duplicate },
-        };
-
-      const photos = await readPhotos(formData, 1);
-      if (typeof photos === "string")
-        return { message: photos, errors: { photos } };
-
-      // m-kathmandu-the-place-name, -2 if taken.
-      const stem = `m-${city.toLowerCase()}-${
-        slugify(d.name)
-          .replace(/[^a-z0-9-]/g, "")
-          .replace(/-+/g, "-")
-          .replace(/^-|-$/g, "")
-          .slice(0, 60) || "place"
-      }`;
-      const taken = new Set(
-        (
-          await db.place.findMany({
-            where: { osmId: { startsWith: stem } },
-            select: { osmId: true },
-          })
-        ).map((p) => p.osmId),
-      );
-      let osmId = stem;
-      for (let n = 2; taken.has(osmId); n++) osmId = `${stem}-${n}`;
-      if (!isMemberId(osmId))
-        return { message: t.errors.name, errors: { name: t.errors.name } };
-
-      const place = await db.place.create({
-        data: {
-          osmId,
-          ...where,
-          name: d.name,
-          category: cat.key,
-          typeLabel: cat.label,
-          address: d.area,
-          phone,
-          website,
-          description: d.description,
-          addedById: viewer.user.id,
-          photos: {
-            create: photos.map((data) => ({ data, userId: viewer.user.id })),
-          },
-        },
-        select: { id: true },
-      });
-      await audit(db, {
-        actorId: viewer.user.id,
-        action: "place.member-add",
-        targetType: "place",
-        targetId: osmId,
-        details: {
-          section: section.db,
-          city,
-          name: d.name,
-          photos: photos.length,
-          row: place.id,
-        },
-      });
-      revalidatePath("/app/places", "layout");
-      target = `/app/places/${section.key}/${osmId}${!viewer.isAdmin && viewer.user.city === city ? "" : `?city=${city}`}`;
-      return { ok: true, message: t.added };
-    },
-  );
-  if (result.ok && target) redirect(target);
-  return result;
-}
-
 /** Adds photos to any place in the app (an Authority pick or a member's). */
 export async function addPlacePhotos(
   _prev: ActionState,
@@ -218,10 +67,12 @@ export async function addPlacePhotos(
           isHidden: true,
           isFeatured: true,
           addedById: true,
+          status: true,
+          deletedAt: true,
           _count: { select: { photos: true } },
         },
       });
-      if (!place || place.isHidden || (!place.isFeatured && !place.addedById))
+      if (!place || place.isHidden || place.deletedAt || place.status !== "published" || !place.addedById)
         return { message: t.errors.form };
       const photos = await readPhotos(formData, 1);
       if (typeof photos === "string") return { message: photos };
@@ -306,7 +157,8 @@ export async function removeMemberPlace(
         (place.addedById !== viewer.user.id && !viewer.isAdmin)
       )
         return { message: t.errors.notYours };
-      await db.place.delete({ where: { id: place.id } });
+      // Soft delete, so it can be restored.
+      await db.place.update({ where: { id: place.id }, data: { deletedAt: new Date() } });
       await audit(db, {
         actorId: viewer.user.id,
         action: "place.member-remove",

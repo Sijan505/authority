@@ -1,97 +1,103 @@
 "use client";
 
-import { useActionState } from "react";
-import { adminPlaceAction } from "@/app/actions/admin-places";
-import { FormMessage, SubmitButton } from "@/components/forms";
+import { useActionState, useState } from "react";
+import { approvePlace, editPlace, rejectPlace, removePlace } from "@/app/actions/places";
+import { FormMessage, PendingButton } from "@/components/forms";
+import { placeText } from "@/content/place-submissions";
 import type { ActionState } from "@/lib/validation";
 
-const initial: ActionState = {};
+const t = placeText.admin;
+const f = placeText.form;
+const L = placeText.limits;
 
-type Base = { section: string; city: string; placeId?: string };
+export type AdminPlace = {
+  id: string;
+  name: string;
+  category: string | null;
+  area: string;
+  highlights: string[];
+  why: string;
+  phone: string | null;
+  hours: string | null;
+};
 
-function Hidden({ section, city, placeId }: Base) {
+/** Approve, reject with a reason, edit, or remove one place. Results show as the admin popup. */
+export function PlaceReview({ place, status, categories }: { place: AdminPlace; status: string; categories: { key: string; label: string }[] }) {
+  const [approveState, approve, approving] = useActionState(approvePlace, {} as ActionState);
+  const [rejectState, reject, rejecting] = useActionState(rejectPlace, {} as ActionState);
+  const [removeState, remove, removing] = useActionState(removePlace, {} as ActionState);
+  const [mode, setMode] = useState<"none" | "reject" | "edit">("none");
+  const [armed, setArmed] = useState(false);
+
   return (
-    <>
-      <input type="hidden" name="section" value={section} />
-      <input type="hidden" name="city" value={city} />
-      {placeId && <input type="hidden" name="placeId" value={placeId} />}
-    </>
-  );
-}
-
-/** One or more buttons that run an admin place action (each button sets `op`). */
-export function PlaceButtons({ buttons, ...base }: Base & { buttons: { op: string; label: string; ghost?: boolean }[] }) {
-  const [state, action] = useActionState(adminPlaceAction, initial);
-  return (
-    <form action={action} className="inline-flex flex-wrap items-center gap-2">
-      <Hidden {...base} />
-      {buttons.map((b) => (
-        <SubmitButton key={b.op} name="op" value={b.op} className={b.ghost ? "adm-manage" : "btn btn-sm"}>
-          {b.label}
-        </SubmitButton>
-      ))}
-      <FormMessage state={state} />
-    </form>
-  );
-}
-
-export function NoteForm({ note, ...base }: Base & { note: string | null }) {
-  const [state, action] = useActionState(adminPlaceAction, initial);
-  return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <Hidden {...base} />
-      <input type="hidden" name="op" value="note" />
-      <label className="sr-only" htmlFor={`note-${base.placeId}`}>
-        Authority note
-      </label>
-      <input id={`note-${base.placeId}`} name="note" defaultValue={note ?? ""} maxLength={280} placeholder="Short Authority note (optional)" className="input mt-0 min-w-56 flex-1 py-1.5 text-sm" />
-      <SubmitButton className="adm-manage">Save note</SubmitButton>
-      <FormMessage state={state} />
-    </form>
-  );
-}
-
-/** Feature or hide any OpenStreetMap place by its link or ID. */
-export function AddPlaceForm(base: Base) {
-  const [state, action] = useActionState(adminPlaceAction, initial);
-  return (
-    <form action={action} className="space-y-3">
-      <Hidden {...base} />
-      <label className="block text-sm">
-        OpenStreetMap link or ID
-        <input name="placeId" required maxLength={300} placeholder="https://www.openstreetmap.org/node/123…" className="input mt-1 text-sm" />
-      </label>
-      <label className="block text-sm">
-        Authority note (for picks, optional)
-        <input name="note" maxLength={280} className="input mt-1 text-sm" />
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <SubmitButton name="op" value="add-feature" className="btn btn-sm" pending="Looking it up…">
-          Add as Authority pick
-        </SubmitButton>
-        <SubmitButton name="op" value="add-hide" className="adm-manage">
-          Hide this place
-        </SubmitButton>
+    <div className="mt-4 space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {status !== "published" && (
+          <form action={approve}>
+            <input type="hidden" name="id" value={place.id} />
+            <PendingButton pending={approving} pendingLabel={t.approving} className="btn btn-sm">
+              {t.approve}
+            </PendingButton>
+          </form>
+        )}
+        {status !== "rejected" && (
+          <button type="button" onClick={() => setMode(mode === "reject" ? "none" : "reject")} className="btn btn-sm btn-alt" aria-expanded={mode === "reject"}>
+            {t.reject}
+          </button>
+        )}
+        <button type="button" onClick={() => setMode(mode === "edit" ? "none" : "edit")} className="btn btn-sm btn-alt" aria-expanded={mode === "edit"}>
+          {t.edit}
+        </button>
+        <form
+          action={remove}
+          onSubmit={(e) => {
+            if (!armed) {
+              e.preventDefault();
+              setArmed(true);
+            }
+          }}
+        >
+          <input type="hidden" name="id" value={place.id} />
+          <PendingButton pending={removing} pendingLabel="…" className="btn btn-sm btn-alt !text-error">
+            {armed ? t.removeConfirm : t.remove}
+          </PendingButton>
+        </form>
       </div>
-      <FormMessage state={state} />
-    </form>
+      <FormMessage state={approveState} />
+      <FormMessage state={removeState} />
+
+      {mode === "reject" && (
+        <form action={reject} className="space-y-2">
+          <input type="hidden" name="id" value={place.id} />
+          <label className="block">
+            <span className="text-sm text-mute">{t.reasonLabel}</span>
+            <textarea name="reason" required minLength={3} maxLength={300} rows={2} placeholder={t.reasonPlaceholder} className="input mt-1 w-full" />
+          </label>
+          <PendingButton pending={rejecting} pendingLabel={t.rejecting} className="btn btn-sm">
+            {t.reject}
+          </PendingButton>
+          <FormMessage state={rejectState} />
+        </form>
+      )}
+
+      {mode === "edit" && <EditPlace place={place} categories={categories} />}
+    </div>
   );
 }
 
-/** Add a place OpenStreetMap doesn't have, by its name, category and area. */
-export function AddListedForm({ categories, ...base }: Base & { categories: { key: string; label: string }[] }) {
-  const [state, action] = useActionState(adminPlaceAction, initial);
+function EditPlace({ place, categories }: { place: AdminPlace; categories: { key: string; label: string }[] }) {
+  const [state, action, pending] = useActionState(editPlace, {} as ActionState);
+  const hl = [...place.highlights, "", "", ""].slice(0, L.highlightsMax);
   return (
-    <form action={action} className="space-y-3">
-      <Hidden {...base} />
-      <input type="hidden" name="op" value="add-listed" />
-      <label className="block text-sm">
-        Name
-        <input name="name" required minLength={2} maxLength={200} className="input mt-1 text-sm" />
+    <form action={action} className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+      <input type="hidden" name="id" value={place.id} />
+      <label className="block">
+        <span className="text-sm text-mute">{f.name}</span>
+        <input name="name" defaultValue={place.name} required maxLength={L.nameMax} className="input mt-1 w-full" />
       </label>
-      <label className="block text-sm">
-        Category
-        <select name="category" required defaultValue={categories[0]?.key} className="input mt-1 text-sm">
+      <label className="block">
+        <span className="text-sm text-mute">{f.category}</span>
+        <select name="category" defaultValue={place.category ?? ""} className="input mt-1 w-full">
           {categories.map((c) => (
             <option key={c.key} value={c.key}>
               {c.label}
@@ -99,24 +105,36 @@ export function AddListedForm({ categories, ...base }: Base & { categories: { ke
           ))}
         </select>
       </label>
-      <label className="block text-sm">
-        Area or address (optional)
-        <input name="area" maxLength={300} placeholder="e.g. Durbar Marg" className="input mt-1 text-sm" />
+      <label className="block">
+        <span className="text-sm text-mute">{f.area}</span>
+        <input name="area" defaultValue={place.area} required maxLength={L.areaMax} className="input mt-1 w-full" />
       </label>
-      <label className="block text-sm">
-        Phone (optional)
-        <input name="phone" type="tel" maxLength={40} className="input mt-1 text-sm" />
+      <fieldset>
+        <legend className="text-sm text-mute">{f.highlights}</legend>
+        <div className="mt-1 grid grid-cols-3 gap-2">
+          {hl.map((h, i) => (
+            <input key={i} name="highlight" defaultValue={h} maxLength={L.highlightMax} aria-label={`${f.highlights} ${i + 1}`} className="input w-full" />
+          ))}
+        </div>
+      </fieldset>
+      <label className="block sm:col-span-2">
+        <span className="text-sm text-mute">{f.why}</span>
+        <textarea name="why" defaultValue={place.why} required minLength={L.whyMin} maxLength={L.whyMax} rows={3} className="input mt-1 w-full" />
       </label>
-      <label className="block text-sm">
-        Website (optional)
-        <input name="website" maxLength={500} placeholder="https://…" className="input mt-1 text-sm" />
+      <label className="block">
+        <span className="text-sm text-mute">{f.phone}</span>
+        <input name="phone" defaultValue={place.phone ?? ""} maxLength={L.phoneMax} className="input mt-1 w-full" />
       </label>
-      <label className="block text-sm">
-        Authority note (optional)
-        <input name="note" maxLength={280} className="input mt-1 text-sm" />
+      <label className="block">
+        <span className="text-sm text-mute">{f.hours}</span>
+        <input name="hours" defaultValue={place.hours ?? ""} maxLength={L.hoursMax} className="input mt-1 w-full" />
       </label>
-      <SubmitButton className="btn btn-sm">Add as Authority pick</SubmitButton>
-      <FormMessage state={state} />
+      <div className="sm:col-span-2">
+        <PendingButton pending={pending} pendingLabel={t.saving} className="btn btn-sm">
+          {t.save}
+        </PendingButton>
+        <FormMessage state={state} />
+      </div>
     </form>
   );
 }

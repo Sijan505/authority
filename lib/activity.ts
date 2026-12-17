@@ -44,6 +44,10 @@ const LABELS: Record<string, string> = {
   "place.reorder": "Reordered places",
   "place.starter": "Changed starter places",
   "place.sync": "Refreshed places",
+  "place.approve": "Approved a member's place",
+  "place.reject": "Turned down a member's place",
+  "place.edit": "Edited a member's place",
+  "place.remove": "Removed a place",
   "shareholder.create": "Added shareholder",
   "shareholder.update": "Updated shareholder",
   "shareholder.delete": "Removed shareholder",
@@ -64,7 +68,7 @@ const LABELS: Record<string, string> = {
 };
 
 // Sign-ins, and things an admin does as a member, are not admin updates.
-const SKIP = ["admin.password_login", "member.code_login", "problem.create", "review.place.save", "review.event.save"];
+const SKIP = ["admin.password_login", "member.code_login", "problem.create", "place.submit", "review.place.save", "review.event.save"];
 
 function humanize(action: string) {
   const s = action.replace(/[._]/g, " ");

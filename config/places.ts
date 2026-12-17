@@ -25,12 +25,9 @@ export const placeSections: SectionConfig[] = [
     db: "GAAS",
     name: "Gaas",
     kicker: "Taste",
-    description: "Highly rated cafés, bakeries, restaurants and fine dining, picked by Authority.",
-    // Only places on the Gaas list (config/curated.ts) are shown. Fine dining has no
-    // OpenStreetMap tag, so that category comes from the list, never from a sync.
+    description: "Restaurants and fine dining, added by members and approved by Authority.",
+    // Members add places (lib/places/submissions.ts); an admin approves each one.
     categories: [
-      { key: "cafe", label: "Café", osm: [["amenity", "cafe"]] },
-      { key: "bakery", label: "Bakery", osm: [["shop", "bakery"], ["shop", "pastry"]] },
       { key: "restaurant", label: "Restaurant", osm: [["amenity", "restaurant"]] },
       { key: "fine-dining", label: "Fine dining", osm: [] },
     ],
@@ -40,7 +37,7 @@ export const placeSections: SectionConfig[] = [
     db: "BAAS",
     name: "Baas",
     kicker: "Stay",
-    description: "The finest hotels and resorts, picked by Authority.",
+    description: "Hotels, resorts and guest houses, added by members and approved by Authority.",
     categories: [
       { key: "hotel", label: "Hotel", osm: [["tourism", "hotel"]] },
       { key: "resort", label: "Resort", osm: [["leisure", "resort"]] },
@@ -52,7 +49,7 @@ export const placeSections: SectionConfig[] = [
     db: "KAPAS",
     name: "Kapas",
     kicker: "Clothes",
-    description: "Premium fashion, custom suits and unique finds, picked by Authority.",
+    description: "Premium fashion, custom suits and unique finds, added by members and approved by Authority.",
     // Only stores on the Kapas list (config/curated.ts) are shown, with the list's category.
     categories: [
       { key: "premium", label: "Premium fashion", osm: [["shop", "clothes"], ["shop", "fashion"]] },

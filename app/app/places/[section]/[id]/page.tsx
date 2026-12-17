@@ -15,7 +15,7 @@ import { RatingSummary } from "@/components/Stars";
 import { sectionByKey } from "@/config/places";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
-import { resolveCity } from "@/lib/places/logic";
+import { placeText } from "@/content/place-submissions";
 import { isPlaceId } from "@/lib/places/osm";
 import { placeDetail } from "@/lib/places/service";
 import { loadReviews } from "@/lib/reviews";
@@ -25,12 +25,10 @@ export const metadata = { title: "Place" };
 /** One place: photos, who picked it and why, address, phone, opening hours and website. */
 export default async function PlacePage({
   params,
-  searchParams,
 }: PageProps<"/app/places/[section]/[id]">) {
   const { section: key, id } = await params;
   const section = sectionByKey(key);
   if (!section || !isPlaceId(id)) notFound();
-  const sp = await searchParams;
   const t = copy.places;
   const viewer = await requireAppAccess();
 
@@ -50,12 +48,11 @@ export default async function PlacePage({
     );
   }
 
-  const { city, canPick } = resolveCity(viewer.user.city, sp.city, viewer.isAdmin);
-  // Hidden by an admin, or not listed in this section.
-  const place = await placeDetail(id, section, city);
+  // Pending or rejected: only its author and admins. Removed or hidden: nobody.
+  const place = await placeDetail(id, section, viewer);
   if (!place) notFound();
 
-  const back = `/app/places/${section.key}${canPick && city ? `?city=${city}` : ""}`;
+  const back = `/app/places/${section.key}`;
   const d = t.detail;
   const look = sectionLook(section.key);
   const site = place.website
@@ -208,6 +205,22 @@ export default async function PlacePage({
           {place.name}
         </h1>
         {place.type && <p className="mt-0.5 text-mute">{place.type}</p>}
+        {/* Only the member who added it (and admins) ever see a place that isn't published yet. */}
+        {place.status !== "published" && (
+          <p role="status" className={`mt-3 rounded-xl px-3.5 py-2.5 text-[0.875rem] ${place.status === "rejected" ? "bg-error/10 text-error" : "bg-[#b07a14]/10 text-[#7a5410] dark:text-[#e2b65a]"}`}>
+            <span className="font-medium">{placeText.status[place.status] ?? place.status}</span>
+            {place.status === "pending" ? " · Waiting for the Authority team to approve it." : place.rejectReason ? ` · ${place.rejectReason}` : ""}
+          </p>
+        )}
+        {place.highlights.length > 0 && (
+          <p className="mt-3 flex flex-wrap gap-1.5">
+            {place.highlights.map((h) => (
+              <span key={h} className="rounded-full bg-[#b07a14]/10 px-2.5 py-0.5 text-[0.75rem] text-[#7a5410] dark:text-[#e2b65a]">
+                {h}
+              </span>
+            ))}
+          </p>
+        )}
         <RatingSummary average={reviews.average} count={reviews.count} className="mt-2" />
         {place.memberPick && place.adder && (
           <Link
@@ -223,7 +236,7 @@ export default async function PlacePage({
               {place.addedById === me ? m.yours : m.by}
             </span>
             {place.addedById !== me && (
-              <span className="font-medium">{place.adder.name}</span>
+              <span className="font-medium">{place.addedByName ?? place.adder.name}</span>
             )}
           </Link>
         )}
@@ -271,7 +284,7 @@ export default async function PlacePage({
             className="ed-card ed-stat-feature mt-5 p-5"
           >
             <h2 id="why-h" className="ed-kicker text-tika">
-              {m.why((place.adder?.name ?? "").split(/\s+/)[0] || m.pick)}
+              {placeText.admin.why}
             </h2>
             <p className="relative mt-2 pl-6 font-serif text-[1.125rem] leading-snug whitespace-pre-line italic">
               <span className="ed-quote" aria-hidden="true">

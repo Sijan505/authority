@@ -36,17 +36,17 @@ describe("commands", () => {
   });
 
   it("adds a place with its category and optional details", () => {
-    expect(cmd("add Cafe X to gaas kathmandu as cafe at Jhamsikhel, Lalitpur phone +977 980-0000000 note Great flat white")).toMatchObject({
+    expect(cmd("add Cafe X to gaas kathmandu as restaurant at Jhamsikhel, Lalitpur phone +977 980-0000000 note Great flat white")).toMatchObject({
       kind: "add",
       name: "Cafe X",
       where: { city: "Kathmandu" },
-      category: "cafe",
+      category: "restaurant",
       area: "Jhamsikhel, Lalitpur",
       phone: "+977 980-0000000",
       note: "Great flat white",
     });
     expect(cmd("add Trisara to gaas pokhara as fine dining")).toMatchObject({ category: "fine-dining", area: "", phone: "", note: "" });
-    expect(err("add Cafe X to gaas kathmandu")).toContain("cafe, bakery, restaurant, fine-dining");
+    expect(err("add Cafe X to gaas kathmandu")).toContain("restaurant, fine-dining");
     expect(err("add Cafe X to gaas kathmandu as hotel")).toContain('"hotel" isn\'t a Gaas category');
   });
 
@@ -76,7 +76,8 @@ describe("commands", () => {
 describe("categories", () => {
   it("match by key or label, ignoring case, accents and dashes", () => {
     const gaas = sectionByKey("gaas")!;
-    expect(findCategory(gaas, "Café")?.key).toBe("cafe");
+    expect(findCategory(gaas, "Réstaurant")?.key).toBe("restaurant");
+    expect(findCategory(gaas, "Café")).toBeNull(); // no cafés in Gaas any more
     expect(findCategory(gaas, "fine dining")?.key).toBe("fine-dining");
     expect(findCategory(gaas, "FINE-DINING")?.key).toBe("fine-dining");
     expect(findCategory(gaas, "pub")).toBeNull();
