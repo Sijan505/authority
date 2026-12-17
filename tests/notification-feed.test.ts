@@ -78,6 +78,14 @@ describe("Notifications feed", () => {
     expect(sentence(nameless[0].rows[0].parts)).toBe("A member sent you a message.");
   });
 
+  it("a message from the team reads “AUTHORITY team: …”, and two never collapse into one", () => {
+    const msg = (text: string) => item({ actor: admin, type: "admin.message", text, link: "/app/events" });
+    const g = feed([msg("Winter supper: Seats open tonight."), msg("Reminder: Dress code is black tie.")]);
+    expect(g[0].rows).toHaveLength(2);
+    expect(sentence(g[0].rows[0].parts)).toBe("AUTHORITY team: Winter supper: Seats open tonight.");
+    expect(g[0].rows[0].parts[0]).toEqual({ bold: true, text: "AUTHORITY team" });
+  });
+
   it("marks a row unread if any event in it is unread", () => {
     const g = feed([item({ actor: kramash, readAt: NOW }), item({ actor: kramash, readAt: null })]);
     expect(g[0].rows[0].unread).toBe(true);

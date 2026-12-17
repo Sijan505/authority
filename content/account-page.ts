@@ -3,17 +3,15 @@
 
 export const accountText = {
   memberNo: (n: number | null, pro: boolean) => [n ? `Member no. ${String(n).padStart(3, "0")}` : null, pro ? "Pro" : null].filter(Boolean).join(" · "),
-  complete: {
-    title: (pct: number) => `Profile ${pct}% complete`,
-    finish: "Finish ›",
+  profile: {
+    picks: "picks",
+    collabs: "collabs",
+    since: "Member since",
+    edit: "Edit profile",
+    share: "Share",
+    copied: "Link copied",
+    view: "View my profile",
   },
-  plan: {
-    kicker: (pro: boolean, staff: boolean) => (staff && !pro ? "Account · Admin" : pro ? "Membership · Pro" : "Membership"),
-    daysLeft: (d: number) => `${d} day${d === 1 ? "" : "s"} left`,
-    admin: "Admin account",
-    none: "Not a member yet",
-  },
-  quick: { collab: "Collab", addPlace: "Add place", card: "My card", picks: "My picks", alerts: "Alerts" },
   sections: { details: "Your details", card: "Your card", preferences: "Preferences" },
   phone: "Phone notifications",
   phoneNote: "On this device",

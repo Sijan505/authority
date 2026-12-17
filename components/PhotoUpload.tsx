@@ -242,6 +242,7 @@ export function PhotoUpload({
   current,
   hasUploaded,
   variant = "row",
+  tileSize = 72,
   children,
 }: {
   name: string | null;
@@ -250,6 +251,8 @@ export function PhotoUpload({
   /** "profile": a large centred photo with a camera button. `children` sit under it.
    *  "tile": a rounded-square photo with a pencil button, for the top of Account. */
   variant?: "row" | "profile" | "tile";
+  /** The tile's width and height in px. */
+  tileSize?: number;
   children?: React.ReactNode;
 }) {
   const [upState, upload] = useActionState(uploadPhoto, {} as ActionState);
@@ -297,7 +300,7 @@ export function PhotoUpload({
         <input type="file" accept="image/*" onChange={onPick} className="sr-only" id="photo-input" />
         <label htmlFor="photo-input" aria-label={current || preview ? t.change : t.add} className={`relative block cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>
           <span className="flex overflow-hidden rounded-[30%] border-2 border-tika">
-            <Avatar name={name} image={preview ?? current} size={72} shape="square" />
+            <Avatar name={name} image={preview ?? current} size={tileSize} shape="square" />
           </span>
           <span className="absolute -right-1.5 -bottom-1.5 grid h-[26px] w-[26px] place-items-center rounded-[9px] border-2 border-ivory bg-[#2e1209] text-[#d9a441]" aria-hidden="true">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

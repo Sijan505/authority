@@ -26,7 +26,10 @@ export type NotificationType =
   | "exchange.declined"
   | "place.new"
   | "place.approved"
-  | "place.rejected";
+  | "place.rejected"
+  | "brand.new"
+  | "brand.interest"
+  | "admin.message";
 
 const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const privateKey = process.env.VAPID_PRIVATE_KEY;

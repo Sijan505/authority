@@ -108,45 +108,49 @@ model User {
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  field               Field?                 @relation(fields: [fieldId], references: [id])
-  application         Application?
-  subscriptions       Subscription[]
-  payments            Payment[]              @relation("PaymentUser")
-  verifiedPayments    Payment[]              @relation("PaymentVerifier")
-  comments            Comment[]
-  posts               DiscussionPost[]
-  reports             Report[]               @relation("Reporter")
-  resolvedReports     Report[]               @relation("Resolver")
-  blocking            UserBlock[]            @relation("Blocker")
-  blockedBy           UserBlock[]            @relation("Blocked")
-  auditLogs           AuditLog[]
-  requests            ConciergeRequest[]
-  sentConnections     Connection[]           @relation("ConnectionRequester")
-  receivedConnections Connection[]           @relation("ConnectionAddressee")
-  sentMessages        Message[]              @relation("MessageSender")
-  receivedMessages    Message[]              @relation("MessageRecipient")
-  notifications       Notification[]         @relation("NotificationUser")
-  causedNotifications Notification[]         @relation("NotificationActor")
-  pushSubscriptions   PushSubscription[]
-  groupMessages       GroupMessage[]
-  messageReactions    MessageReaction[]
-  groupReactions      GroupMessageReaction[]
-  articles            Article[]              @relation("ArticleAuthor")
-  placesAdded         Place[]                @relation("PlaceAdder")
-  placesReviewed      Place[]                @relation("PlaceReviewer")
-  placePhotos         PlacePhoto[]
-  eventsCreated       Event[]                @relation("EventCreator")
-  eventRsvps          EventRsvp[]
-  placeReviews        PlaceReview[]
-  eventReviews        EventReview[]
-  problemReports      ProblemReport[]        @relation("ProblemReporter")
-  problemsResolved    ProblemReport[]        @relation("ProblemResolver")
-  exchangePosts       ExchangePost[]         @relation("ExchangePoster")
-  exchangeReviewed    ExchangePost[]         @relation("ExchangeReviewer")
-  exchangeInterests   ExchangeInterest[]     @relation("ExchangeInterestSender")
-  exchangeReports     ExchangeReport[]       @relation("ExchangeReporter")
-  joinEvent           MemberJoinEvent?
-  joinNoticeTests     JoinNoticeBatch[]      @relation("JoinNoticeTester")
+  field                Field?                 @relation(fields: [fieldId], references: [id])
+  application          Application?
+  subscriptions        Subscription[]
+  payments             Payment[]              @relation("PaymentUser")
+  verifiedPayments     Payment[]              @relation("PaymentVerifier")
+  comments             Comment[]
+  posts                DiscussionPost[]
+  reports              Report[]               @relation("Reporter")
+  resolvedReports      Report[]               @relation("Resolver")
+  blocking             UserBlock[]            @relation("Blocker")
+  blockedBy            UserBlock[]            @relation("Blocked")
+  auditLogs            AuditLog[]
+  requests             ConciergeRequest[]
+  sentConnections      Connection[]           @relation("ConnectionRequester")
+  receivedConnections  Connection[]           @relation("ConnectionAddressee")
+  sentMessages         Message[]              @relation("MessageSender")
+  receivedMessages     Message[]              @relation("MessageRecipient")
+  notifications        Notification[]         @relation("NotificationUser")
+  causedNotifications  Notification[]         @relation("NotificationActor")
+  pushSubscriptions    PushSubscription[]
+  groupMessages        GroupMessage[]
+  messageReactions     MessageReaction[]
+  groupReactions       GroupMessageReaction[]
+  articles             Article[]              @relation("ArticleAuthor")
+  placesAdded          Place[]                @relation("PlaceAdder")
+  placesReviewed       Place[]                @relation("PlaceReviewer")
+  brandCollabsCreated  BrandCollab[]          @relation("BrandCollabCreator")
+  brandCollabInterests BrandCollabInterest[]
+  broadcastsSent       AdminBroadcast[]       @relation("BroadcastSender")
+  broadcastsReceived   AdminBroadcast[]       @relation("BroadcastTarget")
+  placePhotos          PlacePhoto[]
+  eventsCreated        Event[]                @relation("EventCreator")
+  eventRsvps           EventRsvp[]
+  placeReviews         PlaceReview[]
+  eventReviews         EventReview[]
+  problemReports       ProblemReport[]        @relation("ProblemReporter")
+  problemsResolved     ProblemReport[]        @relation("ProblemResolver")
+  exchangePosts        ExchangePost[]         @relation("ExchangePoster")
+  exchangeReviewed     ExchangePost[]         @relation("ExchangeReviewer")
+  exchangeInterests    ExchangeInterest[]     @relation("ExchangeInterestSender")
+  exchangeReports      ExchangeReport[]       @relation("ExchangeReporter")
+  joinEvent            MemberJoinEvent?
+  joinNoticeTests      JoinNoticeBatch[]      @relation("JoinNoticeTester")
 
   @@index([fieldId])
   @@map("users")
@@ -1037,4 +1041,64 @@ model ExchangeReport {
 
   @@index([status, createdAt])
   @@map("exchange_reports")
+}
+
+/// A brand's collaboration posted by an admin (Brand collabs in the app). Members say they're interested.
+model BrandCollab {
+  id          String    @id @default(cuid())
+  brand       String
+  title       String
+  details     String
+  category    String // lib/brand-collabs.ts: styling | content | modelling | events
+  city        String    @default("")
+  deadline    DateTime? // last day to say you're interested (end of that day, Nepal time)
+  photoPath   String?   @map("photo_path") // private Vercel Blob path
+  status      String    @default("open") // open | closed
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  createdBy User?                 @relation("BrandCollabCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  interests BrandCollabInterest[]
+
+  @@index([status, createdAt])
+  @@map("brand_collabs")
+}
+
+/// A member's "I'm interested" on a brand collab, with an optional note for the team.
+model BrandCollabInterest {
+  id        String   @id @default(cuid())
+  collabId  String   @map("collab_id")
+  userId    String   @map("user_id")
+  note      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  collab BrandCollab @relation(fields: [collabId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([collabId, userId])
+  @@index([userId])
+  @@map("brand_collab_interests")
+}
+
+/// A notification an admin wrote and sent to members from Admin → Notifications.
+model AdminBroadcast {
+  id         String   @id @default(cuid())
+  title      String
+  text       String
+  link       String
+  audience   String // all | field | member
+  fieldId    String?  @map("field_id")
+  targetId   String?  @map("target_id") // the one member, when audience is "member"
+  recipients Int      @default(0)
+  failed     Int      @default(0)
+  status     String   @default("sending") // sending | sent
+  sentById   String?  @map("sent_by_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  sentBy User? @relation("BroadcastSender", fields: [sentById], references: [id], onDelete: SetNull)
+  target User? @relation("BroadcastTarget", fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("admin_broadcasts")
 }

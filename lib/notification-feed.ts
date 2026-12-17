@@ -43,6 +43,8 @@ const WEEK = 7 * 86_400_000;
 /** Messages from anyone collapse together; mentions and replies by kind; the rest by what they're about. */
 function collapseKey(n: FeedItem) {
   if (n.type === "message") return "message";
+  // Each message from the team is its own row, even when two open the same page.
+  if (n.type === "admin.message") return n.id;
   if (n.type === "mention" || n.type === "group.reply") return n.type;
   if (n.type === "connect.request" || n.type === "connect.accepted") return `${n.type}|${n.actor?.id ?? n.id}`;
   return `${n.type}|${n.link}|${n.actor?.id ?? ""}`;
@@ -83,6 +85,8 @@ function sentence(type: string, items: FeedItem[], actors: FeedActor[], request?
       if (request === "ACCEPTED") return [{ text: "You and " }, ...who, { text: " are now connected." }];
       if (request === "DECLINED") return [{ text: "You declined " }, ...who, { text: "'s request." }];
       return [...who, { text: " wants to connect with you." }];
+    case "admin.message":
+      return [{ bold: true, text: TEAM }, { text: `: ${items[0].text.trim()}` }];
     default:
       return fromText(items[0]);
   }

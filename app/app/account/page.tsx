@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { formatDate } from "@/components/ArticleCard";
 import { AccountMenu, type MenuSection } from "@/components/AccountMenu";
 import { BioForm } from "@/components/BioForm";
 import { CityForm } from "@/components/CityForm";
@@ -9,14 +8,17 @@ import { JoinNoticeToggle } from "@/components/JoinNoticeToggle";
 import { FlipCard } from "@/components/FlipCard";
 import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
+import { ProfileShare } from "@/components/ProfileShare";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeLabel, ThemeSwitch } from "@/components/AppTheme";
 import { site } from "@/config/site";
+import { collabText } from "@/content/brand-collabs";
 import { accountText as x } from "@/content/account-page";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
 import { inExchange } from "@/lib/exchange";
+import { db } from "@/lib/db";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
 import { socialCounts } from "@/lib/social";
@@ -36,6 +38,7 @@ const I = {
   people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14c1.8.6 3 2.4 3 4.5",
   theme: "M12 21a9 9 0 1 0 0-18v18zM12 3a9 9 0 0 1 0 18",
   exchange: "M7 7.5h11l-3-3M17 16.5H6l3 3",
+  collabs: "M4 8h16v11H4zM9 8V5.5h6V8M4 13h16",
   star: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z",
   plus: "M12 5v14M5 12h14",
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2",
@@ -103,7 +106,17 @@ export default async function AccountPage() {
   const t = copy.app.account;
   const a = copy.app;
   const me = viewer.user;
-  const [number, card, counts] = await Promise.all([memberNumber(viewer), cardFor(viewer), socialCounts(me.id)]);
+  const [number, card, counts, picks, posts, interests] = await Promise.all([
+    memberNumber(viewer),
+    cardFor(viewer),
+    socialCounts(me.id),
+    db.place.count({ where: { addedById: me.id, deletedAt: null, status: "published" } }),
+    db.exchangePost.count({ where: { userId: me.id, status: "APPROVED" } }),
+    db.brandCollabInterest.count({ where: { userId: me.id } }),
+  ]);
+  // Picks: places they added that are live. Collabs: Exchange posts plus brand collabs they're in.
+  const stats = { picks, collabs: posts + interests };
+  const since = (me.joinedAt ?? me.createdAt).getFullYear();
   // An admin account has member features but no membership to show or renew.
   const member = viewer.plan === "PRO" && !viewer.staff;
   const exchange = inExchange(viewer);
@@ -111,16 +124,6 @@ export default async function AccountPage() {
   const photo = photoUrl(me);
   const sub = x.memberNo(number, member);
   const unread = counts.notifications;
-
-  // How complete the profile is: a photo, a city and a few lines about them.
-  const steps = [
-    { done: !!me.photoUpdatedAt || !!photo, href: "#top" },
-    { done: !!me.city, href: "#city" },
-    { done: !!me.bio, href: "#about" },
-  ];
-  // The name counts too, so a member with nothing else added starts at 25%.
-  const pct = Math.round(((steps.filter((s) => s.done).length + 1) / (steps.length + 1)) * 100);
-  const nextStep = steps.find((s) => !s.done);
 
   const menu: MenuSection[] = [
     {
@@ -136,6 +139,7 @@ export default async function AccountPage() {
       title: x.menu.activity,
       items: [
         ...(exchange ? [{ href: "/app/exchange", label: copy.exchange.name, icon: I.exchange }] : []),
+        ...(viewer.plan === "PRO" || viewer.isAdmin ? [{ href: "/app/brand-collabs", label: collabText.name, icon: I.collabs }] : []),
         { href: "/app/notifications", label: a.account.alertsShort, icon: I.bell, badge: unread },
         { href: "/app/places/mine", label: x.menu.picks, icon: I.star },
         { href: "/dashboard", label: t.links.field, icon: I.field },
@@ -153,13 +157,6 @@ export default async function AccountPage() {
     },
   ];
 
-  const quick: { href: string; label: string; icon: string; hot?: boolean; badge?: number }[] = [
-    exchange ? { href: "/app/exchange/new", label: x.quick.collab, icon: I.exchange, hot: true } : { href: "/app/places/gaas/new", label: x.quick.addPlace, icon: I.plus, hot: true },
-    card ? { href: "#card", label: x.quick.card, icon: I.card } : { href: "/dashboard", label: t.links.field, icon: I.field },
-    { href: "/app/places/mine", label: x.quick.picks, icon: I.star },
-    { href: "/app/notifications", label: x.quick.alerts, icon: I.bell, badge: unread },
-  ];
-
   return (
     <main className="pb-12">
       {/* Top bar: wordmark and the menu. */}
@@ -173,75 +170,59 @@ export default async function AccountPage() {
       </header>
 
       <div id="top" className="mx-auto max-w-xl scroll-mt-4 px-[18px]">
-        {/* Who: photo, name, member number and tags. */}
-        <section aria-label={t.heading} className="flex items-center gap-3.5 pt-[18px]">
-          <PhotoUpload name={me.name} current={photo} hasUploaded={!!me.photoUpdatedAt} variant="tile" />
-          <div className="min-w-0">
-            <h1 className="font-serif text-[1.375rem] leading-[1.1] break-words">{name}</h1>
-            {sub && <p className="mt-1 text-[0.8125rem] text-mute">{sub}</p>}
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[0.6875rem]">
-              <span className="rounded-full bg-[#2e1209] px-[9px] py-1 text-[#d9a441]">{viewer.staff ? copy.nav.admin : member ? a.tierMember : t.none}</span>
-              {me.field && <span className="rounded-full bg-gold-pale px-[9px] py-1">{me.field.name}</span>}
-              {me.city && <span className="rounded-full bg-gold-pale px-[9px] py-1">{me.city}</span>}
+        {/* Profile: photo, name, username and tags; then the bio, counts and actions. */}
+        <section aria-label={t.heading} className="pt-5">
+          <div className="flex items-center gap-4">
+            <PhotoUpload name={me.name} current={photo} hasUploaded={!!me.photoUpdatedAt} variant="tile" tileSize={92} />
+            <div className="min-w-0">
+              <h1 className="font-serif text-[1.625rem] leading-[1.12] break-words">{name}</h1>
+              {me.username && <p className="mt-1 text-[0.8125rem] text-mute">@{me.username}</p>}
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[0.75rem] font-medium">
+                <span className="rounded-full bg-[#2e1209] px-2.5 py-1 text-[#d9a441]">{viewer.staff ? copy.nav.admin : member ? a.tierMember : t.none}</span>
+                {me.field && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-brown">{me.field.name}</span>}
+                {me.city && <span className="rounded-full bg-gold-pale px-2.5 py-1 text-brown">{me.city}</span>}
+              </div>
             </div>
+          </div>
+
+          {me.bio && <p className="mt-4 text-[0.9375rem] leading-relaxed whitespace-pre-line text-ink/90">{me.bio}</p>}
+
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-ink/80">
+            <span>
+              <b className="font-semibold text-ink tabular-nums">{stats.picks}</b> {x.profile.picks}
+            </span>
+            <span>
+              <b className="font-semibold text-ink tabular-nums">{stats.collabs}</b> {x.profile.collabs}
+            </span>
+            <span>
+              {x.profile.since} <b className="font-semibold text-ink tabular-nums">{since}</b>
+            </span>
+          </p>
+
+          <div className="mt-4 flex gap-2.5">
+            <a href="#details" className="flex min-h-12 flex-1 items-center justify-center rounded-[14px] bg-[#2e1209] text-[0.9375rem] font-semibold text-[#fcfbf0]">
+              {x.profile.edit}
+            </a>
+            <ProfileShare
+              path={`/app/members/${me.id}`}
+              title={name}
+              label={x.profile.share}
+              copied={x.profile.copied}
+              className="flex min-h-12 flex-1 items-center justify-center rounded-[14px] border border-line bg-paper text-[0.9375rem] font-semibold text-ink"
+            />
+            <Link
+              href={`/app/members/${me.id}`}
+              aria-label={x.profile.view}
+              className="grid min-h-12 w-12 shrink-0 place-items-center rounded-[14px] border border-line bg-paper text-ink"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" />
+              </svg>
+            </Link>
           </div>
         </section>
 
-        {/* Profile completeness, until it's done. */}
-        {nextStep && (
-          <Link href={nextStep.href} className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-paper px-3.5 py-3">
-            <span
-              className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full"
-              style={{ background: `conic-gradient(var(--color-tika) 0 ${pct}%, var(--color-gold-pale) ${pct}% 100%)` }}
-              aria-hidden="true"
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-paper text-[0.6875rem] font-semibold">{pct}%</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[0.875rem] font-semibold">{x.complete.title(pct)}</b>
-            </span>
-            <span className="shrink-0 text-[0.75rem] font-semibold text-tika">{x.complete.finish}</span>
-          </Link>
-        )}
-
-        {/* Membership strip. */}
-        <Link
-          href={viewer.staff && !member ? "/admin" : "/dashboard/membership"}
-          id="membership"
-          className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[linear-gradient(120deg,#2e1209,#4a2412_60%,#6b4316)] px-4 py-3.5 text-[#fcfbf0]"
-        >
-          <span className="min-w-0">
-            <small className="block text-[0.625rem] tracking-[0.2em] text-[#e6cf9a] uppercase">{x.plan.kicker(member, viewer.staff)}</small>
-            <b className="mt-0.5 block font-serif text-[1.25rem] font-normal">
-              {member && viewer.daysLeft !== null ? x.plan.daysLeft(viewer.daysLeft) : viewer.staff && !member ? x.plan.admin : x.plan.none}
-            </b>
-            {member && viewer.proExpiresAt && (
-              <span className="mt-0.5 block text-[0.6875rem] text-[#d7cbb6]">
-                {t.expires} {formatDate(viewer.proExpiresAt)}
-              </span>
-            )}
-          </span>
-          <span className={`shrink-0 rounded-full border px-3 py-1.5 text-[0.75rem] ${viewer.showRenewal || !member ? "border-[#d9a441] bg-[#d9a441] text-[#2e1209]" : "border-white/35"}`}>
-            {member ? (viewer.showRenewal ? a.account.renew : a.account.manage) : viewer.staff ? copy.app.adminPanel : copy.app.join.cta}
-          </span>
-        </Link>
-
-        {/* Quick actions. */}
-        <nav aria-label={a.account.more} className="mt-3.5 grid grid-cols-4 gap-2">
-          {quick.map((q) => (
-            <Link
-              key={q.label}
-              href={q.href}
-              className={`relative rounded-2xl border px-1 py-3 text-center text-[0.6875rem] leading-tight ${q.hot ? "border-[#b07a14] bg-[#b07a14] text-white" : "border-line bg-paper text-ink/85"}`}
-            >
-              <Ico d={q.icon} className={`mx-auto mb-1.5 h-[34px] w-[34px] rounded-xl ${q.hot ? "!bg-white/20 !text-white" : ""}`} />
-              {q.label}
-              {!!q.badge && <span className="absolute top-1.5 right-1.5 rounded-full bg-error px-1.5 text-[0.5625rem] leading-4 text-white">{q.badge}</span>}
-            </Link>
-          ))}
-        </nav>
-
-        <Group title={x.sections.details}>
+        <Group id="details" title={x.sections.details}>
           <div className={rowClass}>
             <Ico d={I.field} />
             <span className="flex-1 text-[0.875rem]">{t.field}</span>

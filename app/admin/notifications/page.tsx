@@ -1,11 +1,14 @@
+import { collabText } from "@/content/brand-collabs";
 import { joinNotice } from "@/content/join-notice";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
-import { TestNoticeForm } from "./forms";
+import { activeMemberWhere } from "@/lib/social";
+import { BroadcastForm, TestNoticeForm } from "./forms";
 
 export const metadata = { title: "Notifications" };
 
 const t = joinNotice.admin;
+const b = collabText.broadcast;
 const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kathmandu" });
 /** A send still marked "sending" after this long was cut short (the server stopped mid-send). */
 const STUCK_MS = 15 * 60_000;
@@ -26,14 +29,90 @@ async function load() {
   return { batches: rows.map((b) => ({ ...b, stuck: b.status === "sending" && now - b.createdAt.getTime() > STUCK_MS })), waiting };
 }
 
-/** The "new member joined" notifications sent to members' phones, and a test button. */
+/** Who the admin can send to: active members (by field), and the last notifications sent. */
+async function loadBroadcasts() {
+  const [members, fields, sent] = await Promise.all([
+    db.user.findMany({ where: activeMemberWhere(), select: { id: true, name: true, fieldId: true }, orderBy: { name: "asc" } }),
+    db.field.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.adminBroadcast.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      include: { sentBy: { select: { name: true } }, target: { select: { name: true } } },
+    }),
+  ]);
+  const perField = new Map<string, number>();
+  for (const m of members) if (m.fieldId) perField.set(m.fieldId, (perField.get(m.fieldId) ?? 0) + 1);
+  const fieldName = new Map(fields.map((f) => [f.id, f.name]));
+  const now = Date.now();
+  return {
+    total: members.length,
+    fields: fields.map((f) => ({ id: f.id, name: f.name, count: perField.get(f.id) ?? 0 })),
+    members: members.map((m) => ({ id: m.id, name: m.name?.trim() || "—" })),
+    sent: sent.map((s) => ({
+      ...s,
+      to: s.audience === "field" ? (fieldName.get(s.fieldId ?? "") ?? b.field) : s.audience === "member" ? (s.target?.name ?? b.member) : b.allShort,
+      stuck: s.status === "sending" && now - s.createdAt.getTime() > STUCK_MS,
+    })),
+  };
+}
+
+/** Notifications to members: the admin's own, and the "new member joined" ones with a test button. */
 export default async function AdminNotifications() {
   await requireAdmin();
-  const { batches, waiting } = await load();
+  const [{ batches, waiting }, cast] = await Promise.all([load(), loadBroadcasts()]);
 
   return (
     <>
       <h1 className="text-3xl font-medium text-brown">{t.heading}</h1>
+
+      <section className="card mt-6">
+        <h2 className="text-[1.125rem] font-medium">{b.heading}</h2>
+        <div className="mt-4">
+          <BroadcastForm total={cast.total} fields={cast.fields} members={cast.members} />
+        </div>
+      </section>
+
+      <h2 className="mt-10 text-[1.125rem] font-medium">{b.log}</h2>
+      {cast.sent.length === 0 ? (
+        <p className="card mt-3 text-center text-mute">{b.empty}</p>
+      ) : (
+        <div className="card mt-3 overflow-x-auto p-0">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line text-mute">
+              <tr>
+                <th className="px-4 py-3 font-medium">{b.cols.time}</th>
+                <th className="px-4 py-3 font-medium">{b.cols.message}</th>
+                <th className="px-4 py-3 font-medium">{b.cols.to}</th>
+                <th className="px-4 py-3 text-right font-medium">{b.cols.recipients}</th>
+                <th className="px-4 py-3 text-right font-medium">{b.cols.failed}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {cast.sent.map((s) => (
+                <tr key={s.id} className="align-top">
+                  <td className="px-4 py-3 whitespace-nowrap">{when.format(s.createdAt)}</td>
+                  <td className="max-w-md px-4 py-3">
+                    <span className="block font-medium text-ink">{s.title}</span>
+                    <span className="block text-mute">{s.text}</span>
+                    <span className="block text-xs text-mute">
+                      {s.link}
+                      {s.sentBy?.name ? ` · ${s.sentBy.name}` : ""}
+                      {s.status === "sending" && !s.stuck ? ` · ${b.sending}` : ""}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">{s.to}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{s.recipients}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {s.stuck ? <span className="text-error">Interrupted</span> : s.failed ? <span className="text-error">{s.failed}</span> : <span className="text-mute">0</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h2 className="mt-10 text-[1.125rem] font-medium">{b.joinHeading}</h2>
       <p className="mt-1 max-w-3xl text-mute">{t.intro}</p>
 
       <section className="card mt-6 flex flex-wrap items-center justify-between gap-4">

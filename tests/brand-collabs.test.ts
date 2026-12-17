@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { brandCollabSchema, broadcastSchema, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
+
+const collab = { brand: "Kasa", title: "Stylist for a winter lookbook", details: "Two shoot days in Patan, styling twelve looks.", category: "styling" };
+
+describe("Brand collabs", () => {
+  it("accepts a collab and reads the checkboxes", () => {
+    const r = brandCollabSchema.parse({ ...collab, deadline: "2026-12-31", notify: "on" });
+    expect(r.notify).toBe(true);
+    expect(r.removePhoto).toBe(false);
+    expect(r.status).toBe("open");
+    expect(r.deadline).toBe("2026-12-31");
+  });
+
+  it("refuses an unknown option and a short description", () => {
+    expect(brandCollabSchema.safeParse({ ...collab, category: "cooking" }).success).toBe(false);
+    expect(brandCollabSchema.safeParse({ ...collab, details: "Short" }).success).toBe(false);
+  });
+
+  it("a deadline lasts to the end of that day in Nepal", () => {
+    const d = deadlineFromInput("2026-12-31");
+    expect(deadlineToInput(d)).toBe("2026-12-31");
+    expect(isCollabOpen({ status: "open", deadline: d }, new Date("2026-12-31T23:00:00+05:45"))).toBe(true);
+    expect(isCollabOpen({ status: "open", deadline: d }, new Date("2027-01-01T00:01:00+05:45"))).toBe(false);
+    expect(isCollabOpen({ status: "closed", deadline: null })).toBe(false);
+  });
+});
+
+describe("Notifications from the admin", () => {
+  it("links only to pages of this site", () => {
+    expect(internalLink("/app/events")).toBe(true);
+    expect(internalLink("/app/brand-collabs?c=styling")).toBe(true);
+    expect(internalLink("//evil.example")).toBe(false);
+    expect(internalLink("https://evil.example")).toBe(false);
+    expect(internalLink("/\\evil.example")).toBe(false);
+  });
+
+  it("an empty link opens Notifications; a field or member must be chosen", () => {
+    expect(broadcastSchema.parse({ title: "Hello", text: "A note", audience: "all", link: "" }).link).toBe("/app/notifications");
+    expect(broadcastSchema.safeParse({ title: "Hello", text: "A note", audience: "field" }).success).toBe(false);
+    expect(broadcastSchema.safeParse({ title: "Hello", text: "A note", audience: "member", targetId: "u1" }).success).toBe(true);
+  });
+});

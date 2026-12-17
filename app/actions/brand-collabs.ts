@@ -1,0 +1,238 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { collabText as t } from "@/content/brand-collabs";
+import { copy } from "@/content/copy";
+import { AccessError, assertAdmin, assertPro } from "@/lib/access";
+import { runAction } from "@/lib/action";
+import { audit } from "@/lib/audit";
+import { deleteCollabPhoto, saveCollabPhoto } from "@/lib/brand-collab-photo";
+import { COLLAB_PHOTO_MAX_BYTES, NOTE_MAX, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
+import { db } from "@/lib/db";
+import { deleteThen, flash } from "@/lib/flash";
+import { notify, notifyMany, previewOf } from "@/lib/notify";
+import { TEAM } from "@/lib/notification-feed";
+import { activeMemberWhere, adminUserWhere } from "@/lib/social";
+import { fieldErrors, idSchema, type ActionState } from "@/lib/validation";
+
+const LIMIT = { max: 120, windowSeconds: 300 };
+
+function refresh(id?: string) {
+  revalidatePath("/app/brand-collabs");
+  revalidatePath("/admin/brand-collabs");
+  if (id) {
+    revalidatePath(`/app/brand-collabs/${id}`);
+    revalidatePath(`/admin/brand-collabs/${id}`);
+  }
+}
+
+/** The picked photo, if one was sent and it's a reasonable image. */
+function photoFrom(formData: FormData): File | null | "bad" {
+  const f = formData.get("photo");
+  if (!(f instanceof File) || f.size === 0) return null;
+  if (!f.type.startsWith("image/") || f.size > COLLAB_PHOTO_MAX_BYTES) return "bad";
+  return f;
+}
+
+/** Admin: create or update a brand collab. "Notify members" tells every member about it. */
+export async function saveBrandCollab(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await runAction("admin", LIMIT, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const parsed = brandCollabSchema.safeParse({
+      id: formData.get("id"),
+      brand: formData.get("brand"),
+      title: formData.get("title"),
+      details: formData.get("details"),
+      category: formData.get("category"),
+      city: formData.get("city") ?? "",
+      deadline: formData.get("deadline"),
+      status: formData.get("status") || undefined,
+      notify: formData.get("notify"),
+      removePhoto: formData.get("removePhoto"),
+    });
+    if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields." };
+    const photo = photoFrom(formData);
+    if (photo === "bad") return { errors: { photo: "Choose a photo (JPEG, PNG or WebP)." }, message: "Please check the highlighted fields." };
+    const { id, notify: shouldNotify, removePhoto, deadline, ...rest } = parsed.data;
+    const data = { ...rest, deadline: deadline ? deadlineFromInput(deadline) : null };
+
+    const before = id ? await db.brandCollab.findUnique({ where: { id }, select: { photoPath: true } }) : null;
+    if (id && !before) return { message: "That collab no longer exists." };
+    const saved = id ? await db.brandCollab.update({ where: { id }, data }) : await db.brandCollab.create({ data: { ...data, createdById: admin.user.id } });
+
+    // The photo: a new one replaces the old; "Remove photo" clears it.
+    let photoPath = before?.photoPath ?? null;
+    if (photo) {
+      try {
+        photoPath = await saveCollabPhoto(saved.id, photo);
+      } catch (err) {
+        console.error("[brand-collabs] photo", err);
+        await flash("warning", `“${saved.title}” saved, but the photo could not be stored. Try another photo.`);
+        refresh(saved.id);
+        return { ok: true };
+      }
+    } else if (removePhoto) photoPath = null;
+    if (photoPath !== (before?.photoPath ?? null)) {
+      await db.brandCollab.update({ where: { id: saved.id }, data: { photoPath } });
+      after(() => deleteCollabPhoto(before?.photoPath));
+    }
+
+    await audit(db, {
+      actorId: admin.user.id,
+      action: id ? "brand_collab.update" : "brand_collab.create",
+      targetType: "brand_collab",
+      targetId: saved.id,
+      details: { brand: saved.brand, title: saved.title, category: saved.category, status: saved.status },
+    });
+
+    const announce = shouldNotify && isCollabOpen(saved);
+    if (announce) {
+      const members = await db.user.findMany({ where: activeMemberWhere(), select: { id: true } });
+      notifyMany(
+        members.map((m) => m.id),
+        {
+          type: "brand.new",
+          title: t.notice.title(saved.brand),
+          text: t.notice.text(TEAM, saved.brand, saved.title),
+          preview: previewOf(saved.title),
+          link: `/app/brand-collabs/${saved.id}`,
+          actorId: admin.user.id,
+        },
+      );
+    }
+    refresh(saved.id);
+    await flash("success", `“${saved.title}” ${id ? "saved" : "posted"}${announce ? " and members notified" : ""}.`);
+    return { ok: true };
+  });
+  if (result.ok) redirect("/admin/brand-collabs");
+  return result;
+}
+
+/** Admin: close a collab (members can't say they're interested any more) or reopen it. */
+export async function setBrandCollabStatus(formData: FormData) {
+  const admin = await assertAdmin();
+  const id = String(formData.get("id") ?? "");
+  const status = formData.get("status") === "closed" ? "closed" : "open";
+  const saved = await db.brandCollab.update({ where: { id }, data: { status } }).catch(() => null);
+  if (!saved) {
+    await flash("error", "That collab no longer exists.");
+  } else {
+    await audit(db, { actorId: admin.user.id, action: `brand_collab.${status === "closed" ? "close" : "reopen"}`, targetType: "brand_collab", targetId: id, details: { title: saved.title } });
+    await flash("success", `“${saved.title}” ${status === "closed" ? "closed" : "reopened"}.`);
+  }
+  refresh(id);
+}
+
+/** Admin: permanently deletes a collab, everyone's interest in it, and its photo. */
+export async function deleteBrandCollab(formData: FormData) {
+  const admin = await assertAdmin();
+  const id = String(formData.get("id") ?? "");
+  await deleteThen("brand collab", "/admin/brand-collabs", async () => {
+    const gone = await db.$transaction(async (tx) => {
+      const c = await tx.brandCollab.findUnique({ where: { id }, select: { brand: true, title: true, photoPath: true } });
+      if (!c) return null;
+      await tx.brandCollab.delete({ where: { id } });
+      await audit(tx, { actorId: admin.user.id, action: "brand_collab.delete", targetType: "brand_collab", targetId: id, details: { brand: c.brand, title: c.title } });
+      return c;
+    });
+    if (gone) after(() => deleteCollabPhoto(gone.photoPath));
+    refresh(id);
+    return gone?.title ?? null;
+  });
+}
+
+/** Member: "I'm interested" (with an optional note), or take it back. Admins are told. */
+export async function toggleCollabInterest(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("collab-interest", { max: 30, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const viewer = await assertPro();
+    const parsed = idSchema.safeParse(formData.get("collabId"));
+    if (!parsed.success) return { message: copy.errors.generic };
+    const collabId = parsed.data;
+    const userId = viewer.user.id;
+    const note = String(formData.get("note") ?? "").trim().slice(0, NOTE_MAX);
+
+    const outcome = await db.$transaction(async (tx) => {
+      const collab = await tx.brandCollab.findUnique({ where: { id: collabId }, select: { brand: true, title: true, status: true, deadline: true } });
+      if (!collab) throw new AccessError(t.gone);
+      const mine = await tx.brandCollabInterest.findUnique({ where: { collabId_userId: { collabId, userId } } });
+      if (mine) {
+        await tx.brandCollabInterest.delete({ where: { id: mine.id } });
+        return { interested: false as const };
+      }
+      if (!isCollabOpen(collab)) throw new AccessError(t.gone);
+      await tx.brandCollabInterest.create({ data: { collabId, userId, note } });
+      return { interested: true as const, collab };
+    });
+
+    if (outcome.interested) {
+      const admins = await db.user.findMany({ where: adminUserWhere(), select: { id: true } });
+      const name = viewer.user.name?.trim() || "A member";
+      notifyMany(
+        admins.map((a) => a.id),
+        {
+          type: "brand.interest",
+          title: t.interestNotice.title(outcome.collab.brand),
+          text: t.interestNotice.text(name, outcome.collab.brand, outcome.collab.title),
+          preview: note ? previewOf(note) : undefined,
+          link: `/admin/brand-collabs/${collabId}`,
+          actorId: userId,
+        },
+      );
+    }
+    refresh(collabId);
+    return { ok: true, message: outcome.interested ? t.saved : t.removed };
+  });
+}
+
+/** Who a notification from the admin goes to: active members, a field's members, or one member. */
+async function recipientsFor(audience: "all" | "field" | "member", fieldId?: string, targetId?: string) {
+  const where = activeMemberWhere();
+  if (audience === "field") return db.user.findMany({ where: { ...where, fieldId }, select: { id: true } });
+  if (audience === "member") return db.user.findMany({ where: { id: targetId, status: { not: "SUSPENDED" } }, select: { id: true } });
+  return db.user.findMany({ where, select: { id: true } });
+}
+
+/** Admin: a notification from "AUTHORITY team", in the app and on members' phones. */
+export async function sendBroadcast(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("admin-broadcast", { max: 20, windowSeconds: 600 }, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const parsed = broadcastSchema.safeParse({
+      title: formData.get("title"),
+      text: formData.get("text"),
+      link: formData.get("link"),
+      audience: formData.get("audience"),
+      fieldId: formData.get("fieldId"),
+      targetId: formData.get("targetId"),
+    });
+    if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields." };
+    const { title, text, link, audience } = parsed.data;
+    const fieldId = audience === "field" ? parsed.data.fieldId : undefined;
+    const targetId = audience === "member" ? parsed.data.targetId : undefined;
+
+    const ids = (await recipientsFor(audience, fieldId, targetId)).map((u) => u.id);
+    if (!ids.length) return { message: t.broadcast.none };
+
+    const row = await db.adminBroadcast.create({
+      data: { title, text, link, audience, fieldId: fieldId ?? null, targetId: targetId ?? null, recipients: ids.length, sentById: admin.user.id },
+    });
+    await audit(db, { actorId: admin.user.id, action: "broadcast.send", targetType: "admin_broadcast", targetId: row.id, details: { title, audience, fieldId, targetId, recipients: ids.length } });
+
+    const notice = { type: "admin.message" as const, title, text: broadcastText(title, text), preview: text, link, actorId: admin.user.id };
+    after(async () => {
+      let failed = 0;
+      for (let i = 0; i < ids.length; i += 8) {
+        const results = await Promise.allSettled(ids.slice(i, i + 8).map((id) => notify(id, notice)));
+        for (const r of results) {
+          if (r.status !== "rejected") continue;
+          failed++;
+          console.error("[broadcast]", r.reason);
+        }
+      }
+      await db.adminBroadcast.update({ where: { id: row.id }, data: { failed, status: "sent" } }).catch((err) => console.error("[broadcast] log", err));
+    });
+    revalidatePath("/admin/notifications");
+    return { ok: true, message: t.broadcast.sent(ids.length) };
+  });
+}

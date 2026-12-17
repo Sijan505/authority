@@ -19,6 +19,7 @@ const ICONS = {
   articles: "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8",
   offers: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
   events: "M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4.5M15.5 4v4.5M8 14h2.5M13.5 14H16M8 17h2.5",
+  collabs: "M4 8h16v11H4zM9 8V5.5h6V8M4 13h16",
   places: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   moderation: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4",
   problems: "M12 4l9 16H3zM12 10v4M12 17h.01",

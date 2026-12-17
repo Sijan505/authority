@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { inExchange, tierOf, visiblePostsWhere } from "@/lib/exchange";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
+import { collabText } from "@/content/brand-collabs";
 
 export const metadata = { title: copy.exchange.name };
 
@@ -93,6 +94,9 @@ export default async function ExchangePage({ searchParams }: PageProps<"/app/exc
               #{viewer.user.field?.name}
             </span>
           )}
+          <Link href="/app/brand-collabs" className="x-pill">
+            {collabText.name}
+          </Link>
           <Link href="/app/exchange/mine" className="x-pill">
             {t.mine}
             {waiting > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#d62976] px-1 text-[0.6875rem] font-semibold text-white">{waiting}</span>}
