@@ -153,8 +153,14 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
       {(title || text) && (
         <div className="max-w-md rounded-xl bg-gold-pale/40 p-3 text-sm">
           <p className="text-xs text-mute">{b.from}</p>
-          <p className="mt-0.5 font-semibold text-ink">{title || "…"}</p>
-          <p className="text-ink/85">{text || "…"}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 font-semibold text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="" width={18} height={18} className="rounded" />
+            {b.pushTitle}
+          </p>
+          <p className="text-ink/85">
+            {title || "…"}: {text || "…"}
+          </p>
         </div>
       )}
 

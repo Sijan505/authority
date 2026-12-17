@@ -163,7 +163,7 @@ export default async function AccountPage() {
       <header className="border-b border-line pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <div className="mx-auto flex max-w-xl items-center justify-between px-[18px] pb-3">
           <p className="font-serif text-[1.0625rem] tracking-[0.28em]">
-            {copy.brand.wordmark} <span className="text-tika">★</span>
+            {copy.brand.wordmark}
           </p>
           <AccountMenu name={name} image={photo} sub={sub} sections={menu} unread={unread} footer={x.footer} />
         </div>

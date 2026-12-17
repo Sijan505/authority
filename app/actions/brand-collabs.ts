@@ -219,7 +219,8 @@ export async function sendBroadcast(_prev: ActionState, formData: FormData): Pro
     });
     await audit(db, { actorId: admin.user.id, action: "broadcast.send", targetType: "admin_broadcast", targetId: row.id, details: { title, audience, fieldId, targetId, recipients: ids.length } });
 
-    const notice = { type: "admin.message" as const, title, text: broadcastText(title, text), preview: text, link, actorId: admin.user.id };
+    // On the phone: "Authority" with the logo (no icon is passed, so the app's own is shown), then the title and message.
+    const notice = { type: "admin.message" as const, title: t.broadcast.pushTitle, text: broadcastText(title, text), preview: broadcastText(title, text), link, actorId: admin.user.id };
     after(async () => {
       let failed = 0;
       for (let i = 0; i < ids.length; i += 8) {

@@ -61,6 +61,7 @@ export const collabText = {
     none: "No members to send to.",
     sent: (n: number) => (n === 1 ? "Sending to 1 member." : `Sending to ${n} members.`),
     from: "From AUTHORITY team",
+    pushTitle: "Authority",
     log: "Sent",
     empty: "Nothing sent yet.",
     cols: { time: "Time", message: "Notification", to: "To", recipients: "Members", failed: "Failed" },

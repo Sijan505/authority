@@ -20,7 +20,7 @@ export function ConnectHeader({
       <div className="mx-auto max-w-xl px-4">
         <div className="flex h-14 items-center justify-between pt-2">
           <p className="font-serif text-[1rem] tracking-[0.24em]">
-            {copy.brand.wordmark} <span className="text-tika">★</span>
+            {copy.brand.wordmark}
           </p>
           {action}
         </div>
