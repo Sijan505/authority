@@ -12,12 +12,15 @@ export function Avatar({
   image,
   size = 48,
   tone = "light",
+  shape = "round",
 }: {
   name: string | null;
   image: string | null;
   size?: number;
   /** "dark": a deep brown disc with two gold initials, for directory lists. */
   tone?: "light" | "dark";
+  /** "square": a rounded square, as on the Account screen. */
+  shape?: "round" | "square";
 }) {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
   const initial =
@@ -34,7 +37,7 @@ export function Avatar({
 
   return (
     <span
-      className={`relative inline-block shrink-0 overflow-hidden rounded-full ${tone === "dark" ? "bg-[#3b1a12]" : "border border-gold/40 bg-gold-pale"}`}
+      className={`relative inline-block shrink-0 overflow-hidden ${shape === "square" ? "rounded-[30%]" : "rounded-full"} ${tone === "dark" ? "bg-[#3b1a12]" : "border border-gold/40 bg-gold-pale"}`}
       style={{ width: size, height: size }}
     >
       <span

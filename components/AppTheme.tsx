@@ -79,3 +79,10 @@ export function ThemeSwitch() {
     </fieldset>
   );
 }
+
+/** The current choice as a word ("Light", "Dark", "Match phone"), for a settings row. */
+export function ThemeLabel() {
+  const t = copy.app.theme;
+  const choice = useSyncExternalStore(subscribe, readChoice, () => "light" as Choice);
+  return <>{choice === "dark" ? t.dark : choice === "auto" ? t.auto : t.light}</>;
+}

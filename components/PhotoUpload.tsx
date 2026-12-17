@@ -248,8 +248,8 @@ export function PhotoUpload({
   current: string | null;
   hasUploaded: boolean;
   /** "profile": a large centred photo with a camera button. `children` sit under it.
-   *  "seal": the photo in a round gold seal with a star, for the Account register layout. */
-  variant?: "row" | "profile" | "seal";
+   *  "tile": a rounded-square photo with a pencil button, for the top of Account. */
+  variant?: "row" | "profile" | "tile";
   children?: React.ReactNode;
 }) {
   const [upState, upload] = useActionState(uploadPhoto, {} as ActionState);
@@ -291,30 +291,27 @@ export function PhotoUpload({
     </p>
   );
 
-  if (variant === "seal") {
+  if (variant === "tile") {
     return (
-      <div className="flex w-[104px] shrink-0 flex-col items-center text-center">
+      <div className="flex shrink-0 flex-col items-center">
         <input type="file" accept="image/*" onChange={onPick} className="sr-only" id="photo-input" />
         <label htmlFor="photo-input" aria-label={current || preview ? t.change : t.add} className={`relative block cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`}>
-          {/* The seal: a gold double ring with a dashed inner line, like a stamp on a register page. */}
-          <span className="block rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff7e0,#efdca8_60%,#dcbf7a)] p-[5px] shadow-[0_6px_14px_rgb(46_18_9/0.18)] ring-1 ring-tika">
-            <span className="block rounded-full border border-dashed border-tika/70 p-[3px]">
-              <Avatar name={name} image={preview ?? current} size={80} />
-            </span>
+          <span className="flex overflow-hidden rounded-[30%] border-2 border-tika">
+            <Avatar name={name} image={preview ?? current} size={72} shape="square" />
           </span>
-          <svg viewBox="0 0 26 26" className="absolute -top-1 -right-1 h-6 w-6 text-ink" aria-hidden="true">
-            <path d="M13 1 L16 10 L25 10 L18 15 L21 25 L13 19 L5 25 L8 15 L1 10 L10 10 Z" fill="var(--color-ivory)" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-          </svg>
+          <span className="absolute -right-1.5 -bottom-1.5 grid h-[26px] w-[26px] place-items-center rounded-[9px] border-2 border-ivory bg-[#2e1209] text-[#d9a441]" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+            </svg>
+          </span>
         </label>
-        <label htmlFor="photo-input" className={`mt-2 cursor-pointer text-[0.6875rem] tracking-[0.14em] text-tika uppercase ${pending ? "pointer-events-none opacity-60" : ""}`}>
-          {opening ? t.opening : pending ? t.saving : current || preview ? t.change : t.add}
-        </label>
-        {hasUploaded && !preview && (
-          <button type="button" className="mt-0.5 text-[0.6875rem] tracking-[0.14em] text-mute uppercase hover:text-ink" disabled={pending} onClick={() => start(() => remove())}>
+        {pending && <span className="mt-2 text-[0.6875rem] text-mute">{opening ? t.opening : t.saving}</span>}
+        {hasUploaded && !preview && !pending && (
+          <button type="button" className="mt-2 text-[0.6875rem] text-mute hover:text-ink" onClick={() => start(() => remove())}>
             {t.remove}
           </button>
         )}
-        {message}
+        <div className="max-w-24 text-center empty:hidden">{(error || state.message) && message}</div>
         {source && <Adjuster source={source} onCancel={() => setSource(null)} onDone={onDone} />}
       </div>
     );
