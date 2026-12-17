@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
 import { BarIcon, ConnectHeader, SectionHead, barIconClass, listClass, sectionLinkClass } from "@/components/ConnectHeader";
+import { GroupAvatar } from "@/components/GroupLogo";
 import { MembersLocked } from "@/components/MembersLocked";
 import { AcceptRequest } from "@/components/NotificationBits";
 import { LiveRefresh } from "@/components/social";
@@ -114,9 +115,7 @@ export default async function MessagesPage() {
       <div className="mx-auto max-w-xl px-4">
         {/* The members' room: every member and the team, as a dark card. */}
         <Link href="/app/messages/group" className="group mt-4 flex items-center gap-3 rounded-[14px] bg-[#2e1209] px-4 py-3.5 text-white">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#d9a441]/20 text-[1.125rem] text-[#d9a441]" aria-hidden="true">
-            ★
-          </span>
+          <GroupAvatar size={40} alt="" />
           <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{copy.group.name}</b>
           {groupNew > 0 ? (
             <Count n={groupNew} className="!bg-[#d9a441] !text-[#2e1209]" />
