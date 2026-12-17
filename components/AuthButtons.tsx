@@ -27,7 +27,7 @@ export async function clearOfflineData() {
   }
 }
 
-export function SignOutButton({ className = "link", callbackUrl = "/" }) {
+export function SignOutButton({ className = "link", callbackUrl = "/", label }: { className?: string; callbackUrl?: string; label?: string }) {
   return (
     <button
       type="button"
@@ -39,7 +39,7 @@ export function SignOutButton({ className = "link", callbackUrl = "/" }) {
       }}
       className={className}
     >
-      {copy.nav.signOut}
+      {label ?? copy.nav.signOut}
     </button>
   );
 }
