@@ -144,11 +144,10 @@ export function AppTabBar() {
     shown,
   );
   const isActive = (tab: (typeof items)[number]) => (tab.href === "/app" ? pathname === "/app" : (tab.match ?? [tab.href]).some((p) => pathname.startsWith(p)));
-  const activeIndex = items.findIndex(isActive);
   if (!shown) return null;
 
   return (
-    <nav aria-label="App" className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 text-ink backdrop-blur">
+    <nav aria-label="App" className="app-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/[0.97] text-ink backdrop-blur">
       <ul className="relative mx-auto grid max-w-xl grid-cols-5">
         {items.map((tab) => {
           const active = isActive(tab);
@@ -157,11 +156,21 @@ export function AppTabBar() {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.625rem] tracking-[0.14em] uppercase transition-colors ${
-                  active ? "text-tika" : "text-mute hover:text-ink"
+                className={`relative flex min-h-16 flex-col items-center justify-start gap-1.5 pt-2.5 text-[0.59375rem] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                  active ? "text-ink" : "text-mute/75 hover:text-ink"
                 }`}
               >
-                <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {/* The open tab: dark label, gold icon (the home page's Variant B). */}
+                <svg
+                  viewBox="0 0 24 24"
+                  className={`h-[22px] w-[22px] ${active ? "text-tika" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={active ? 1.8 : 1.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   {icons[tab.key]}
                 </svg>
                 {tab.label}
@@ -175,12 +184,6 @@ export function AppTabBar() {
             </li>
           );
         })}
-        {/* One underline that glides to the active tab. */}
-        {activeIndex >= 0 && (
-          <li aria-hidden="true" className="tab-glide pointer-events-none absolute bottom-1.5 left-0 w-1/5 px-5" style={{ transform: `translateX(${activeIndex * 100}%)` }}>
-            <span className="block h-px bg-tika" />
-          </li>
-        )}
       </ul>
     </nav>
   );
