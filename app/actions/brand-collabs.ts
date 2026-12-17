@@ -9,7 +9,7 @@ import { AccessError, assertAdmin, assertPro } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { deleteCollabPhoto, saveCollabPhoto } from "@/lib/brand-collab-photo";
-import { COLLAB_PHOTO_MAX_BYTES, NOTE_MAX, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
+import { COLLAB_PHOTO_MAX_BYTES, NOTE_MAX, isCollabStatus, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
 import { deleteThen, flash } from "@/lib/flash";
 import { notify, notifyMany, previewOf } from "@/lib/notify";
@@ -71,7 +71,7 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
         console.error("[brand-collabs] photo", err);
         await flash("warning", `“${saved.title}” saved, but the photo could not be stored. Try another photo.`);
         refresh(saved.id);
-        return { ok: true };
+        return { ok: true, message: saved.id };
       }
     } else if (removePhoto) photoPath = null;
     if (photoPath !== (before?.photoPath ?? null)) {
@@ -88,39 +88,49 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
     });
 
     const announce = shouldNotify && isCollabOpen(saved);
-    if (announce) {
-      const members = await db.user.findMany({ where: activeMemberWhere(), select: { id: true } });
-      notifyMany(
-        members.map((m) => m.id),
-        {
-          type: "brand.new",
-          title: t.notice.title(saved.brand),
-          text: t.notice.text(TEAM, saved.brand, saved.title),
-          preview: previewOf(saved.title),
-          link: `/app/brand-collabs/${saved.id}`,
-          actorId: admin.user.id,
-        },
-      );
-    }
+    if (announce) await announceCollab(saved, admin.user.id);
     refresh(saved.id);
-    await flash("success", `“${saved.title}” ${id ? "saved" : "posted"}${announce ? " and members notified" : ""}.`);
-    return { ok: true };
+    const verb = saved.status === "draft" ? "saved as a draft" : id ? "saved" : "posted";
+    await flash("success", `“${saved.title}” ${verb}${announce ? " and members notified" : ""}.`);
+    return { ok: true, message: saved.id };
   });
-  if (result.ok) redirect("/admin/brand-collabs");
+  if (result.ok) redirect(`/admin/brand-collabs/${result.message}`);
   return result;
 }
 
-/** Admin: close a collab (members can't say they're interested any more) or reopen it. */
+/** Tells every active member about a collab, in the app and on their phones (after the response). */
+async function announceCollab(c: { id: string; brand: string; title: string }, actorId: string) {
+  const members = await db.user.findMany({ where: activeMemberWhere(), select: { id: true } });
+  notifyMany(
+    members.map((m) => m.id),
+    {
+      type: "brand.new",
+      title: t.notice.title(c.brand),
+      text: t.notice.text(TEAM, c.brand, c.title),
+      preview: previewOf(c.title),
+      link: `/app/brand-collabs/${c.id}`,
+      actorId,
+    },
+  );
+}
+
+/** Admin: publish a draft (members are notified), close a collab, or reopen it. */
 export async function setBrandCollabStatus(formData: FormData) {
   const admin = await assertAdmin();
   const id = String(formData.get("id") ?? "");
-  const status = formData.get("status") === "closed" ? "closed" : "open";
-  const saved = await db.brandCollab.update({ where: { id }, data: { status } }).catch(() => null);
-  if (!saved) {
+  const status = formData.get("status");
+  if (!isCollabStatus(status)) return;
+  const before = await db.brandCollab.findUnique({ where: { id }, select: { status: true } });
+  const saved = before ? await db.brandCollab.update({ where: { id }, data: { status } }).catch(() => null) : null;
+  if (!saved || !before) {
     await flash("error", "That collab no longer exists.");
   } else {
-    await audit(db, { actorId: admin.user.id, action: `brand_collab.${status === "closed" ? "close" : "reopen"}`, targetType: "brand_collab", targetId: id, details: { title: saved.title } });
-    await flash("success", `“${saved.title}” ${status === "closed" ? "closed" : "reopened"}.`);
+    const published = before.status === "draft" && status === "open";
+    const action = published ? "publish" : status === "closed" ? "close" : status === "draft" ? "unpublish" : "reopen";
+    await audit(db, { actorId: admin.user.id, action: `brand_collab.${action}`, targetType: "brand_collab", targetId: id, details: { title: saved.title } });
+    if (published && isCollabOpen(saved)) await announceCollab(saved, admin.user.id);
+    const done = { publish: "published and members notified", close: "closed", unpublish: "moved back to drafts", reopen: "reopened" }[action];
+    await flash("success", `“${saved.title}” ${done}.`);
   }
   refresh(id);
 }

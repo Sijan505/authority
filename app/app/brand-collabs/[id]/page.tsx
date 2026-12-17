@@ -27,7 +27,7 @@ export default async function BrandCollabPage({ params }: PageProps<"/app/brand-
     where: { id },
     include: { _count: { select: { interests: true } }, interests: { where: { userId: viewer.user.id }, select: { id: true } } },
   });
-  if (!c) notFound();
+  if (!c || (c.status === "draft" && !viewer.isAdmin)) notFound();
   const open = isCollabOpen(c);
   const category = isCollabCategory(c.category) ? COLLAB_CATEGORIES[c.category].label : c.category;
 

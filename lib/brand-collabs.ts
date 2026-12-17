@@ -15,8 +15,16 @@ export type CollabCategory = keyof typeof COLLAB_CATEGORIES;
 export const collabCategoryKeys = Object.keys(COLLAB_CATEGORIES) as CollabCategory[];
 export const isCollabCategory = (v: unknown): v is CollabCategory => typeof v === "string" && v in COLLAB_CATEGORIES;
 
-export const COLLAB_STATUSES = ["open", "closed"] as const;
+/** Draft: only admins see it. Open: members see it and can say they're interested. Closed: listed, no new interest. */
+export const COLLAB_STATUSES = ["draft", "open", "closed"] as const;
 export type CollabStatus = (typeof COLLAB_STATUSES)[number];
+export const isCollabStatus = (v: unknown): v is CollabStatus => typeof v === "string" && (COLLAB_STATUSES as readonly string[]).includes(v);
+
+/** Where a collab is, as the admin portal shows it: past its deadline counts as closed. */
+export function collabStage(c: { status: string; deadline: Date | null }, now = new Date()): CollabStatus {
+  if (c.status === "draft") return "draft";
+  return isCollabOpen(c, now) ? "open" : "closed";
+}
 
 /** Biggest photo the browser sends after resizing it (bytes). */
 export const COLLAB_PHOTO_MAX_BYTES = 3_500_000;

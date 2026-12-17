@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandCollabSchema, broadcastSchema, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
+import { brandCollabSchema, broadcastSchema, collabStage, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
 
 const collab = { brand: "Kasa", title: "Stylist for a winter lookbook", details: "Two shoot days in Patan, styling twelve looks.", category: "styling" };
 
@@ -23,6 +23,17 @@ describe("Brand collabs", () => {
     expect(isCollabOpen({ status: "open", deadline: d }, new Date("2026-12-31T23:00:00+05:45"))).toBe(true);
     expect(isCollabOpen({ status: "open", deadline: d }, new Date("2027-01-01T00:01:00+05:45"))).toBe(false);
     expect(isCollabOpen({ status: "closed", deadline: null })).toBe(false);
+  });
+});
+
+describe("Collab stages", () => {
+  it("a draft stays a draft; a live collab past its deadline counts as closed", () => {
+    const past = new Date("2026-12-01T00:00:00+05:45");
+    const now = new Date("2026-12-17T12:00:00+05:45");
+    expect(collabStage({ status: "draft", deadline: null }, now)).toBe("draft");
+    expect(collabStage({ status: "open", deadline: null }, now)).toBe("open");
+    expect(collabStage({ status: "open", deadline: past }, now)).toBe("closed");
+    expect(brandCollabSchema.parse({ ...collab, status: "draft" }).status).toBe("draft");
   });
 });
 

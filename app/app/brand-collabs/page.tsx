@@ -27,7 +27,7 @@ export default async function BrandCollabsPage({ searchParams }: PageProps<"/app
   const pick = isCollabCategory(sp.c) ? sp.c : null;
   const now = new Date();
   const rows = await db.brandCollab.findMany({
-    where: pick ? { category: pick } : {},
+    where: { status: { not: "draft" }, ...(pick ? { category: pick } : {}) },
     orderBy: { createdAt: "desc" },
     take: 60,
     include: { _count: { select: { interests: true } }, interests: { where: { userId: viewer.user.id }, select: { id: true } } },

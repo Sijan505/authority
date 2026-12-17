@@ -15,7 +15,7 @@ export type CollabValues = {
   category: CollabCategory;
   city: string;
   deadline: string;
-  status: "open" | "closed";
+  status: "draft" | "open" | "closed";
   photo: string | null;
 };
 
@@ -85,7 +85,29 @@ export function CollabForm({ values, cities }: { values: CollabValues; cities: s
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       {values.id && <input type="hidden" name="id" value={values.id} />}
-      <input type="hidden" name="status" value={values.status} />
+      {values.status === "draft" || isNew ? (
+        <fieldset>
+          <legend className="label">Status</legend>
+          <div className="mt-2 inline-flex rounded-[10px] bg-ivory p-[3px] shadow-[inset_0_0_0_1px_var(--color-line)]">
+            {(
+              [
+                ["open", "Live"],
+                ["draft", "Draft"],
+              ] as const
+            ).map(([v, label]) => (
+              <label
+                key={v}
+                className="cursor-pointer rounded-lg px-4 py-1.5 text-[0.8125rem] font-semibold text-mute has-[:checked]:bg-paper has-[:checked]:text-ink has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika"
+              >
+                <input type="radio" name="status" value={v} defaultChecked={(isNew ? "open" : values.status) === v} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <input type="hidden" name="status" value={values.status} />
+      )}
 
       <fieldset>
         <legend className="label">Option</legend>
@@ -157,7 +179,7 @@ export function CollabForm({ values, cities }: { values: CollabValues; cities: s
 
       <label className="flex items-center gap-2">
         <input type="checkbox" name="notify" defaultChecked={isNew} className="h-4 w-4" />
-        Notify all members (in the app and on their phones)
+        Notify all members when it&apos;s live
       </label>
 
       <FormMessage state={state} />
