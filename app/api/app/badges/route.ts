@@ -1,4 +1,5 @@
 import { getViewer } from "@/lib/access";
+import { checkJoinNotices } from "@/lib/join-notice";
 import { memberField } from "@/lib/queries";
 import { socialCounts } from "@/lib/social";
 
@@ -9,6 +10,8 @@ import { socialCounts } from "@/lib/social";
 export async function GET() {
   const viewer = await getViewer();
   const active = viewer && !viewer.suspended;
+  // Sends any grouped "new member joined" notifications whose wait is over (after this response).
+  if (active) checkJoinNotices();
   const [counts, field] = active
     ? await Promise.all([socialCounts(viewer.user.id), memberField(viewer.user)])
     : [{ messages: 0, requests: 0, notifications: 0 }, null];

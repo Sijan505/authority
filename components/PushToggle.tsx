@@ -19,7 +19,23 @@ export function registerServiceWorker() {
   return navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => null);
 }
 
-type State = "loading" | "unsupported" | "denied" | "off" | "on";
+type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on";
+
+/** An iPhone or iPad. */
+const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/** Opened from the Home Screen (installed), not in a browser tab. */
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+
+/** Whether this device can get notifications, and if not, why (for the messages in Account). */
+export async function deviceState(): Promise<Exclude<State, "loading">> {
+  // Apple allows web notifications only in the app added to the Home Screen.
+  if (isIos() && !isInstalled()) return "iphone";
+  if (!pushSupported()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await registerServiceWorker();
+  const sub = await reg?.pushManager.getSubscription();
+  return sub ? "on" : "off";
+}
 
 /** Set when the member turns notifications off themselves, so the app never turns them back on. */
 const OFF_KEY = "authority-push-off";
@@ -75,19 +91,32 @@ export function useAutoPush(enabled: boolean) {
   }, [enabled]);
 }
 
+/**
+ * Signing out: this device stops getting the person's notifications (the server forgets it and the
+ * browser drops the subscription), so the next person to use it never sees them. It is not marked
+ * "turned off", so the next member to sign in here gets notifications again as usual.
+ */
+export async function forgetThisPhone() {
+  try {
+    sessionStorage.removeItem(SYNCED_KEY);
+  } catch {}
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    if (!sub) return;
+    await removePushSubscription(sub.endpoint).catch(() => {});
+    await sub.unsubscribe();
+  } catch {}
+}
+
 /** "Turn on notifications" for this phone, with the current state. */
 export function PushToggle() {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      if (!pushSupported()) return setState("unsupported");
-      if (Notification.permission === "denied") return setState("denied");
-      const reg = await registerServiceWorker();
-      const sub = await reg?.pushManager.getSubscription();
-      setState(sub ? "on" : "off");
-    })();
+    deviceState().then(setState, () => setState("unsupported"));
   }, []);
 
   const turnOn = async () => {
@@ -122,7 +151,7 @@ export function PushToggle() {
   return (
     <section>
       <h2 className="font-medium">{t.heading}</h2>
-      <p className="mt-0.5 text-[0.8125rem] text-mute">{state === "on" ? t.enabled : state === "denied" ? t.denied : state === "unsupported" ? t.unsupported : t.body}</p>
+      <p className="mt-0.5 text-[0.8125rem] text-mute">{state === "on" ? t.enabled : state === "denied" ? t.denied : state === "iphone" ? t.iphone : state === "unsupported" ? t.unsupported : t.body}</p>
       {state === "off" && (
         <button type="button" onClick={turnOn} disabled={busy} className="btn btn-sm mt-3 w-full !rounded-full">
           {t.on}

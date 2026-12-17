@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { copy } from "@/content/copy";
 import { db } from "@/lib/db";
+import { recordJoin, sendJoinNoticesSoon } from "@/lib/join-notice";
 
 type Tx = Prisma.TransactionClient | typeof db;
 
@@ -36,6 +37,10 @@ export async function postGroupJoin(tx: Tx, userId: string, subscriptionId: stri
  */
 export async function markJoined(tx: Tx, userId: string, at: Date) {
   await tx.user.update({ where: { id: userId }, data: { joinedAt: at, joinedAtEstimated: false } });
+  // "A new member joined" for everyone else: queued here, once per person ever, and sent after the
+  // response (lib/join-notice.ts), so a push problem can never fail the activation.
+  await recordJoin(tx, userId, at);
+  sendJoinNoticesSoon();
 }
 
 /** Group messages posted by others since the member last opened the group, and not before they joined. */

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { forgetThisPhone } from "@/components/PushToggle";
 import { copy } from "@/content/copy";
 
 /** Goes to the sign-in screen (username and code), then back to callbackUrl. */
@@ -31,6 +32,8 @@ export function SignOutButton({ className = "link", callbackUrl = "/" }) {
     <button
       type="button"
       onClick={async () => {
+        // While still signed in: stop this device getting their notifications.
+        await forgetThisPhone();
         await clearOfflineData();
         await signOut({ callbackUrl });
       }}

@@ -77,18 +77,57 @@ export async function pushTo(userId: string, n: Notice) {
     tag: chat ? `message:${n.actorId}` : `${n.type}:${Date.now()}`,
     timestamp: Date.now(),
   });
-  await Promise.all(
-    subs.map(async (s) => {
+  // No retries here: a chat push is sent while the sender waits.
+  await deliver(subs, payload, { retries: 0 });
+}
+
+export type Device = { id: string; endpoint: string; p256dh: string; auth: string };
+export type Delivery = { reached: number; failed: number; errors: string[] };
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The push service said this device is gone for good: forget it, don't retry. */
+const gone = (status?: number) => status === 404 || status === 410;
+/** Worth trying again: no answer, too many requests, or the push service's own trouble. */
+const transient = (status?: number) => status === undefined || status === 429 || status >= 500;
+
+/**
+ * Sends one payload to many devices, `batchSize` at a time so a big send never floods the push
+ * services. A device that fails for a passing reason is tried again up to `retries` times, waiting
+ * longer each time. Devices that have unsubscribed (404/410) are forgotten. Never throws.
+ */
+export async function deliver(devices: Device[], payload: string, opts: { retries?: number; batchSize?: number; retryDelayMs?: number } = {}): Promise<Delivery> {
+  const { retries = 3, batchSize = 50, retryDelayMs = 500 } = opts;
+  const result: Delivery = { reached: 0, failed: 0, errors: [] };
+  if (!pushReady) return { ...result, failed: devices.length, errors: devices.length ? ["Web Push keys are not set."] : [] };
+
+  const sendOne = async (s: Device) => {
+    for (let attempt = 0; ; attempt++) {
       try {
         // Urgent, so phones in battery saving still show it at once; kept a day if the phone is off.
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, urgency: "high" });
+        result.reached++;
+        return;
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) await db.pushSubscription.delete({ where: { id: s.id } }).catch(() => {});
-        else console.error("[push]", status ?? err);
+        if (gone(status)) {
+          await db.pushSubscription.delete({ where: { id: s.id } }).catch(() => {});
+          result.failed++;
+          result.errors.push(`${status}: device unsubscribed, removed`);
+          return;
+        }
+        if (!transient(status) || attempt >= retries) {
+          console.error("[push]", status ?? err);
+          result.failed++;
+          result.errors.push(status ? `${status}: ${(err as { body?: string }).body?.slice(0, 120) || "push service refused"}` : String((err as Error)?.message ?? err).slice(0, 120));
+          return;
+        }
+        await wait(retryDelayMs * 2 ** attempt);
       }
-    }),
-  );
+    }
+  };
+
+  for (let i = 0; i < devices.length; i += batchSize) await Promise.all(devices.slice(i, i + batchSize).map(sendOne));
+  return result;
 }
 
 export const pushConfigured = () => pushReady;

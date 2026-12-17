@@ -5,6 +5,7 @@ import { BioForm } from "@/components/BioForm";
 import { CityForm } from "@/components/CityForm";
 import { SignOutButton } from "@/components/AuthButtons";
 import { InstallAppButton } from "@/components/InstallGuide";
+import { JoinNoticeToggle } from "@/components/JoinNoticeToggle";
 import { FlipCard } from "@/components/FlipCard";
 import { CardBack, CardFace } from "@/components/MemberCard";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -216,6 +217,10 @@ export default async function AccountPage() {
             </div>
             <div className="p-4">
               <PushToggle />
+            </div>
+            {/* Only members and admins open the app (requireAppAccess), so guests never see or get it. */}
+            <div className="p-4">
+              <JoinNoticeToggle initial={viewer.user.notifyNewMembers} />
             </div>
           </div>
         </Group>

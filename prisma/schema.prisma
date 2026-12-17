@@ -103,6 +103,8 @@ model User {
   /// Set on the server when a membership is activated (lib/group.ts markJoined); never from a form.
   joinedAt          DateTime?  @map("joined_at")
   joinedAtEstimated Boolean    @default(false) @map("joined_at_estimated") // true: account creation date used
+  /// Account → "Notify me when new members join" (lib/join-notice.ts). Only members and admins ever get it.
+  notifyNewMembers  Boolean    @default(true) @map("notify_new_members")
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
@@ -142,6 +144,8 @@ model User {
   exchangeReviewed    ExchangePost[]         @relation("ExchangeReviewer")
   exchangeInterests   ExchangeInterest[]     @relation("ExchangeInterestSender")
   exchangeReports     ExchangeReport[]       @relation("ExchangeReporter")
+  joinEvent           MemberJoinEvent?
+  joinNoticeTests     JoinNoticeBatch[]      @relation("JoinNoticeTester")
 
   @@index([fieldId])
   @@map("users")
@@ -621,6 +625,47 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// "A new member joined" push notifications (lib/join-notice.ts).
+
+/// A person becoming a member, to tell the others about. One per person ever (userId is unique), so
+/// re-saving or re-activating a member never announces them twice. Written by the server inside the
+/// transaction that activates the membership; sent later, from the queue, in a JoinNoticeBatch.
+model MemberJoinEvent {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  joinedAt  DateTime @map("joined_at") // the activation moment, the same as the member's joinedAt
+  batchId   String?  @map("batch_id") // null: still waiting in the queue
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  batch JoinNoticeBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([batchId, joinedAt])
+  @@map("member_join_events")
+}
+
+/// One notification sent about new members (several joins within 10 minutes share one), or an
+/// admin's test. The admin log at Admin → Notifications.
+model JoinNoticeBatch {
+  id          String    @id @default(cuid())
+  test        Boolean   @default(false) // an admin's "Send test notification", to their own devices
+  testById    String?   @map("test_by_id")
+  status      String    @default("sending") // sending | sent | failed
+  memberCount Int       @default(0) @map("member_count") // new members the message announced
+  recipients  Int       @default(0) // people it was sent to
+  devices     Int       @default(0) // devices it reached
+  failures    Int       @default(0) // devices it could not reach after retries
+  failureNote String?   @map("failure_note") // what went wrong, for admins only
+  createdAt   DateTime  @default(now()) @map("created_at")
+  sentAt      DateTime? @map("sent_at")
+
+  testBy User?             @relation("JoinNoticeTester", fields: [testById], references: [id], onDelete: SetNull)
+  events MemberJoinEvent[]
+
+  @@index([test, createdAt])
+  @@map("join_notice_batches")
 }
 
 // ---- Shareholder revenue share (admin only; lib/revenue.ts) ----

@@ -637,8 +637,11 @@ export const copy = {
       on: "Turn on notifications",
       off: "Turn off on this phone",
       enabled: "Notifications are on for this phone.",
-      denied: "Notifications are blocked for this site. Turn them on in your phone's settings for Chrome.",
+      denied:
+        "Notifications are turned off for AUTHORITY on this device. To turn them on: on iPhone, Settings → Notifications → AUTHORITY; on Android, tap the lock icon by the address (or long-press the app icon) → Notifications; on a computer, the lock icon by the address → Notifications.",
       unsupported: "This browser can't show notifications. Install the app from Chrome to use them.",
+      // Apple allows web notifications only in the app added to the Home Screen, not in Safari.
+      iphone: "On iPhone, notifications work only in the app added to the Home Screen. In Safari, tap Share → Add to Home Screen, then open AUTHORITY from there.",
     },
     // Each notice has a title (bold line on the phone) and text (the line under it, and the in-app list).
     notice: {
