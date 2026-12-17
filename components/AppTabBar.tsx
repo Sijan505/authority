@@ -48,13 +48,14 @@ const icons: Record<string, React.ReactNode> = {
 
 const tabs: { key: string; href: string; label: string; match?: string[] }[] = [
   { key: "home", href: "/app", label: t.home },
-  { key: "articles", href: "/fields", label: t.fields, match: ["/fields", "/app/discover"] },
+  // Every article, newest first (app/articles/page.tsx); a field's page and an article keep it marked.
+  { key: "articles", href: "/articles", label: t.articles, match: ["/articles", "/fields", "/app/discover"] },
   { key: "connect", href: "/app/messages", label: t.connect, match: ["/app/messages", "/app/members", "/app/events"] },
   { key: "concierge", href: "/app/concierge", label: t.concierge },
   { key: "account", href: "/app/account", label: t.account },
 ];
 
-// Set once a member opens the app in this browser tab (sessionStorage), read when they move on to Fields.
+// Set once a member opens the app in this browser tab (sessionStorage), read when they move on to Articles.
 const FROM_APP_KEY = "authority-in-app";
 const noSubscribe = () => () => {};
 const readFromApp = () => sessionStorage.getItem(FROM_APP_KEY) === "1";
@@ -72,7 +73,7 @@ export function AppTabBar() {
   const fromApp = useSyncExternalStore(noSubscribe, readFromApp, () => false);
   const inApp = pathname === "/app" || pathname.startsWith("/app/");
   // Fields and articles are public pages; they keep the tab bar when a member reaches them from the app.
-  const reading = pathname.startsWith("/fields") || pathname.startsWith("/articles/");
+  const reading = pathname.startsWith("/fields") || pathname.startsWith("/articles");
   const shown = (inApp || standalone || (reading && fromApp)) && !pathname.startsWith("/admin");
 
   useEffect(() => {
@@ -127,10 +128,8 @@ export function AppTabBar() {
   useAutoPush(standalone && !!badges.signedIn);
 
   const count: Record<string, number> = { connect: badges.requests + badges.messages };
-  // A member's Fields tab carries their own field's name and opens its articles.
-  const myField = badges.field;
-  const items = tabs.map((tab) => (tab.key === "articles" && myField ? { ...tab, href: `/fields/${myField.slug}`, label: myField.name } : tab));
-  // Swipe order, left to right: Connect's three screens sit side by side between Fields and Concierge.
+  const items = tabs;
+  // Swipe order, left to right: Connect's three screens sit side by side between Articles and Concierge.
   useSwipeTabs(
     [
       { href: "/app", label: t.home },
