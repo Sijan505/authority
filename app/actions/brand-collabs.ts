@@ -8,8 +8,9 @@ import { copy } from "@/content/copy";
 import { AccessError, assertAdmin, assertPro } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
+import { visibleCollabWhere } from "@/lib/brand-collab-access";
 import { deleteCollabPhoto, saveCollabPhoto } from "@/lib/brand-collab-photo";
-import { COLLAB_PHOTO_MAX_BYTES, NOTE_MAX, isCollabStatus, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
+import { COLLAB_PHOTO_MAX_BYTES, MAX_LISTED, NOTE_MAX, isCollabStatus, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
 import { deleteThen, flash } from "@/lib/flash";
 import { notify, notifyMany, previewOf } from "@/lib/notify";
@@ -46,9 +47,15 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
       title: formData.get("title"),
       details: formData.get("details"),
       category: formData.get("category"),
+      section: formData.get("section"),
+      subtitle: formData.get("subtitle") ?? "",
+      offer: formData.get("offer") ?? "",
+      offerNote: formData.get("offerNote") ?? "",
+      facts: formData.get("facts") ?? "",
       city: formData.get("city") ?? "",
       deadline: formData.get("deadline"),
       status: formData.get("status") || undefined,
+      audience: formData.get("audience") || undefined,
       notify: formData.get("notify"),
       removePhoto: formData.get("removePhoto"),
     });
@@ -60,7 +67,18 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
 
     const before = id ? await db.brandCollab.findUnique({ where: { id }, select: { photoPath: true } }) : null;
     if (id && !before) return { message: "That collab no longer exists." };
-    const saved = id ? await db.brandCollab.update({ where: { id }, data }) : await db.brandCollab.create({ data: { ...data, createdById: admin.user.id } });
+    // The members it's shown to before it's public: only real, active members count.
+    const picked = [...new Set(formData.getAll("viewers").map(String))].slice(0, MAX_LISTED);
+    const listed =
+      data.audience === "listed" && picked.length
+        ? (await db.user.findMany({ where: { id: { in: picked }, ...activeMemberWhere() }, select: { id: true } })).map((u) => u.id)
+        : [];
+    const saved = await db.$transaction(async (tx) => {
+      const row = id ? await tx.brandCollab.update({ where: { id }, data }) : await tx.brandCollab.create({ data: { ...data, createdById: admin.user.id } });
+      await tx.brandCollabViewer.deleteMany({ where: { collabId: row.id, ...(listed.length ? { userId: { notIn: listed } } : {}) } });
+      if (listed.length) await tx.brandCollabViewer.createMany({ data: listed.map((userId) => ({ collabId: row.id, userId })), skipDuplicates: true });
+      return row;
+    });
 
     // The photo: a new one replaces the old; "Remove photo" clears it.
     let photoPath = before?.photoPath ?? null;
@@ -84,7 +102,7 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
       action: id ? "brand_collab.update" : "brand_collab.create",
       targetType: "brand_collab",
       targetId: saved.id,
-      details: { brand: saved.brand, title: saved.title, category: saved.category, status: saved.status },
+      details: { brand: saved.brand, title: saved.title, section: saved.section, category: saved.category, status: saved.status },
     });
 
     const announce = shouldNotify && isCollabOpen(saved);
@@ -98,9 +116,13 @@ export async function saveBrandCollab(_prev: ActionState, formData: FormData): P
   return result;
 }
 
-/** Tells every active member about a collab, in the app and on their phones (after the response). */
-async function announceCollab(c: { id: string; brand: string; title: string }, actorId: string) {
-  const members = await db.user.findMany({ where: activeMemberWhere(), select: { id: true } });
+/** Tells the members who can see a collab about it, in the app and on their phones (after the response). */
+async function announceCollab(c: { id: string; brand: string; title: string; audience: string }, actorId: string) {
+  // Shown to all members: everyone hears. Listed: only the listed members.
+  const members = await db.user.findMany({
+    where: { ...activeMemberWhere(), ...(c.audience === "all" ? {} : { brandCollabsListed: { some: { collabId: c.id } } }) },
+    select: { id: true },
+  });
   notifyMany(
     members.map((m) => m.id),
     {
@@ -164,7 +186,7 @@ export async function toggleCollabInterest(_prev: ActionState, formData: FormDat
     const note = String(formData.get("note") ?? "").trim().slice(0, NOTE_MAX);
 
     const outcome = await db.$transaction(async (tx) => {
-      const collab = await tx.brandCollab.findUnique({ where: { id: collabId }, select: { brand: true, title: true, status: true, deadline: true } });
+      const collab = await tx.brandCollab.findFirst({ where: { id: collabId, ...visibleCollabWhere(viewer) }, select: { brand: true, title: true, status: true, deadline: true } });
       if (!collab) throw new AccessError(t.gone);
       const mine = await tx.brandCollabInterest.findUnique({ where: { collabId_userId: { collabId, userId } } });
       if (mine) {

@@ -11,6 +11,7 @@ import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { firstName, memberNumber, partOfDay } from "@/lib/app";
+import { seesBrandCollabs } from "@/lib/brand-collab-access";
 import { db } from "@/lib/db";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { cardFor } from "@/lib/member-card";
@@ -58,6 +59,8 @@ const SHORTCUTS = [
   { href: "/app/members", key: "members", d: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2.5 20a5.5 5.5 0 0 1 11 0M15 14.5a5.5 5.5 0 0 1 6.5 5.5" },
   { href: "/app/messages", key: "messages", d: "M3.5 12a8.5 8.5 0 1 1 3.6 6.9L3.5 20l1.1-3.4A8.4 8.4 0 0 1 3.5 12z" },
 ] as const;
+// In place of Members once a brand collab is shown to the viewer (lib/brand-collab-access.ts).
+const COLLABS_SHORTCUT = { href: "/app/brand-collabs", key: "collabs", d: "M4 8h16v11H4zM9 8V5.5h6V8M4 13h16" } as const;
 
 function StarMark({ className }: { className: string }) {
   return (
@@ -73,7 +76,7 @@ export default async function AppHome() {
   const a = copy.app;
   const member = viewer?.plan === "PRO";
   const ed = copy.editorial;
-  const [number, unread, card, stats, latest, comments, fields] = await Promise.all([
+  const [number, unread, card, stats, latest, comments, fields, collabs] = await Promise.all([
     memberNumber(viewer),
     viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null, ...sinceWhere(visibleSince(viewer)) } }) : 0,
     cardFor(viewer),
@@ -81,7 +84,9 @@ export default async function AppHome() {
     latestArticles({ take: 12 }),
     facultyComments({ take: 3 }),
     listFields(),
+    seesBrandCollabs(viewer),
   ]);
+  const shortcuts = SHORTCUTS.map((sc) => (collabs && sc.key === "members" ? COLLABS_SHORTCUT : sc));
   // The member's own field first, then the rest, newest first.
   const own = viewer.user.fieldId;
   const reading = [...latest.filter((x) => x.fieldId === own), ...latest.filter((x) => x.fieldId !== own)].slice(0, 3);
@@ -147,7 +152,7 @@ export default async function AppHome() {
         </section>
 
         <nav aria-label={a.dashboard} className="mb-6 grid grid-cols-5 gap-1">
-          {SHORTCUTS.map((sc) => (
+          {shortcuts.map((sc) => (
             <Link key={sc.key} href={sc.href} className="group flex min-w-0 flex-col items-center gap-1.5">
               <span className="block rounded-full p-[2.5px] ig-ring">
                 <span className="grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full border-2 border-ivory bg-paper text-ink transition-colors group-hover:text-tika">

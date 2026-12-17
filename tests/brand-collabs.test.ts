@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { brandCollabSchema, broadcastSchema, collabStage, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
+import { brandCollabSchema, broadcastSchema, collabStage, parseFacts, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
 
-const collab = { brand: "Kasa", title: "Stylist for a winter lookbook", details: "Two shoot days in Patan, styling twelve looks.", category: "styling" };
+const collab = { brand: "Kasa", title: "Stylist for a winter lookbook", details: "Two shoot days in Patan, styling twelve looks.", category: "styling", section: "kapas" };
 
 describe("Brand collabs", () => {
   it("accepts a collab and reads the checkboxes", () => {
@@ -23,6 +23,20 @@ describe("Brand collabs", () => {
     expect(isCollabOpen({ status: "open", deadline: d }, new Date("2026-12-31T23:00:00+05:45"))).toBe(true);
     expect(isCollabOpen({ status: "open", deadline: d }, new Date("2027-01-01T00:01:00+05:45"))).toBe(false);
     expect(isCollabOpen({ status: "closed", deadline: null })).toBe(false);
+  });
+});
+
+describe("Collab sections and facts", () => {
+  it("needs Gaas, Baas or Kapas", () => {
+    expect(brandCollabSchema.safeParse({ ...collab, section: "other" }).success).toBe(false);
+    expect(brandCollabSchema.parse({ ...collab, offer: "15% off" }).section).toBe("kapas");
+  });
+
+  it("reads “Label: value” lines, skipping the rest", () => {
+    expect(parseFacts("Minimum spend: NPR 1,000\nno colon here\r\nTime: 7:30 pm\n: empty")).toEqual([
+      { label: "Minimum spend", value: "NPR 1,000" },
+      { label: "Time", value: "7:30 pm" },
+    ]);
   });
 });
 

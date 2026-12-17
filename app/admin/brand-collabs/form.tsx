@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { deleteBrandCollab, saveBrandCollab } from "@/app/actions/brand-collabs";
 import { FieldError, FormMessage, PendingButton } from "@/components/forms";
-import { COLLAB_CATEGORIES, COLLAB_PHOTO_EDGE, COLLAB_PHOTO_MAX_BYTES, collabCategoryKeys, type CollabCategory } from "@/lib/brand-collabs";
+import { COLLAB_CATEGORIES, COLLAB_PHOTO_EDGE, COLLAB_PHOTO_MAX_BYTES, COLLAB_SECTIONS, collabCategoryKeys, collabSectionKeys, type CollabAudience, type CollabCategory, type CollabSection, COLLAB_AUDIENCES } from "@/lib/brand-collabs";
 import type { ActionState } from "@/lib/validation";
 import { ConfirmDeleteButton, Text } from "../forms";
 
@@ -13,6 +13,13 @@ export type CollabValues = {
   title: string;
   details: string;
   category: CollabCategory;
+  section: CollabSection;
+  subtitle: string;
+  offer: string;
+  offerNote: string;
+  facts: string;
+  audience: CollabAudience;
+  viewers: string[];
   city: string;
   deadline: string;
   status: "draft" | "open" | "closed";
@@ -50,7 +57,74 @@ async function shrink(file: File): Promise<Blob | null> {
 }
 
 /** Create or edit a brand collab: brand, what it is, the option it sits under, photo. */
-export function CollabForm({ values, cities }: { values: CollabValues; cities: string[] }) {
+export type ListMember = { id: string; name: string; note: string };
+
+/** Who sees the collab: every member, or only the members ticked here (to check it before it's public). */
+function AudiencePicker({ values, members }: { values: CollabValues; members: ListMember[] }) {
+  const [audience, setAudience] = useState<CollabAudience>(values.audience);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(values.viewers));
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  return (
+    <fieldset>
+      <legend className="label">Show to</legend>
+      <div className="mt-2 inline-flex flex-wrap rounded-[10px] bg-ivory p-[3px] shadow-[inset_0_0_0_1px_var(--color-line)]">
+        {(Object.keys(COLLAB_AUDIENCES) as CollabAudience[]).map((v) => (
+          <label
+            key={v}
+            className="cursor-pointer rounded-lg px-4 py-1.5 text-[0.8125rem] font-semibold text-mute has-[:checked]:bg-paper has-[:checked]:text-ink has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika"
+          >
+            <input type="radio" name="audience" value={v} checked={audience === v} onChange={() => setAudience(v)} className="sr-only" />
+            {COLLAB_AUDIENCES[v]}
+          </label>
+        ))}
+      </div>
+      <div className={audience === "listed" ? "mt-3" : "hidden"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <input
+            type="search"
+            value={q}
+            onChange={(ev) => setQ(ev.target.value)}
+            placeholder="Search members"
+            aria-label="Search members"
+            className="input max-w-xs"
+          />
+          <span className="text-[0.8125rem] text-mute tabular-nums">
+            {picked.size} listed · admins always see it
+          </span>
+        </div>
+        <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-paper">
+          {members.map((m) => (
+            <li key={m.id} className={needle && !`${m.name} ${m.note}`.toLowerCase().includes(needle) ? "hidden" : ""}>
+              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-gold-pale/30">
+                <input
+                  type="checkbox"
+                  name="viewers"
+                  value={m.id}
+                  checked={picked.has(m.id)}
+                  onChange={(ev) =>
+                    setPicked((prev) => {
+                      const next = new Set(prev);
+                      if (ev.target.checked) next.add(m.id);
+                      else next.delete(m.id);
+                      return next;
+                    })
+                  }
+                  className="h-4 w-4"
+                />
+                <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                <span className="shrink-0 text-xs text-mute">{m.note}</span>
+              </label>
+            </li>
+          ))}
+          {members.length === 0 && <li className="px-3 py-4 text-center text-sm text-mute">No active members.</li>}
+        </ul>
+      </div>
+    </fieldset>
+  );
+}
+
+export function CollabForm({ values, cities, members }: { values: CollabValues; cities: string[]; members: ListMember[] }) {
   const [state, action, pending] = useActionState(saveBrandCollab, {} as ActionState);
   const [, startTransition] = useTransition();
   const [preview, setPreview] = useState<string | null>(values.photo);
@@ -110,7 +184,26 @@ export function CollabForm({ values, cities }: { values: CollabValues; cities: s
       )}
 
       <fieldset>
-        <legend className="label">Option</legend>
+        <legend className="label">Section</legend>
+        <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-2xl bg-paper p-[5px] shadow-[inset_0_0_0_1px_var(--color-line)]">
+          {collabSectionKeys.map((k) => (
+            <label
+              key={k}
+              className={`cursor-pointer rounded-xl px-1 py-2.5 text-center text-[0.84375rem] font-bold text-mute has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika ${
+                { gaas: "has-[:checked]:bg-[#9a4a1f]", baas: "has-[:checked]:bg-[#2f5566]", kapas: "has-[:checked]:bg-[#5d5a4f]" }[k]
+              } has-[:checked]:text-white`}
+            >
+              <input type="radio" name="section" value={k} defaultChecked={values.section === k} className="sr-only" />
+              {COLLAB_SECTIONS[k].name}
+              <small className="block text-[0.65625rem] font-medium opacity-80">{COLLAB_SECTIONS[k].sub}</small>
+            </label>
+          ))}
+        </div>
+        <FieldError id="e-section" message={e.section} />
+      </fieldset>
+
+      <fieldset>
+        <legend className="label">Type</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {collabCategoryKeys.map((k) => (
             <label key={k} className="flex min-h-11 cursor-pointer items-center rounded-lg border border-line px-3 text-sm has-[:checked]:border-ink has-[:checked]:bg-gold-pale/60 has-[:checked]:font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-tika">
@@ -137,6 +230,12 @@ export function CollabForm({ values, cities }: { values: CollabValues; cities: s
           <FieldError id="e-city" message={e.city} />
         </div>
       </div>
+      <Text name="subtitle" label="Subtitle (optional)" defaultValue={values.subtitle} error={e.subtitle} hint="e.g. 3 outlets · Bharatpur, Narayangadh" />
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <Text name="offer" label="Offer (optional)" defaultValue={values.offer} error={e.offer} hint="e.g. 15% off" />
+        <Text name="offerNote" label="Offer note (optional)" defaultValue={values.offerNote} error={e.offerNote} hint="e.g. Whole bill, dine-in" />
+      </div>
+      <Text name="facts" label="Facts (optional)" rows={4} defaultValue={values.facts} error={e.facts} hint="One per line, e.g. Minimum spend: NPR 1,000" />
       <Text name="title" label="Title" defaultValue={values.title} error={e.title} hint="e.g. Stylist for a winter lookbook" />
       <Text name="details" label="Details" rows={6} defaultValue={values.details} error={e.details} hint="What the brand needs, dates, what members get." />
 
@@ -177,9 +276,11 @@ export function CollabForm({ values, cities }: { values: CollabValues; cities: s
         <FieldError id="e-photo" message={photoError ?? e.photo} />
       </div>
 
+      <AudiencePicker values={values} members={members} />
+
       <label className="flex items-center gap-2">
         <input type="checkbox" name="notify" defaultChecked={isNew} className="h-4 w-4" />
-        Notify all members when it&apos;s live
+        Notify members who can see it, once it&apos;s live
       </label>
 
       <FormMessage state={state} />

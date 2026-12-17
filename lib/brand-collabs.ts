@@ -5,6 +5,53 @@ import { z } from "zod";
  * pop-ups). Members say they're interested; admins see who. Pure: shared by pages and actions.
  */
 
+/** Gaas (food), Baas (stay), Kapas (fashion): each with its own colour. Full class names, so Tailwind keeps them. */
+export const COLLAB_SECTIONS = {
+  gaas: {
+    name: "Gaas",
+    sub: "Food",
+    solid: "bg-[#9a4a1f] text-white",
+    soft: "bg-[#f5e3d3] text-[#9a4a1f]",
+    text: "text-[#9a4a1f]",
+    ring: "shadow-[inset_0_0_0_2px_#9a4a1f]",
+    cover: "bg-[radial-gradient(circle_at_80%_20%,#f0b65a_0,transparent_35%),linear-gradient(135deg,#5a2412,#9a4a1f_60%,#c9803a)]",
+  },
+  baas: {
+    name: "Baas",
+    sub: "Stay",
+    solid: "bg-[#2f5566] text-white",
+    soft: "bg-[#dbe7ec] text-[#2f5566]",
+    text: "text-[#2f5566]",
+    ring: "shadow-[inset_0_0_0_2px_#2f5566]",
+    cover: "bg-[radial-gradient(circle_at_75%_25%,#d7c89e_0,transparent_30%),linear-gradient(135deg,#1c2e38,#2f5566_60%,#5f8a98)]",
+  },
+  kapas: {
+    name: "Kapas",
+    sub: "Fashion",
+    solid: "bg-[#5d5a4f] text-white",
+    soft: "bg-[#ebe7dc] text-[#5d5a4f]",
+    text: "text-[#5d5a4f]",
+    ring: "shadow-[inset_0_0_0_2px_#5d5a4f]",
+    cover: "bg-[radial-gradient(circle_at_25%_20%,#f1e7d3_0,transparent_30%),linear-gradient(135deg,#2c2a24,#5d5a4f_60%,#9a9383)]",
+  },
+} as const;
+export type CollabSection = keyof typeof COLLAB_SECTIONS;
+export const collabSectionKeys = Object.keys(COLLAB_SECTIONS) as CollabSection[];
+export const isCollabSection = (v: unknown): v is CollabSection => typeof v === "string" && v in COLLAB_SECTIONS;
+export const sectionOf = (v: string): CollabSection => (isCollabSection(v) ? v : "gaas");
+
+/** The "Label: value" lines an admin writes under the offer, as pairs (lines without a colon are skipped). */
+export function parseFacts(text: string) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const i = line.indexOf(":");
+      return i > 0 ? { label: line.slice(0, i).trim(), value: line.slice(i + 1).trim() } : null;
+    })
+    .filter((f): f is { label: string; value: string } => !!f && !!f.label && !!f.value)
+    .slice(0, 6);
+}
+
 export const COLLAB_CATEGORIES = {
   styling: { label: "Styling and managing styles", short: "Styling" },
   content: { label: "Content and photography", short: "Content" },
@@ -48,6 +95,16 @@ export const brandCollabSchema = z.object({
   title: z.string().trim().min(4, "Add a short title.").max(100, "Keep it under 100 characters."),
   details: z.string().trim().min(20, "Add a little more detail (20 characters or more).").max(2000, "Keep it under 2,000 characters."),
   category: z.enum(collabCategoryKeys as [CollabCategory, ...CollabCategory[]], { message: "Choose an option." }),
+  section: z.enum(collabSectionKeys as [CollabSection, ...CollabSection[]], { message: "Choose Gaas, Baas or Kapas." }),
+  subtitle: z.string().trim().max(80, "Keep it under 80 characters.").default(""),
+  offer: z.string().trim().max(30, "Keep it under 30 characters.").default(""),
+  offerNote: z.string().trim().max(80, "Keep it under 80 characters.").default(""),
+  facts: z
+    .string()
+    .trim()
+    .max(400, "Keep it under 400 characters.")
+    .default("")
+    .refine((v) => v.split(/\r?\n/).filter((l) => l.trim()).length <= 6, "Up to 6 lines."),
   city: z.string().trim().max(60, "Keep it under 60 characters.").default(""),
   deadline: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
@@ -58,12 +115,18 @@ export const brandCollabSchema = z.object({
       .optional(),
   ),
   status: z.enum(COLLAB_STATUSES).default("open"),
+  audience: z.enum(["all", "listed"]).default("listed"),
   notify: flag,
   removePhoto: flag,
 });
 
 /** A link a notification may open: a path inside this site, never another site. */
 export const internalLink = (v: string) => /^\/(?!\/)[\w\-./?=&%#]*$/.test(v) && !v.includes("\\");
+
+/** Who sees a collab: every member, or only the members an admin listed (to check it before it goes public). */
+export const COLLAB_AUDIENCES = { all: "All members", listed: "Only listed members" } as const;
+export type CollabAudience = keyof typeof COLLAB_AUDIENCES;
+export const MAX_LISTED = 300;
 
 export const BROADCAST_AUDIENCES = ["all", "field", "member"] as const;
 export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];

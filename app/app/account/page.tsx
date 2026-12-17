@@ -18,6 +18,7 @@ import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { memberNumber } from "@/lib/app";
 import { inExchange } from "@/lib/exchange";
+import { seesBrandCollabs } from "@/lib/brand-collab-access";
 import { db } from "@/lib/db";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
@@ -106,13 +107,14 @@ export default async function AccountPage() {
   const t = copy.app.account;
   const a = copy.app;
   const me = viewer.user;
-  const [number, card, counts, picks, posts, interests] = await Promise.all([
+  const [number, card, counts, picks, posts, interests, collabs] = await Promise.all([
     memberNumber(viewer),
     cardFor(viewer),
     socialCounts(me.id),
     db.place.count({ where: { addedById: me.id, deletedAt: null, status: "published" } }),
     db.exchangePost.count({ where: { userId: me.id, status: "APPROVED" } }),
     db.brandCollabInterest.count({ where: { userId: me.id } }),
+    seesBrandCollabs(viewer),
   ]);
   // Picks: places they added that are live. Collabs: Exchange posts plus brand collabs they're in.
   const stats = { picks, collabs: posts + interests };
@@ -139,7 +141,7 @@ export default async function AccountPage() {
       title: x.menu.activity,
       items: [
         ...(exchange ? [{ href: "/app/exchange", label: copy.exchange.name, icon: I.exchange }] : []),
-        ...(viewer.plan === "PRO" || viewer.isAdmin ? [{ href: "/app/brand-collabs", label: collabText.name, icon: I.collabs }] : []),
+        ...(collabs ? [{ href: "/app/brand-collabs", label: collabText.name, icon: I.collabs }] : []),
         { href: "/app/notifications", label: a.account.alertsShort, icon: I.bell, badge: unread },
         { href: "/app/places/mine", label: x.menu.picks, icon: I.star },
         { href: "/dashboard", label: t.links.field, icon: I.field },

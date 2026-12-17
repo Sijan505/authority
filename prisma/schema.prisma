@@ -136,6 +136,7 @@ model User {
   placesReviewed       Place[]                @relation("PlaceReviewer")
   brandCollabsCreated  BrandCollab[]          @relation("BrandCollabCreator")
   brandCollabInterests BrandCollabInterest[]
+  brandCollabsListed   BrandCollabViewer[]
   broadcastsSent       AdminBroadcast[]       @relation("BroadcastSender")
   broadcastsReceived   AdminBroadcast[]       @relation("BroadcastTarget")
   placePhotos          PlacePhoto[]
@@ -1050,16 +1051,23 @@ model BrandCollab {
   title       String
   details     String
   category    String // lib/brand-collabs.ts: styling | content | modelling | events
+  section     String    @default("gaas") // gaas (food) | baas (stay) | kapas (fashion)
+  subtitle    String    @default("")
+  offer       String    @default("") // the headline, e.g. "15% off"
+  offerNote   String    @default("") @map("offer_note")
+  facts       String    @default("") // "Label: value" lines
+  audience    String    @default("listed") // all: every member | listed: only the members in viewers (and admins)
   city        String    @default("")
   deadline    DateTime? // last day to say you're interested (end of that day, Nepal time)
   photoPath   String?   @map("photo_path") // private Vercel Blob path
-  status      String    @default("open") // open | closed
+  status      String    @default("open") // draft | open | closed
   createdById String?   @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   createdBy User?                 @relation("BrandCollabCreator", fields: [createdById], references: [id], onDelete: SetNull)
   interests BrandCollabInterest[]
+  viewers   BrandCollabViewer[]
 
   @@index([status, createdAt])
   @@map("brand_collabs")
@@ -1101,4 +1109,18 @@ model AdminBroadcast {
 
   @@index([createdAt])
   @@map("admin_broadcasts")
+}
+
+/// A member an admin listed on a collab that isn't shown to all members yet (audience "listed").
+model BrandCollabViewer {
+  collabId  String   @map("collab_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  collab BrandCollab @relation(fields: [collabId], references: [id], onDelete: Cascade)
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([collabId, userId])
+  @@index([userId])
+  @@map("brand_collab_viewers")
 }

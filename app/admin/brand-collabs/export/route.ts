@@ -1,5 +1,5 @@
 import { getViewer } from "@/lib/access";
-import { COLLAB_CATEGORIES, collabStage, formatDeadline, isCollabCategory } from "@/lib/brand-collabs";
+import { COLLAB_CATEGORIES, COLLAB_SECTIONS, collabStage, sectionOf, formatDeadline, isCollabCategory } from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
 
 /** A CSV cell: quoted, and never read as a formula by a spreadsheet. */
@@ -36,16 +36,19 @@ export async function GET(req: Request) {
     return new Response(csv(rows), { headers: headers(`brand-collab-${slug}.csv`) });
   }
 
-  const all = await db.brandCollab.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { interests: true } } } });
+  const all = await db.brandCollab.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { interests: true, viewers: true } } } });
   const now = new Date();
   const rows = [
-    ["Brand", "Title", "Option", "City", "Status", "Apply by", "Interested", "Posted"],
+    ["Brand", "Title", "Section", "Type", "Offer", "City", "Status", "Shown to", "Apply by", "Interested", "Posted"],
     ...all.map((c) => [
       c.brand,
       c.title,
+      COLLAB_SECTIONS[sectionOf(c.section)].name,
       isCollabCategory(c.category) ? COLLAB_CATEGORIES[c.category].label : c.category,
+      [c.offer, c.offerNote].filter(Boolean).join(" · "),
       c.city,
       { draft: "Draft", open: "Live", closed: "Closed" }[collabStage(c, now)],
+      c.audience === "all" ? "All members" : `Listed (${c._count.viewers})`,
       c.deadline ? formatDeadline(c.deadline) : "",
       c._count.interests,
       stamp(c.createdAt),

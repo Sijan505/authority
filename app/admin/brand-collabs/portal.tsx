@@ -4,9 +4,10 @@ import { setBrandCollabStatus } from "@/app/actions/brand-collabs";
 import { Avatar } from "@/components/Avatar";
 import { browseCities } from "@/config/places";
 import { collabText } from "@/content/brand-collabs";
-import { COLLAB_CATEGORIES, collabStage, deadlineToInput, formatDeadline, isCollabCategory, type CollabStatus } from "@/lib/brand-collabs";
+import { COLLAB_CATEGORIES, COLLAB_SECTIONS, collabStage, parseFacts, sectionOf, deadlineToInput, formatDeadline, isCollabCategory, type CollabStatus } from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
+import { activeMemberWhere } from "@/lib/social";
 import { CollabForm, DeleteCollabButton, type CollabValues } from "./form";
 
 const t = collabText.admin;
@@ -82,18 +83,20 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
   const show = SHOWS.some((s) => s.value === query.show) ? (query.show as CollabStatus | "") : "";
   const tab: Tab = TABS.some((x) => x.value === query.tab) ? (query.tab as Tab) : "overview";
 
-  const [all, interestedTotal, interestedWeek, weekByCollab] = await Promise.all([
+  const [all, interestedTotal, interestedWeek, weekByCollab, activeMembers] = await Promise.all([
     db.brandCollab.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { interests: true } } } }),
     db.brandCollabInterest.count(),
     db.brandCollabInterest.count({ where: { createdAt: { gte: new Date(now.getTime() - 7 * DAY) } } }),
     db.brandCollabInterest.groupBy({ by: ["collabId"], where: { createdAt: { gte: new Date(now.getTime() - 7 * DAY) } }, _count: { _all: true } }),
+    db.user.findMany({ where: activeMemberWhere(), orderBy: { name: "asc" }, select: { id: true, name: true, username: true, city: true, field: { select: { name: true } } } }),
   ]);
+  const members = activeMembers.map((m) => ({ id: m.id, name: m.name?.trim() || m.username || "—", note: [m.field?.name, m.city].filter(Boolean).join(" · ") }));
   const rows = all.map((c) => ({ ...c, stage: collabStage(c, now) }));
   const live = rows.filter((c) => c.stage === "open");
   const closingSoon = live.filter((c) => c.deadline && c.deadline.getTime() - now.getTime() < 14 * DAY);
   const needle = q.toLowerCase();
   const list = rows.filter(
-    (c) => (!show || c.stage === show) && (!needle || [c.brand, c.title, c.city, categoryLong(c.category)].some((v) => v.toLowerCase().includes(needle))),
+    (c) => (!show || c.stage === show) && (!needle || [c.brand, c.title, c.city, categoryLong(c.category), COLLAB_SECTIONS[sectionOf(c.section)].name].some((v) => v.toLowerCase().includes(needle))),
   );
 
   const chosenId = selected ?? list[0]?.id ?? null;
@@ -104,6 +107,7 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
           where: { id: chosenId },
           include: {
             createdBy: { select: { name: true } },
+            viewers: { select: { userId: true } },
             interests: {
               orderBy: { createdAt: "desc" },
               include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true, city: true, field: { select: { name: true } } } } },
@@ -208,11 +212,11 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={`/api/brand-collab-photo/${c.id}?v=${c.updatedAt.getTime()}`} alt="" className="h-[38px] w-[38px] shrink-0 rounded-[11px] object-cover" />
                       ) : (
-                        <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[#2e1209] font-serif text-[1rem] text-[#d9a441]">{c.brand.charAt(0).toUpperCase()}</span>
+                        <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] font-serif text-[1rem] ${COLLAB_SECTIONS[sectionOf(c.section)].solid}`}>{c.brand.charAt(0).toUpperCase()}</span>
                       )}
                       <span className="min-w-0 flex-1">
                         <b className="block truncate text-[0.84375rem] font-semibold">{c.brand}</b>
-                        <span className="mt-0.5 block truncate text-[0.75rem] text-mute">{[categoryShort(c.category), c.city].filter(Boolean).join(" · ")}</span>
+                        <span className="mt-0.5 block truncate text-[0.75rem] text-mute">{[COLLAB_SECTIONS[sectionOf(c.section)].name, categoryShort(c.category), c.city, c.audience === "all" ? null : "Listed only"].filter(Boolean).join(" · ")}</span>
                       </span>
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.65625rem] font-bold tracking-[0.02em] ${STAGE[c.stage].pill}`}>{STAGE[c.stage].label}</span>
                     </Link>
@@ -230,7 +234,10 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
               <h3 className="!font-serif text-[1.5rem] !font-normal">{t.new}</h3>
             </div>
             <div className="off-form px-[22px] py-5">
-              <CollabForm values={{ brand: "", title: "", details: "", category: "styling", city: "", deadline: "", status: "open", photo: null }} cities={browseCities} />
+              <CollabForm values={{ brand: "", title: "", details: "", category: "styling", section: "gaas", subtitle: "", offer: "", offerNote: "", facts: "", audience: "listed", viewers: [], city: "", deadline: "", status: "open", photo: null }}
+                cities={browseCities}
+                members={members}
+              />
             </div>
           </section>
         ) : !collab ? (
@@ -254,11 +261,19 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
               title: collab.title,
               details: collab.details,
               category: isCollabCategory(collab.category) ? collab.category : "styling",
+              section: sectionOf(collab.section),
+              subtitle: collab.subtitle,
+              offer: collab.offer,
+              offerNote: collab.offerNote,
+              facts: collab.facts,
+              audience: collab.audience === "all" ? "all" : "listed",
+              viewers: collab.viewers.map((v) => v.userId),
               city: collab.city,
               deadline: deadlineToInput(collab.deadline),
               status: collab.status === "draft" ? "draft" : collab.status === "closed" ? "closed" : "open",
               photo,
             };
+            const shownTo = collab.audience === "all" ? "All members" : `Listed (${collab.viewers.length})`;
             const byField = new Map<string, number>();
             for (const i of collab.interests) {
               const f = i.user.field?.name ?? "—";
@@ -271,7 +286,7 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
                     <div className="min-w-0">
                       <h3 className="!font-serif text-[1.5rem] leading-tight !font-normal">{collab.brand}</h3>
                       <p className="mt-1 text-[0.8125rem] text-mute">
-                        {[STAGE[stage].label, collab.title, collab.city, collab.deadline ? `Apply by ${formatDeadline(collab.deadline)}` : null].filter(Boolean).join(" · ")}
+                        {[STAGE[stage].label, shownTo, collab.title, collab.city, collab.deadline ? `Apply by ${formatDeadline(collab.deadline)}` : null].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -345,7 +360,31 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
                         </div>
                         <div>
                           <p className={sub}>Details</p>
-                          <StatRow label="Option">{categoryLong(collab.category)}</StatRow>
+                          <StatRow label="Section">
+                            <span className={COLLAB_SECTIONS[sectionOf(collab.section)].text}>
+                              {COLLAB_SECTIONS[sectionOf(collab.section)].name} · {COLLAB_SECTIONS[sectionOf(collab.section)].sub}
+                            </span>
+                          </StatRow>
+                          <StatRow label="Shown to">
+                            {shownTo}
+                            {collab.audience !== "all" && (
+                              <Link href={hrefFor(collab.id, "edit")} className="ml-2 text-[0.75rem] font-normal text-tika underline-offset-2 hover:underline">
+                                Change
+                              </Link>
+                            )}
+                          </StatRow>
+                          <StatRow label="Type">{categoryLong(collab.category)}</StatRow>
+                          {collab.offer && (
+                            <StatRow label="Offer">
+                              {collab.offer}
+                              {collab.offerNote ? ` · ${collab.offerNote}` : ""}
+                            </StatRow>
+                          )}
+                          {parseFacts(collab.facts).map((f) => (
+                            <StatRow key={f.label} label={f.label}>
+                              {f.value}
+                            </StatRow>
+                          ))}
                           <StatRow label="City">{collab.city || "—"}</StatRow>
                           <StatRow label="Apply by">{collab.deadline ? formatDeadline(collab.deadline) : "—"}</StatRow>
                           <StatRow label="Posted">
@@ -401,7 +440,7 @@ export async function CollabPortal({ selected, query }: { selected: string | nul
 
                   {tab === "edit" && (
                     <div className="off-form">
-                      <CollabForm values={values} cities={browseCities} />
+                      <CollabForm values={values} cities={browseCities} members={members} />
                     </div>
                   )}
 

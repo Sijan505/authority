@@ -26,7 +26,7 @@ export function CollabInterest({ collabId, interested, open }: { collabId: strin
           </button>
         </div>
       ) : !open ? (
-        <button type="button" disabled className="btn w-full !rounded-full opacity-50">
+        <button type="button" disabled className="flex h-[50px] w-full items-center justify-center rounded-2xl bg-ink text-[0.9375rem] font-bold text-ivory opacity-50">
           {t.closed}
         </button>
       ) : (
@@ -46,7 +46,7 @@ export function CollabInterest({ collabId, interested, open }: { collabId: strin
               + {t.addNote}
             </button>
           )}
-          <button type="submit" disabled={pending} className="btn w-full !rounded-full disabled:opacity-50">
+          <button type="submit" disabled={pending} className="flex h-[50px] w-full items-center justify-center rounded-2xl bg-ink text-[0.9375rem] font-bold text-ivory disabled:opacity-50">
             {pending ? "…" : t.imIn}
           </button>
         </div>

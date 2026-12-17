@@ -1,4 +1,5 @@
 import { canOpenApp, getViewer } from "@/lib/access";
+import { visibleCollabWhere } from "@/lib/brand-collab-access";
 import { readCollabPhoto } from "@/lib/brand-collab-photo";
 import { db } from "@/lib/db";
 
@@ -14,8 +15,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/brand-collab-ph
   const viewer = await getViewer();
   if (!viewer || viewer.suspended || !canOpenApp(viewer) || (viewer.plan !== "PRO" && !viewer.isAdmin)) return new Response("Not found", { status: 404 });
   const { id } = await ctx.params;
-  const collab = await db.brandCollab.findUnique({ where: { id }, select: { photoPath: true, status: true } });
-  if (!collab?.photoPath || (collab.status === "draft" && !viewer.isAdmin)) return new Response("Not found", { status: 404 });
+  const collab = await db.brandCollab.findFirst({ where: { id, ...visibleCollabWhere(viewer) }, select: { photoPath: true } });
+  if (!collab?.photoPath) return new Response("Not found", { status: 404 });
   const stream = await readCollabPhoto(collab.photoPath);
   return stream ? new Response(stream, { headers }) : new Response("Not found", { status: 404 });
 }
