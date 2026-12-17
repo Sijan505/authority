@@ -31,9 +31,7 @@ export default function ContactPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-20">
       <header className="text-center">
         <Star className="mx-auto h-7 w-7" />
-        <p className="mt-4 text-[0.75rem] font-semibold tracking-[0.28em] text-gold uppercase">{t.kicker}</p>
         <h1 className="mt-3 font-serif text-[2.75rem] leading-[1.05] font-light text-brown md:text-[3.75rem]">{t.heading}</h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-mute">{t.body}</p>
       </header>
 
       {/* The two ways to reach the team, as large tappable cards. */}
@@ -76,7 +74,6 @@ export default function ContactPage() {
 
       <section className="mt-12 rounded-2xl bg-gold-pale/60 p-8 text-center">
         <h2 className="font-serif text-[1.75rem] leading-tight text-brown">{t.joinHeading}</h2>
-        <p className="mx-auto mt-2 max-w-md text-mute">{t.joinBody}</p>
         <InquiryButton className="btn mt-5">{copy.inquiry.cta}</InquiryButton>
       </section>
 

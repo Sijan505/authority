@@ -35,6 +35,8 @@ function refresh(otherId?: string) {
 export async function connect(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("connect", { max: 40, windowSeconds: 3600 }, async (): Promise<ActionState> => {
     const viewer = await assertPro();
+    // Admins message any member directly; a connection would only leave the member a request to answer.
+    if (viewer.isAdmin) return { message: t.adminNoConnect };
     const parsed = userIdSchema.safeParse({ userId: formData.get("userId") });
     if (!parsed.success) return { message: copy.errors.generic };
     const otherId = parsed.data.userId;
@@ -70,14 +72,16 @@ export async function respond(_prev: ActionState, formData: FormData): Promise<A
     if (!c || c.addresseeId !== viewer.user.id || c.status !== "PENDING") return { ok: true };
 
     const accept = parsed.data.decision === "accept";
-    if (accept) await assertCanReach(viewer.user.id, c.requesterId);
+    // A request from the Authority team can be accepted too (admins aren't members, so the member check would refuse it).
+    const fromTeam = (await db.user.count({ where: { id: c.requesterId, ...adminUserWhere() } })) > 0;
+    if (accept && !fromTeam) await assertCanReach(viewer.user.id, c.requesterId);
     await db.connection.update({ where: { id: c.id }, data: { status: accept ? "ACCEPTED" : "DECLINED", respondedAt: new Date() } });
     // A decline is silent, as on most networks; an accept tells them.
     if (accept) {
       await notify(c.requesterId, {
         type: "connect.accepted",
         ...t.notice.accepted(displayName(viewer.user.name)),
-        link: `/app/members/${viewer.user.id}`,
+        link: fromTeam ? `/app/messages/${viewer.user.id}` : `/app/members/${viewer.user.id}`,
         actorId: viewer.user.id,
       });
     }

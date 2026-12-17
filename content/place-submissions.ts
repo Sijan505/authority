@@ -25,31 +25,29 @@ export const placeText = {
   status: { pending: "Pending", published: "Published", rejected: "Not approved" } as Record<string, string>,
 
   list: {
-    empty: "No places here yet. Add the first one.",
+    empty: "No places here yet",
     emptyFiltered: "No places in this category yet.",
     addedBy: (name: string) => `Added by ${name}`,
     mine: "Your places",
     open: "Open",
     all: "All",
-    signIn: { heading: "Sign in to add a place", body: "Members add places here, with their own photos. Sign in with your username and code.", cta: "Sign in" },
+    signIn: { heading: "Sign in to add a place", cta: "Sign in" },
   },
 
   cta: {
     kicker: "Open to every member",
     heading: "Add your place",
-    body: "Share a place you love, with your own photos. Authority checks it before it shows here.",
   },
 
   form: {
     heading: (section: string) => `Add a place to ${section}`,
-    intro: "Every place is checked by the Authority team before it shows on the list. You'll get a notification when it's published.",
     name: "Name",
     namePlaceholder: "e.g. Thakali Bhanchha Ghar",
     category: "Category",
     area: "Area or city",
     areaPlaceholder: "e.g. Jhamsikhel, Lalitpur",
     photos: "Photos",
-    photosHint: "1 to 6 photos. JPG, PNG or HEIC, up to 10 MB each. Location data is removed.",
+    photosHint: "1 to 6 photos. JPG, PNG or HEIC, up to 10 MB each.",
     addPhotos: "Add photos",
     addMore: "Add more",
     removePhoto: "Remove photo",
@@ -60,7 +58,7 @@ export const placeText = {
     highlightsHint: "1 to 3 short tags, up to 24 characters each.",
     highlightPlaceholder: ["e.g. Momo", "e.g. Garden seating", "e.g. Open late"],
     why: "Why check it out",
-    whyHint: "40 to 300 characters: what makes it worth a visit.",
+    whyHint: "40 to 300 characters.",
     phone: "Phone (optional)",
     hours: "Hours (optional)",
     hoursPlaceholder: "e.g. 11am–10pm, closed Tuesdays",
@@ -94,8 +92,7 @@ export const placeText = {
 
   mine: {
     heading: "Your places",
-    intro: "Places you've added, and whether they're on the list yet.",
-    empty: "You haven't added a place yet.",
+    empty: "No places yet",
     reason: "Reason",
     added: "Added",
   },

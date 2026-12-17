@@ -114,7 +114,7 @@ export default async function Home() {
       {/* FAQ */}
       <Section id="faq">
         <div className="grid gap-8 md:grid-cols-[1fr_1.2fr] md:gap-16">
-          <Heading eyebrow={home.faq.eyebrow} title={home.faq.heading} />
+          <Heading title={home.faq.heading} />
           <Reveal>
             {home.faq.items.map((f) => (
               <details key={f.q} className="group border-b border-line py-5">

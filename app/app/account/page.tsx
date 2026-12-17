@@ -114,9 +114,9 @@ export default async function AccountPage() {
 
   // How complete the profile is: a photo, a city and a few lines about them.
   const steps = [
-    { done: !!me.photoUpdatedAt || !!photo, href: "#top", label: x.complete.next.photo },
-    { done: !!me.city, href: "#city", label: x.complete.next.city },
-    { done: !!me.bio, href: "#about", label: x.complete.next.bio },
+    { done: !!me.photoUpdatedAt || !!photo, href: "#top" },
+    { done: !!me.city, href: "#city" },
+    { done: !!me.bio, href: "#about" },
   ];
   // The name counts too, so a member with nothing else added starts at 25%.
   const pct = Math.round(((steps.filter((s) => s.done).length + 1) / (steps.length + 1)) * 100);
@@ -199,7 +199,6 @@ export default async function AccountPage() {
             </span>
             <span className="min-w-0 flex-1">
               <b className="block text-[0.875rem] font-semibold">{x.complete.title(pct)}</b>
-              <span className="text-[0.75rem] text-mute">{x.complete.reach(nextStep.label)}</span>
             </span>
             <span className="shrink-0 text-[0.75rem] font-semibold text-tika">{x.complete.finish}</span>
           </Link>
@@ -249,11 +248,9 @@ export default async function AccountPage() {
             <span className="truncate text-[0.75rem] text-mute">{me.field?.name ?? "—"}</span>
           </div>
           <OpenRow id="city" icon={I.city} label={t.city} value={me.city ?? "—"}>
-            <p className="mb-3 text-[0.8125rem] text-mute">{t.cityHint}</p>
             <CityForm city={me.city} labels={{ city: t.city, save: t.citySave }} />
           </OpenRow>
-          <OpenRow id="about" icon={I.about} label={t.bioHeading} note={x.aboutNote}>
-            <p className="mb-3 text-[0.8125rem] text-mute">{t.bioHint}</p>
+          <OpenRow id="about" icon={I.about} label={t.bioHeading}>
             <BioForm bio={me.bio ?? null} labels={{ heading: t.bioHeading, placeholder: t.bioPlaceholder, save: t.bioSave }} />
           </OpenRow>
         </Group>
@@ -273,7 +270,6 @@ export default async function AccountPage() {
                   aria-label={a.card.qrLabel}
                   dangerouslySetInnerHTML={{ __html: card.qr }}
                 />
-                <p className="mt-3 text-center text-[0.8125rem] text-mute">{a.card.hint}</p>
               </OpenRow>
             )}
           </Group>

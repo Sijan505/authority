@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { AppHeader } from "@/components/AppHeader";
-import { DateLeaf, EventRow, KindChip } from "@/components/events";
+import { BarIcon, ConnectHeader, SectionHead, barIconClass, sectionLinkClass } from "@/components/ConnectHeader";
+import { EventGoingButton } from "@/components/EventRsvp";
 import { MembersLocked } from "@/components/MembersLocked";
-import { SocialSwitch } from "@/components/SocialSwitch";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { eventSummaries, upcomingEvents } from "@/lib/events-server";
@@ -10,7 +9,7 @@ import {
   EVENT_KINDS,
   eventKindKeys,
   formatEventDayLong,
-  formatEventTimes,
+  formatEventTime,
   formatMonth,
   kindFromSlug,
   monthGrid,
@@ -25,10 +24,12 @@ export const metadata = { title: "Events" };
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PLUS = "M12 5v14M5 12h14";
 
 /**
- * The members' calendar, under Connect: the next event, a month view with a coloured dot for
- * each dinner, launch or meet-up, and the list for the chosen day or month. Members and admins.
+ * The members' calendar, under Connect: kinds to filter by, a month view with a coloured dot for
+ * each dinner, launch or meet-up, and the events of the chosen day or month, grouped by day. Members and admins.
  */
 export default async function EventsPage({ searchParams }: PageProps<"/app/events">) {
   const viewer = await requireAppAccess();
@@ -37,9 +38,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
   if (viewer.plan !== "PRO" && !admin) {
     return (
       <main>
-        <AppHeader label={copy.app.tabs.connect} title={t.title}>
-          <SocialSwitch active="events" />
-        </AppHeader>
+        <ConnectHeader title={t.title} active="events" />
         <MembersLocked signedIn={!!viewer} admin={false} callbackUrl="/app/events" />
       </main>
     );
@@ -60,6 +59,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
     eventSummaries({ startsAt: { gte: from, lt: to }, ...kindWhere }, me),
     upcomingEvents(me, 1),
   ]);
+  const now = new Date();
   const byDay = new Map<string, typeof monthEvents>();
   for (const e of monthEvents) {
     const k = nepalDayKey(e.startsAt);
@@ -67,6 +67,14 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
   }
   const listed = day ? (byDay.get(day) ?? []) : monthEvents;
   const featured = next[0];
+  // The listed events, one group per day.
+  const groups: { key: string; events: typeof listed }[] = [];
+  for (const e of listed) {
+    const k = nepalDayKey(e.startsAt);
+    const g = groups.at(-1);
+    if (g?.key === k) g.events.push(e);
+    else groups.push({ key: k, events: [e] });
+  }
 
   const link = (change: { month?: string; day?: string | null; kind?: string | null }) => {
     const q = new URLSearchParams();
@@ -79,40 +87,28 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
     const s = q.toString();
     return `/app/events${s ? `?${s}` : ""}`;
   };
-  const chip = (on: boolean) => `shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] transition-colors ${on ? "bg-ink text-ivory" : "bg-gold-pale text-ink hover:bg-line"}`;
+  const chip = (on: boolean) =>
+    `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] whitespace-nowrap transition-colors ${on ? "bg-ink text-ivory" : "bg-paper text-ink/85 shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-gold-pale/40"}`;
+  const outline = "inline-flex h-8 items-center rounded-[9px] px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap text-ink bg-gold-pale/70";
 
   return (
-    <main>
-      <AppHeader label={copy.app.tabs.connect} title={t.title}>
-        <p className="mt-2 text-[0.875rem] text-mute">{t.intro}</p>
-        <SocialSwitch active="events" userId={me} />
-      </AppHeader>
+    <main className="pb-12">
+      <ConnectHeader
+        title={t.title}
+        active="events"
+        userId={me}
+        action={
+          admin ? (
+            <Link href="/admin/events" className={barIconClass}>
+              <BarIcon d={PLUS} label={t.manage} />
+            </Link>
+          ) : undefined
+        }
+      />
 
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-12">
-        {/* The next event, as a featured card. */}
-        {featured && (
-          <Link href={`/app/events/${featured.id}`} className={`ev-hero ed-lift block ${EVENT_KINDS[featured.kind].cls}`}>
-            <span className="ev-hero-glow" aria-hidden="true" />
-            <span className="relative flex items-start gap-4">
-              <DateLeaf at={featured.startsAt} className="ev-date-light" />
-              <span className="min-w-0 flex-1">
-                <span className="ed-kicker block !text-[#f6e1ab]">{t.nextUp}</span>
-                <span className="mt-1 block font-serif text-[1.5rem] leading-tight">{featured.title}</span>
-                <span className="mt-1 block text-[0.8125rem] opacity-85">
-                  {formatEventDayLong(featured.startsAt)} · {formatEventTimes(featured.startsAt, featured.endsAt)}
-                </span>
-                <span className="block truncate text-[0.8125rem] opacity-85">{[featured.venue, featured.city].filter(Boolean).join(", ")}</span>
-              </span>
-            </span>
-            <span className="relative mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-3 text-[0.8125rem]">
-              <KindChip kind={featured.kind} />
-              <span className="opacity-90">{featured.mine ? `✓ ${t.youreGoing}` : t.goingCount(featured.going)}</span>
-            </span>
-          </Link>
-        )}
-
+      <div className="mx-auto max-w-xl px-4">
         {/* Filter by kind. */}
-        <nav aria-label="Kind of event" className="swipe-rail -mx-5 mt-6 flex gap-2 overflow-x-auto px-5">
+        <nav aria-label="Kind of event" className="swipe-rail -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5">
           <Link href={link({ kind: null, day: null })} aria-current={kind ? undefined : "page"} className={chip(!kind)}>
             {t.all}
           </Link>
@@ -121,7 +117,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
               key={k}
               href={link({ kind: kind === k ? null : EVENT_KINDS[k].slug, day: null })}
               aria-current={kind === k ? "page" : undefined}
-              className={`${chip(kind === k)} ${EVENT_KINDS[k].cls} inline-flex items-center gap-1.5`}
+              className={`${chip(kind === k)} ${EVENT_KINDS[k].cls}`}
             >
               <span className="ev-dot" aria-hidden="true" />
               {EVENT_KINDS[k].plural}
@@ -130,19 +126,19 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
         </nav>
 
         {/* The month. */}
-        <section aria-labelledby="ev-month" className="ev-cal ed-card mt-4">
+        <section aria-labelledby="ev-month" className="ev-cal mt-3 rounded-[14px] bg-paper p-3.5 shadow-[0_0_0_0.5px_var(--color-line)]">
           <div className="flex items-center justify-between gap-2">
             <Link href={link({ month: shiftMonth(year, month, -1), day: null })} className="ev-cal-nav" aria-label={t.prevMonth}>
               ‹
             </Link>
-            <h2 id="ev-month" className="font-serif text-[1.375rem]">
+            <h2 id="ev-month" className="text-[1rem] font-bold">
               {formatMonth(year, month)}
             </h2>
             <Link href={link({ month: shiftMonth(year, month, 1), day: null })} className="ev-cal-nav" aria-label={t.nextMonth}>
               ›
             </Link>
           </div>
-          <div className="ev-cal-grid mt-3">
+          <div className="ev-cal-grid mt-2">
             {WEEKDAYS.map((w, i) => (
               <abbr key={i} title={WEEKDAY_NAMES[i]} className="ev-cal-wd">
                 {w}
@@ -182,47 +178,63 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
               </div>
             ))}
           </div>
-          {/* Key */}
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[0.75rem] text-mute">
-            {eventKindKeys.map((k) => (
-              <span key={k} className={`inline-flex items-center gap-1.5 ${EVENT_KINDS[k].cls}`}>
-                <span className="ev-dot" aria-hidden="true" />
-                {EVENT_KINDS[k].plural}
-              </span>
-            ))}
-          </div>
         </section>
 
-        {/* The chosen day, or the whole month. */}
-        <section aria-labelledby="ev-list" className="mt-8">
-          <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-            <h2 id="ev-list" className="font-serif text-[1.375rem]">
-              {day ? formatEventDayLong(new Date(`${day}T12:00:00+05:45`)) : formatMonth(year, month)}
-            </h2>
-            {day && (
-              <Link href={link({ day: null })} className="text-[0.8125rem] text-tika hover:underline">
+        {/* The chosen day, or the whole month, one group per day. */}
+        {day && (
+          <SectionHead
+            title={formatEventDayLong(new Date(`${day}T12:00:00+05:45`))}
+            link={
+              <Link href={link({ day: null })} className={sectionLinkClass}>
                 {formatMonth(year, month)}
               </Link>
-            )}
-          </div>
-          {listed.length === 0 ? (
-            <p className="ed-card p-6 text-center text-mute">{day ? t.noneThisDay : featured ? t.noneThisMonth : t.noUpcoming}</p>
-          ) : (
-            <ul className="space-y-3">
-              {listed.map((e) => (
-                <EventRow key={e.id} e={e} />
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {admin && (
-          <p className="mt-8 text-center text-[0.8125rem] text-mute">
-            {t.adminNote}{" "}
-            <Link href="/admin/events" className="link">
-              {t.manage}
-            </Link>
+            }
+          />
+        )}
+        {listed.length === 0 ? (
+          <p className="mt-4 rounded-[14px] bg-paper px-4 py-8 text-center font-semibold shadow-[0_0_0_0.5px_var(--color-line)]">
+            {day ? t.noneThisDay : featured ? t.noneThisMonth : t.noUpcoming}
           </p>
+        ) : (
+          groups.map((g) => (
+            <section key={g.key} aria-label={formatEventDayLong(g.events[0].startsAt)}>
+              {!day && <SectionHead title={formatEventDayLong(g.events[0].startsAt)} />}
+              <ul className="space-y-2.5">
+                {g.events.map((e) => {
+                  const full = e.capacity !== null && e.going >= e.capacity && !e.mine;
+                  const over = (e.endsAt ?? e.startsAt) < now;
+                  const left = e.capacity !== null && !full ? e.capacity - e.going : null;
+                  return (
+                    <li key={e.id} className={`flex gap-3 rounded-[14px] bg-paper p-3.5 shadow-[0_0_0_0.5px_var(--color-line)] ${EVENT_KINDS[e.kind].cls}`}>
+                      <Link href={`/app/events/${e.id}`} className="w-12 shrink-0 text-center" tabIndex={-1} aria-hidden="true">
+                        <small className="block text-[0.6875rem] font-bold tracking-[0.06em] text-error uppercase">{MONTHS[Number(nepalDayKey(e.startsAt).slice(5, 7)) - 1]}</small>
+                        <b className="block text-[1.5rem] leading-[1.1] font-bold">{Number(nepalDayKey(e.startsAt).slice(8, 10))}</b>
+                        <em className="text-[0.6875rem] text-mute not-italic">{formatEventTime(e.startsAt)}</em>
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <span className="ev-chip mb-1.5">{EVENT_KINDS[e.kind].label}</span>
+                        <Link href={`/app/events/${e.id}`} className="block truncate text-[0.9375rem] font-semibold hover:underline">
+                          {e.title}
+                        </Link>
+                        <span className="mt-0.5 block truncate text-[0.8125rem] text-mute">
+                          {[[e.venue, e.city].filter(Boolean).join(", "), left !== null ? t.placesLeft(left) : null].filter(Boolean).join(" · ")}
+                        </span>
+                        {e.going > 0 && <span className="mt-1.5 block text-[0.75rem] text-mute">{t.goingCount(e.going)}</span>}
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <EventGoingButton eventId={e.id} going={e.mine} full={full} over={over} />
+                          {!over && (
+                            <a href={`/api/events/${e.id}/ics`} download className={outline}>
+                              {t.addToCalendar}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
         )}
       </div>
     </main>

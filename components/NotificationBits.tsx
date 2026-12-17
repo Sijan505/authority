@@ -23,13 +23,13 @@ export function BackArrow() {
 }
 
 /** "Accept" on a connection request row. The row then says "You and X are now connected." */
-export function AcceptRequest({ connectionId, name }: { connectionId: string; name: string }) {
+export function AcceptRequest({ connectionId, name, className }: { connectionId: string; name: string; className?: string }) {
   const [state, action, pending] = useActionState(respond, {} as ActionState);
   return (
     <form action={action} className="shrink-0">
       <input type="hidden" name="connectionId" value={connectionId} />
       <input type="hidden" name="decision" value="accept" />
-      <button type="submit" disabled={pending} aria-label={`Accept ${name}'s request`} className="rounded-lg bg-[#b07a14] px-4 py-1.5 text-[0.8125rem] font-medium text-[#fcfbf0] disabled:opacity-60">
+      <button type="submit" disabled={pending} aria-label={`Accept ${name}'s request`} className={className ?? "rounded-lg bg-[#b07a14] px-4 py-1.5 text-[0.8125rem] font-medium text-[#fcfbf0] disabled:opacity-60"}>
         {pending ? "…" : "Accept"}
       </button>
       {state.message && !state.ok && <span className="sr-only" role="alert">{state.message}</span>}

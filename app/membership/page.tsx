@@ -29,7 +29,7 @@ export default async function MembershipPage() {
 
   return (
     <Container>
-      <PageHeading title={t.heading} intro={t.intro} />
+      <PageHeading title={t.heading} />
       <div className="card mx-auto mt-12 flex max-w-xl flex-col border-2 border-gold-dark p-6 md:p-10">
         <h2 className="text-3xl font-medium text-brown">{packages.PRO.name}</h2>
         <p className="mt-4">
@@ -49,7 +49,6 @@ export default async function MembershipPage() {
             <InstallAppButton className="btn w-full">{copy.install.joinCta}</InstallAppButton>
           )}
         </div>
-        <p className="mt-4 text-sm text-mute">{t.note}</p>
       </div>
       <p className="mt-10 text-center">
         {t.payWith}{" "}

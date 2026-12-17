@@ -149,7 +149,6 @@ export const copy = {
       body: "Articles are free for everyone. Members get the rest: the app, partner offers, comments, the discussion feed and the member directory.",
       cta: "Become a member",
       perks: "See member perks",
-      note: "Your membership starts once our team has verified your payment.",
     },
     founderCircle: {
       eyebrow: "09 · The Founder Circle",
@@ -158,7 +157,6 @@ export const copy = {
       cta: "About the Founder Circle",
     },
     faq: {
-      eyebrow: "Questions",
       heading: "Questions",
       items: [
         {
@@ -522,6 +520,7 @@ export const copy = {
     allFields: "All fields",
     tabs: { all: "Members", requests: "Requests", connected: "Connected" },
     connect: "Connect",
+    adminNoConnect: "As an admin you can message any member directly, without connecting.",
     requested: "Requested",
     accept: "Accept",
     decline: "Decline",
@@ -532,7 +531,7 @@ export const copy = {
     withdraw: "Withdraw request",
     noMembers: "No members match.",
     noRequests: "No requests right now.",
-    noConnections: "No connections yet. Find members and connect.",
+    noConnections: "No connections yet",
     memberSince: "Member since",
     // A member's profile (app/app/members/[id]).
     profile: {
@@ -558,13 +557,11 @@ export const copy = {
       },
     },
     messages: "Messages",
-    messagesIntro: "The members' room, and private conversations with your connections.",
-    groupKicker: "Members' room",
     privateMessages: "Private messages",
-    privateNote: "Only you two can read",
     memberCount: (n: number) => `${n} member${n === 1 ? "" : "s"}`,
-    noMessages: "No messages yet. Open a connection and say hello.",
+    noMessages: "No messages yet",
     findMembers: "Find members",
+    seeAllShort: "See all",
     you: "You",
     write: "Write a message",
     send: "Send",
@@ -579,7 +576,6 @@ export const copy = {
     connectToSee: "Connect to send them a message.",
     articles: "Articles",
     noArticles: "No published articles yet.",
-    adminMessagesIntro: "The members' room, and private conversations with members. Open a member's profile to message them.",
     adminMembersIntro: "Every active member. As an admin you can open any profile and message anyone.",
     edit: "Edit",
     unsend: "Unsend",
@@ -685,13 +681,11 @@ export const copy = {
   events: {
     tab: "Events",
     title: "Events",
-    kicker: "Members' calendar",
-    intro: "Dinners, launches and members' meet-ups. Say you're going and add them to your calendar.",
     all: "All",
     today: "Today",
     upcoming: "Coming up",
     past: "Past events",
-    noUpcoming: "Nothing on the calendar yet. New dinners, launches and meet-ups will show up here.",
+    noUpcoming: "Nothing on the calendar yet",
     noneThisMonth: "No events this month.",
     noneThisDay: "Nothing on this day.",
     prevMonth: "Previous month",
@@ -714,7 +708,6 @@ export const copy = {
     when: "When",
     where: "Where",
     back: "Calendar",
-    adminNote: "Add, edit or remove events in Admin.",
     manage: "Manage in Admin",
     notice: (kind: string, title: string, when: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see the details and say you're going.` }),
   },
@@ -760,12 +753,11 @@ export const copy = {
   // The Exchange: members looking for collaborators in their field.
   exchange: {
     name: EXCHANGE_NAME,
-    intro: "Members looking for collaborators in their field. Say you're interested, and they decide whether to connect.",
     guestIntro: "Members post what they want to build and who they want to build it with. Become a member to read the full posts and reply.",
     openToCollab: "Open to collab",
     mine: "My posts and requests",
-    empty: "No openings in your field yet. Be the first: tap Open to collab.",
-    emptyField: "No openings in this field right now.",
+    empty: "No openings yet",
+    emptyField: "No openings in this field",
     allFields: "All fields",
     new: {
       title: "Open to collab",
@@ -827,7 +819,6 @@ export const copy = {
   problems: {
     link: "Report a problem",
     title: "Report a problem",
-    intro: "Something not working, or not right? Tell us and the team will look into it. We usually reply within a day.",
     category: "What is it about?",
     categories: [
       { value: "bug", label: "Something isn't working" },
@@ -866,7 +857,6 @@ export const copy = {
     name: "Authority Members",
     logoAlt: "AUTHORITY members group",
     headerName: "Members' group",
-    intro: "Every member, in one room.",
     preview: "The group chat for every member",
     joined: (name: string, field: string | null) => (field ? `${name} joined Authority as a ${field} member` : `${name} joined Authority as a member`),
     write: "Message",
@@ -1008,7 +998,6 @@ export const copy = {
       signedOut: "Sign in to see your membership.",
       city: "City",
       cityHeading: "Your city",
-      cityHint: "Gaas, Baas and Kapas show places in this city.",
       citySave: "Save city",
       number: "Member number",
       showQr: "Show QR code to scan",
@@ -1022,7 +1011,6 @@ export const copy = {
       citySaved: "City saved.",
       cityInvalid: "Please choose a city.",
       bioHeading: "About you",
-      bioHint: "A few lines on your profile, for other members: what you do, what you're working on.",
       bioPlaceholder: "Runs a small café in Lakeside and writes about local food…",
       bioSave: "Save",
       bioSaved: "Saved.",
@@ -1031,7 +1019,6 @@ export const copy = {
     concierge: {
       eyebrow: "The Request Desk",
       heading: "What can we find for you?",
-      intro: "Send a request and a person on our team replies here: a table, a room, a hard-to-find piece, an introduction or an itinerary.",
       lines: ["A table at a restaurant?", "A room at a hotel you love?", "A fashion item you can't find?", "An itinerary for a peaceful trip?"],
       ideasLabel: "Try one",
       ideas: [
@@ -1045,7 +1032,6 @@ export const copy = {
       updated: "Updated",
       category: "What is it about?",
       details: "Your request",
-      detailsHint: "The more you tell us, the better we can help: preferences, budget, anything to avoid.",
       city: "City",
       date: "When",
       datePlaceholder: "e.g. Sat 6 Dec, evening",
@@ -1054,7 +1040,7 @@ export const copy = {
       submit: "Send request",
       submitting: "Sending…",
       yours: "Your requests",
-      none: "No requests yet. Your first one is a message away.",
+      none: "No requests yet",
       reply: "Our reply",
       team: "Authority Request Desk",
       yourRequest: "Your request",
@@ -1066,7 +1052,6 @@ export const copy = {
       edited: "edited",
       status: { NEW: "Received", IN_PROGRESS: "Working on it", DONE: "Done", DECLINED: "Not possible" } as Record<string, string>,
       locked: "The Request Desk is for members. Become a member and send your first request.",
-      note: "We reply as soon as we can, usually within a day. What we can arrange depends on our partners.",
     },
   },
 
@@ -1202,13 +1187,12 @@ export const copy = {
   },
   articles: {
     heading: "Articles",
-    intro: "Every article, free to read. Signed in? Write your own from your dashboard.",
     filterLabel: "Field",
     allFields: "All fields",
     searchLabel: "Search by title",
     searchPlaceholder: "Search titles",
     searchButton: "Search",
-    empty: "No articles match. Try another field or search.",
+    empty: "No articles match",
     by: "By",
     share: "Share",
     copyLink: "Copy link",
@@ -1253,14 +1237,12 @@ export const copy = {
 
   membership: {
     heading: "Membership",
-    intro: "One membership, for the people shaping your field. Paid by bank transfer and verified by our team before it starts.",
     monthly: "per month",
     yearly: "per year",
     yearlySaving: (full: string) => `20% off ${full}`,
     signInToJoin: "Sign in to join",
     choosePro: "Become a member",
     payWith: "Pay by",
-    note: "Members only. The app, offers, the discussion feed and the directory are open to active members. Articles are free for everyone.",
   },
 
   onboarding: {
@@ -1400,7 +1382,6 @@ export const copy = {
 
   about: {
     heading: "About Authority",
-    eyebrow: "About",
     lede: "Authority brings together the people, places, ideas and businesses shaping contemporary Nepal.",
     body: [
       "Chefs, hoteliers, designers, makers and founders are building real things, often a few streets apart, without a common place to be discovered, connected and introduced to one another.",
@@ -1466,14 +1447,11 @@ export const copy = {
 
   contact: {
     heading: "Contact the team",
-    body: "For membership, the Founder Circle, partnerships and press, email the team or message us on Instagram.",
-    kicker: "Get in touch",
     emailLabel: "Email",
     instagramLabel: "Instagram",
     topicsHeading: "Write to us about",
     topics: ["Membership", "The Founder Circle", "Partnerships", "Press"],
     joinHeading: "Not a member yet?",
-    joinBody: "Register your interest and we'll be in touch when invitations open.",
   },
 
   privacy: {

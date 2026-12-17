@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
-import { EventsTeaser } from "@/components/EventsTeaser";
+import { BarIcon, ConnectHeader, SectionHead, barIconClass, listClass, sectionLinkClass } from "@/components/ConnectHeader";
 import { MembersLocked } from "@/components/MembersLocked";
-import { SocialSwitch } from "@/components/SocialSwitch";
+import { AcceptRequest } from "@/components/NotificationBits";
 import { LiveRefresh } from "@/components/social";
-import { GroupAvatar } from "@/components/GroupLogo";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -17,16 +15,19 @@ import { activeMemberWhere, adminUserWhere, adminsWhoWrote, blockedIds } from "@
 export const metadata = { title: "Messages" };
 
 /** Unread count in a small gold pill. */
-const Count = ({ n }: { n: number }) => (
-  <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-tika px-1.5 text-[0.6875rem] font-semibold text-ivory tabular-nums">
+const Count = ({ n, className = "" }: { n: number; className?: string }) => (
+  <span className={`inline-grid h-5 min-w-5 place-items-center rounded-full bg-tika px-1.5 text-[0.6875rem] font-bold text-white tabular-nums ${className}`}>
     {n > 9 ? "9+" : n}
     <span className="sr-only"> {copy.social.newLabel}</span>
   </span>
 );
 
+const PEN = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4";
+
 /**
  * Conversations, latest first, with unread counts: a member's connections and any admin who wrote
  * to them; for an admin, every member they have talked with. Members and admins both see the group room.
+ * Members also see requests waiting for an answer.
  */
 export default async function MessagesPage() {
   const viewer = await requireAppAccess();
@@ -35,9 +36,7 @@ export default async function MessagesPage() {
   if (viewer.plan !== "PRO" && !admin) {
     return (
       <main>
-        <AppHeader label={copy.app.tabs.connect} title={t.messages}>
-          <SocialSwitch active="messages" />
-        </AppHeader>
+        <ConnectHeader title={t.messages} active="messages" />
         <MembersLocked signedIn={!!viewer} admin={false} callbackUrl="/app/messages" />
       </main>
     );
@@ -66,23 +65,19 @@ export default async function MessagesPage() {
     : { OR: [{ id: { in: ids }, ...activeMemberWhere() }, { id: { in: teamIds }, ...adminUserWhere() }] };
   ids = [...ids, ...teamIds];
 
-  const [people, unread, groupLast, groupNew, memberCount, faces] = await Promise.all([
+  const [people, unread, groupNew, requests] = await Promise.all([
     db.user.findMany({ where: peopleWhere, select: { id: true, name: true, image: true, photoUpdatedAt: true } }),
     db.message.groupBy({ by: ["senderId"], where: { recipientId: me, readAt: null, senderId: { in: ids }, ...fromSince }, _count: { _all: true } }),
-    db.groupMessage.findFirst({
-      where: { removedAt: null, OR: [{ kind: "join" }, { userId: { notIn: hidden } }], ...fromSince },
-      orderBy: { createdAt: "desc" },
-      select: { body: true, kind: true, createdAt: true, userId: true, user: { select: { name: true } }, photo: { select: { id: true } } },
-    }),
     groupUnread(me, viewer.user.groupReadAt, since),
-    db.user.count({ where: activeMemberWhere() }),
-    // A few recent members' photos for the group card.
-    db.user.findMany({
-      where: { ...activeMemberWhere(), id: { notIn: hidden }, image: { not: null } },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-      select: { id: true, name: true, image: true, photoUpdatedAt: true },
-    }),
+    // Requests waiting for this member's answer (admins don't connect).
+    admin
+      ? []
+      : db.connection.findMany({
+          where: { addresseeId: me, status: "PENDING", requesterId: { notIn: hidden }, requester: { OR: [activeMemberWhere(), adminUserWhere()] } },
+          orderBy: { createdAt: "desc" },
+          take: 3,
+          select: { id: true, requester: { select: { id: true, name: true, image: true, photoUpdatedAt: true, role: true, field: { select: { name: true } } } } },
+        }),
   ]);
   const unreadBy = new Map(unread.map((u) => [u.senderId, u._count._all]));
   const last = await Promise.all(
@@ -103,108 +98,58 @@ export default async function MessagesPage() {
   const textOf = (m: { body: string; photo: { id: string } | null }) => m.body || (m.photo ? `📷 ${t.photoPreview}` : "");
 
   return (
-    <main>
+    <main className="pb-10">
       <LiveRefresh every={8000} />
-      <AppHeader label={copy.app.tabs.connect} title={t.messages}>
-        <p className="mt-2 text-[0.875rem] text-mute">{admin ? t.adminMessagesIntro : t.messagesIntro}</p>
-        <SocialSwitch active="messages" userId={me} />
-      </AppHeader>
-      <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
-        {/* Coming up on the members' calendar: the next dinners, launches and meet-ups. */}
-        <EventsTeaser userId={me} />
-        {/* Authority Members: the group room for every member, set apart as a featured card. */}
-        {/* Admins see it too: they read, post in and moderate the group. */}
-        <Link href="/app/messages/group" className="au-group ed-card ed-lift group relative block overflow-hidden p-5">
-          <div className="flex items-start gap-4">
-            <GroupAvatar size={56} />
-            <div className="min-w-0 flex-1">
-              <p className="ed-kicker text-tika">{t.groupKicker}</p>
-              <h2 className="mt-1 font-serif text-[1.375rem] leading-tight">{copy.group.name}</h2>
-              <p className="mt-0.5 text-[0.8125rem] text-mute">{copy.group.intro}</p>
-            </div>
-            {groupNew > 0 ? <Count n={groupNew} /> : <span className="mt-1 text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>}
-          </div>
-          <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
-            {faces.length > 0 && (
-              <span className="flex shrink-0 -space-x-2.5" aria-hidden="true">
-                {faces.map((f) => (
-                  <span key={f.id} className="rounded-full ring-2 ring-paper">
-                    <Avatar name={f.name} image={photoUrl(f)} size={26} />
-                  </span>
-                ))}
-              </span>
-            )}
-            <span className={`min-w-0 flex-1 truncate text-[0.875rem] ${groupNew ? "font-medium text-ink" : "text-mute"}`}>
-              {!groupLast
-                ? copy.group.preview
-                : groupLast.kind === "join"
-                  ? groupLast.body
-                  : `${groupLast.userId === me ? t.you : (groupLast.user.name ?? "").split(" ")[0]}: ${textOf(groupLast)}`}
+      <ConnectHeader
+        title={t.messages}
+        active="messages"
+        userId={me}
+        action={
+          <Link href={admin ? "/app/members" : "/app/members?tab=connected"} className={barIconClass}>
+            <BarIcon d={PEN} label={t.findMembers} />
+          </Link>
+        }
+      />
+
+      <div className="mx-auto max-w-xl px-4">
+        {/* The members' room: every member and the team, as a dark card. */}
+        <Link href="/app/messages/group" className="group mt-4 flex items-center gap-3 rounded-[14px] bg-[#2e1209] px-4 py-3.5 text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#d9a441]/20 text-[1.125rem] text-[#d9a441]" aria-hidden="true">
+            ★
+          </span>
+          <b className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{copy.group.name}</b>
+          {groupNew > 0 ? (
+            <Count n={groupNew} className="!bg-[#d9a441] !text-[#2e1209]" />
+          ) : (
+            <span className="text-[#d9a441] transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+              →
             </span>
-            <span className="shrink-0 text-[0.75rem] text-mute tabular-nums">{groupLast ? chatAgo(groupLast.createdAt) : t.memberCount(memberCount)}</span>
-          </div>
+          )}
         </Link>
 
         {/* Private messages: one-to-one conversations with connections. */}
-        <section aria-labelledby="dm-h" className="mt-8">
-          <div className="mb-3 flex items-baseline justify-between px-1">
-            <h2 id="dm-h" className="font-serif text-[1.375rem]">
-              {t.privateMessages}
-            </h2>
-            <span className="flex items-center gap-1.5 text-[0.75rem] text-mute">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
-                <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-              </svg>
-              {t.privateNote}
-            </span>
-          </div>
-
-          {/* Your connections as a row of photos; a gold ring marks unread messages. */}
-          {rows.length > 0 && (
-            <nav aria-label={t.connections} className="swipe-rail -mx-5 mb-4 flex gap-3.5 overflow-x-auto px-5 pb-1">
-              {rows.map((p) => {
-                const n = unreadBy.get(p.id) ?? 0;
-                return (
-                  <Link key={p.id} href={`/app/messages/${p.id}`} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
-                    <span className={`block rounded-full p-[2px] ${n ? "au-ring" : "bg-line"}`}>
-                      <span className="block rounded-full bg-ivory p-[2px]">
-                        <Avatar name={p.name} image={photoUrl(p)} size={54} />
-                      </span>
-                    </span>
-                    <span className={`w-full truncate text-center text-[0.75rem] ${n ? "font-medium text-ink" : "text-mute"}`}>{(p.name ?? "").split(" ")[0]}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-
+        <section aria-labelledby="dm-h">
+          <SectionHead id="dm-h" title={t.privateMessages} />
           {rows.length > 0 ? (
-            <ul className="ed-card divide-y divide-line overflow-hidden">
+            <ul className={listClass}>
               {rows.map((p) => {
                 const n = unreadBy.get(p.id) ?? 0;
                 return (
                   <li key={p.id}>
-                    <Link
-                      href={`/app/messages/${p.id}`}
-                      className={`relative flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-gold-pale/40 ${n ? "bg-gold-pale/25" : ""}`}
-                    >
-                      {n > 0 && <span className="absolute inset-y-3 left-0 w-[3px] rounded-r bg-tika" aria-hidden="true" />}
-                      <Avatar name={p.name} image={photoUrl(p)} size={50} />
+                    <Link href={`/app/messages/${p.id}`} className="flex min-h-16 items-center gap-3 px-3.5 py-3 transition-colors hover:bg-gold-pale/30">
+                      <Avatar name={p.name} image={photoUrl(p)} size={40} tone={n ? "dark" : "light"} />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className={`truncate font-serif text-[1.0625rem] ${n ? "font-medium" : ""}`}>
-                            {p.name}
-                            {teamIds.includes(p.id) && <span className="ml-2 align-middle text-[0.625rem] tracking-[0.18em] text-tika uppercase">{t.team}</span>}
-                          </span>
-                          {p.last && <span className={`shrink-0 text-[0.75rem] tabular-nums ${n ? "font-medium text-tika" : "text-mute"}`}>{chatAgo(p.last.createdAt)}</span>}
+                        <b className="block truncate text-[0.9375rem] font-semibold">
+                          {p.name}
+                          {teamIds.includes(p.id) && <span className="ml-2 align-middle text-[0.625rem] font-medium tracking-[0.18em] text-tika uppercase">{t.team}</span>}
+                        </b>
+                        <span className={`mt-0.5 block truncate text-[0.8125rem] ${n ? "font-medium text-ink" : "text-mute"}`}>
+                          {p.last ? (n > 1 ? t.newMessages(n) : preview(textOf(p.last), p.last.senderId === me)) : <em className="text-tika not-italic">{t.write}</em>}
                         </span>
-                        <span className="mt-0.5 flex items-center justify-between gap-3">
-                          <span className={`truncate text-[0.875rem] ${n ? "font-medium text-ink" : "text-mute"}`}>
-                            {p.last ? (n > 1 ? t.newMessages(n) : preview(textOf(p.last), p.last.senderId === me)) : <em className="not-italic text-tika">{t.write}</em>}
-                          </span>
-                          {n > 0 && <Count n={n} />}
-                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1 self-start pt-0.5 text-[0.75rem] text-mute/80 tabular-nums">
+                        {p.last && chatAgo(p.last.createdAt)}
+                        {n > 0 && <Count n={n} />}
                       </span>
                     </Link>
                   </li>
@@ -212,19 +157,48 @@ export default async function MessagesPage() {
               })}
             </ul>
           ) : (
-            <div className="ed-card p-7 text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-gold-pale text-tika">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z" />
-                </svg>
-              </span>
-              <p className="mt-3 text-mute">{t.noMessages}</p>
-              <Link href="/app/members" className="btn mt-4 w-full !rounded-full">
+            <div className="rounded-[14px] bg-paper p-6 text-center shadow-[0_0_0_0.5px_var(--color-line)]">
+              <p className="font-semibold">{t.noMessages}</p>
+              <Link href="/app/members" className="mt-4 inline-flex h-9 items-center rounded-[9px] bg-ink px-4 text-[0.8125rem] font-semibold text-ivory">
                 {t.findMembers}
               </Link>
             </div>
           )}
         </section>
+
+        {/* Requests waiting for an answer. */}
+        {requests.length > 0 && (
+          <section aria-labelledby="rq-h">
+            <SectionHead
+              id="rq-h"
+              title={t.tabs.requests}
+              link={
+                <Link href="/app/members?tab=requests" className={sectionLinkClass}>
+                  {copy.social.seeAllShort}
+                </Link>
+              }
+            />
+            <ul className={listClass}>
+              {requests.map(({ id, requester: r }) => {
+                const team = r.role === "ADMIN";
+                return (
+                  <li key={id} className="flex min-h-16 items-center gap-3 px-3.5 py-3">
+                    <Avatar name={r.name} image={photoUrl(r)} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate text-[0.9375rem] font-semibold">{r.name}</b>
+                      <span className="mt-0.5 block truncate text-[0.8125rem] text-mute">{[team ? t.team : r.field?.name, t.wantsToConnect.toLowerCase()].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <AcceptRequest
+                      connectionId={id}
+                      name={r.name ?? ""}
+                      className="inline-flex h-8 items-center rounded-[9px] bg-gold-pale px-3.5 text-[0.8125rem] font-semibold text-ink disabled:opacity-60"
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       </div>
     </main>
   );

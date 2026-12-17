@@ -29,8 +29,9 @@ export default async function ReportProblemPage({ searchParams }: PageProps<"/ap
         <Link href="/app/account" className="text-[0.875rem] text-mute hover:text-ink">
           ‹ {copy.app.account.heading}
         </Link>
-        <p className="mt-3 mb-5 text-[0.9375rem] text-mute">{t.intro}</p>
-        <ProblemForm from={from} />
+        <div className="mt-5">
+          <ProblemForm from={from} />
+        </div>
 
         {past.length > 0 && (
           <section aria-labelledby="past-h" className="mt-10">

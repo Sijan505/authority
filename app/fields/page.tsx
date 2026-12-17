@@ -30,7 +30,7 @@ export default async function FieldsPage() {
 
   return (
     <Container>
-      <PageHeading title={t.heading} intro={t.intro} />
+      <PageHeading title={t.heading} />
 
       <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((f) => {

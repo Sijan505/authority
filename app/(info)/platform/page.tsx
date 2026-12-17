@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Reveal } from "@/components/Motion";
-import { Eyebrow, Heading, Lede, RuleGrid, Section, Wrap } from "@/components/Sections";
+import { Eyebrow, Heading, RuleGrid, Section, Wrap } from "@/components/Sections";
 import { copy } from "@/content/copy";
 
 export const metadata: Metadata = { title: copy.platform.heading, description: copy.platform.intro };
@@ -15,7 +15,6 @@ export default function PlatformPage() {
           <Reveal>
             <Eyebrow>{copy.home.platform.eyebrow.replace(/^\d+ · /, "")}</Eyebrow>
             <h1 className="text-[clamp(2.75rem,8vw,6rem)] leading-[1] font-light">{copy.home.platform.heading}</h1>
-            <Lede className="mt-8 text-mute">{p.intro}</Lede>
           </Reveal>
           <Reveal delay={120}>
             <nav aria-label="The six sides" className="mt-12 flex flex-wrap gap-2">

@@ -27,7 +27,6 @@ export default async function NewPlace({ params }: PageProps<"/app/places/[secti
         </Link>
         <header className="mt-3 border-b border-line pb-5">
           <h1 className="font-serif text-[2.125rem] leading-[1.05]">{f.heading(section.name)}</h1>
-          <p className="mt-2 text-[0.9375rem] text-mute">{f.intro}</p>
         </header>
         <div className="mt-6">
           <PlaceSubmitForm section={section.key} userId={viewer.user.id} categories={section.categories.map(({ key, label }) => ({ key, label }))} />

@@ -14,7 +14,6 @@ export default function AboutPage() {
       <section className="pt-20 pb-20 md:pt-28 md:pb-28">
         <Wrap>
           <Reveal>
-            <Eyebrow>{a.eyebrow}</Eyebrow>
             <h1 className="max-w-[20ch] text-[clamp(2.5rem,6.5vw,5rem)] leading-[1.05] font-light">{a.lede}</h1>
           </Reveal>
           <Reveal delay={150} className="mt-12 grid gap-6 md:ml-[40%]">

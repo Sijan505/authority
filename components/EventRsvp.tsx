@@ -39,3 +39,29 @@ export function EventRsvp({ eventId, going, full, over }: { eventId: string; goi
     </form>
   );
 }
+
+/** A small "I'm going" / "✓ Going" button for an event card in the list. Tapping "Going" takes it back. */
+export function EventGoingButton({ eventId, going, full, over }: { eventId: string; going: boolean; full: boolean; over: boolean }) {
+  const [state, action, pending] = useActionState(toggleRsvp, {} as ActionState);
+  if (over && !going) return null;
+  const cls = "inline-flex h-8 items-center rounded-[9px] px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap disabled:opacity-50";
+  return (
+    <form action={action}>
+      <input type="hidden" name="eventId" value={eventId} />
+      {going ? (
+        <button type="submit" disabled={pending || over} aria-label={over ? t.youreGoing : `${t.youreGoing}. ${t.cancel}`} className={`${cls} bg-ink text-ivory`}>
+          ✓ {t.youreGoing}
+        </button>
+      ) : (
+        <button type="submit" disabled={pending || full} className={`${cls} text-ink shadow-[inset_0_0_0_1px_var(--color-line)]`}>
+          {full ? t.fullShort : pending ? "…" : t.imGoing}
+        </button>
+      )}
+      {state.message && !state.ok && (
+        <span role="alert" className="mt-1 block text-[0.75rem] text-error">
+          {state.message}
+        </span>
+      )}
+    </form>
+  );
+}

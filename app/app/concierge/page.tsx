@@ -38,9 +38,7 @@ export default async function ConciergePage({ searchParams }: PageProps<"/app/co
 
   return (
     <main>
-      <AppHeader label={t.eyebrow} title={t.heading}>
-        <p className="mt-2 text-mute">{t.intro}</p>
-      </AppHeader>
+      <AppHeader title={t.heading} />
 
       <div className="mx-auto max-w-xl px-5 pt-6 pb-10">
         {member ? (

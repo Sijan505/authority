@@ -77,9 +77,6 @@ export function ConciergeForm({ initialCategory }: { initialCategory: string }) 
         <label htmlFor="c-details" className={label}>
           {t.details}
         </label>
-        <p id="h-details" className="mt-0.5 text-[0.8125rem] text-mute">
-          {t.detailsHint}
-        </p>
         <textarea
           ref={detailsRef}
           id="c-details"
@@ -89,7 +86,7 @@ export function ConciergeForm({ initialCategory }: { initialCategory: string }) 
           required
           placeholder={t.detailsPlaceholder}
           aria-invalid={!!errors.details || undefined}
-          aria-describedby={`h-details${errors.details ? " e-details" : ""}`}
+          aria-describedby={errors.details ? "e-details" : undefined}
           className="ig-input mt-2.5 w-full resize-none rounded-2xl px-4 py-3 font-serif text-[1.125rem] leading-snug placeholder:text-mute/70"
         />
         <FieldError id="e-details" message={errors.details} />
@@ -127,7 +124,6 @@ export function ConciergeForm({ initialCategory }: { initialCategory: string }) 
           {t.submit}
         </PendingButton>
         <FormMessage state={state} />
-        <p className="mt-3 text-center text-[0.8125rem] text-mute">{t.note}</p>
       </div>
     </form>
   );

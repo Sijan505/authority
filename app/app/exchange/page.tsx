@@ -50,16 +50,13 @@ export default async function ExchangePage({ searchParams }: PageProps<"/app/exc
   return (
     <main>
       <AppHeader
-        label={t.name}
         title={t.name}
         right={
           <Link href="/app/exchange/new" className="ig-mine inline-flex min-h-9 items-center gap-1 rounded-full px-4 text-[0.875rem] font-medium shadow-sm">
             <span aria-hidden="true" className="text-[1.125rem] leading-none">+</span> {t.openToCollab}
           </Link>
         }
-      >
-        <p className="mt-2 text-[0.875rem] text-mute">{t.intro}</p>
-      </AppHeader>
+      />
 
       <div className="mx-auto max-w-xl pb-10">
         {/* Stories row: who's looking for collaborators right now. */}

@@ -32,7 +32,6 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
     <div className="world-card relative overflow-hidden rounded-2xl p-5" style={look.style}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[0.6875rem] font-medium tracking-[0.2em] uppercase opacity-80">{section.kicker}</p>
           <h1 className="mt-1 font-serif text-[2.25rem] leading-none">{section.name}</h1>
         </div>
         {look.deva && (
@@ -41,7 +40,6 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
           </span>
         )}
       </div>
-      <p className="mt-3 max-w-[34ch] text-[0.875rem] leading-snug opacity-85">{section.description}</p>
     </div>
   );
 
@@ -53,7 +51,6 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
           {banner}
           <div className="ed-card mt-6 p-6 text-center">
             <h2 className="font-serif text-[1.5rem]">{t.list.signIn.heading}</h2>
-            <p className="mt-2 text-mute">{t.list.signIn.body}</p>
             <SignInButton label={t.list.signIn.cta} callbackUrl={base} className="btn mt-5 w-full !rounded-full" />
           </div>
         </div>
@@ -82,7 +79,6 @@ export default async function PlacesList({ params, searchParams }: PageProps<"/a
           <span className="min-w-0 flex-1">
             <span className="ed-kicker block text-tika">{t.cta.kicker}</span>
             <span className="mt-0.5 block font-serif text-[1.25rem] leading-tight">{t.cta.heading}</span>
-            <span className="mt-0.5 block text-[0.8125rem] text-mute">{t.cta.body}</span>
           </span>
           <span className="text-mute" aria-hidden="true">
             ›

@@ -5,8 +5,6 @@ export const accountText = {
   memberNo: (n: number | null, pro: boolean) => [n ? `Member no. ${String(n).padStart(3, "0")}` : null, pro ? "Pro" : null].filter(Boolean).join(" · "),
   complete: {
     title: (pct: number) => `Profile ${pct}% complete`,
-    next: { photo: "Add a photo", city: "Add your city", bio: "Write a few lines about you" },
-    reach: (step: string) => `${step} to reach 100%`,
     finish: "Finish ›",
   },
   plan: {
@@ -17,7 +15,6 @@ export const accountText = {
   },
   quick: { collab: "Collab", addPlace: "Add place", card: "My card", picks: "My picks", alerts: "Alerts" },
   sections: { details: "Your details", card: "Your card", preferences: "Preferences" },
-  aboutNote: "Shown to other members",
   phone: "Phone notifications",
   phoneNote: "On this device",
   logOut: "Log out",

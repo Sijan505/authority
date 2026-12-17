@@ -107,9 +107,7 @@ export default async function ForumPage() {
 
   return (
     <main>
-      <AppHeader label={copy.app.tabs.forum} title={viewer.staff ? t.heading : (viewer.user.field?.name ?? t.heading)}>
-        <p className="mt-2 text-[0.875rem] text-mute">{viewer.staff ? t.staffIntro : t.intro}</p>
-      </AppHeader>
+      <AppHeader label={copy.app.tabs.forum} title={viewer.staff ? t.heading : (viewer.user.field?.name ?? t.heading)} />
 
       <div className="mx-auto max-w-xl px-5 pt-5 pb-10">
         <div className="ed-card flex gap-3 p-4">

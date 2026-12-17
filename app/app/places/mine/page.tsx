@@ -38,16 +38,15 @@ export default async function MyPlaces({ searchParams }: PageProps<"/app/places/
 
   return (
     <main>
-      <AppHeader label={t.mine.heading} title={t.mine.heading} />
+      <AppHeader title={t.mine.heading} />
       <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
         {added && (
           <p role="status" className="mb-4 rounded-2xl bg-[#b07a14]/10 p-4 text-[0.9375rem]">
             {t.form.submitted}
           </p>
         )}
-        <p className="text-mute">{t.mine.intro}</p>
         {places.length === 0 ? (
-          <p className="ed-card mt-5 p-6 text-center text-mute">{t.mine.empty}</p>
+          <p className="ed-card p-6 text-center font-medium">{t.mine.empty}</p>
         ) : (
           <ul className="mt-5 space-y-3">
             {places.map((p) => {
