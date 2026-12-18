@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { adminDeleteMember, adminRemovePhoto, adminResetCardCode, adminSetMembership, adminUpdateProfile } from "@/app/actions/admin-members";
+import { adminDeleteMember, adminMakeTestAccount, adminRemovePhoto, adminResetCardCode, adminSetMembership, adminUpdateProfile } from "@/app/actions/admin-members";
 import { FieldError, FormMessage, SubmitButton } from "@/components/forms";
 import { CitySelect } from "@/components/CitySelect";
 import type { ActionState } from "@/lib/validation";
@@ -105,6 +105,27 @@ export function MembershipForm({ userId, isMember, defaultUntil }: { userId: str
         </form>
       )}
     </div>
+  );
+}
+
+/** A test account: its payments leave Payments and Revenue; it keeps app access without paying. */
+export function TestAccountForm({ userId, name, paymentCount }: { userId: string; name: string; paymentCount: number }) {
+  const [state, action] = useActionState(adminMakeTestAccount, initial);
+  return (
+    <form
+      action={action}
+      className="mt-6 border-t border-line pt-5"
+      onSubmit={(ev) => {
+        if (!window.confirm(`Make ${name} a test account? Their ${paymentCount} payment(s) and membership history are deleted for good (amounts leave Revenue); they keep app access.`)) ev.preventDefault();
+      }}
+    >
+      <input type="hidden" name="userId" value={userId} />
+      <p className="mb-3 text-sm text-mute">
+        Test account? Deletes its payments and membership history, so its amounts leave Payments and Revenue, and keeps app access with no payment.
+      </p>
+      <SubmitButton className="btn btn-sm btn-alt">Make test account</SubmitButton>
+      <FormMessage state={state} />
+    </form>
   );
 }
 

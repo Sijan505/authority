@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
 import { MemberLoginForm } from "../logins";
-import { DeleteMemberForm, MembershipForm, ProfileForm, RemovePhotoButton, ResetCardButton } from "./forms";
+import { DeleteMemberForm, MembershipForm, TestAccountForm, ProfileForm, RemovePhotoButton, ResetCardButton } from "./forms";
 
 export const metadata = { title: "Member" };
 
@@ -224,6 +224,9 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
           <Link href="/admin/payments" className="link mt-3 inline-block text-sm">
             Review payments →
           </Link>
+          {user.role !== "ADMIN" && user.payments.length > 0 && (
+            <TestAccountForm userId={user.id} name={user.name ?? "this member"} paymentCount={user.payments.length} />
+          )}
         </section>
 
         <section className="card">

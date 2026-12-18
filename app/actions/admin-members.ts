@@ -7,6 +7,7 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { markJoined, postGroupJoin } from "@/lib/group";
+import { monthLabel, monthOf } from "@/lib/revenue";
 import { adminMembershipSchema, adminProfileSchema, fieldErrors, userIdSchema, type ActionState } from "@/lib/validation";
 
 // Admin → Members → one member: account settings. Every action checks the ADMIN role
@@ -121,6 +122,54 @@ export async function adminSetMembership(_prev: ActionState, formData: FormData)
     });
     refresh(userId);
     return { ok: true, message: result };
+  });
+}
+
+/**
+ * A test account: deletes its payments (amounts and receipts leave Payments and Revenue) and
+ * its membership history, then gives one membership with no payment so it keeps app access.
+ * Keeps the first start date, so the member number stays the same. Not for admin accounts.
+ */
+export async function adminMakeTestAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("admin", LIMIT, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const parsed = userIdSchema.safeParse({ userId: formData.get("userId") });
+    if (!parsed.success) return { message: "Invalid request." };
+    const userId = parsed.data.userId;
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, role: true, subscriptions: { select: { startsAt: true } }, payments: { select: { id: true, amount: true, status: true, verifiedAt: true } } },
+    });
+    if (!user) return { message: "Member not found." };
+    if (user.role === "ADMIN") return { message: "Admin accounts don't have payments to remove." };
+    const firstStart =
+      user.subscriptions
+        .map((s) => s.startsAt)
+        .filter((d): d is Date => !!d)
+        .sort((a, b) => a.getTime() - b.getTime())[0] ?? new Date();
+    await db.$transaction(async (tx) => {
+      await tx.payment.deleteMany({ where: { userId } });
+      await tx.subscription.deleteMany({ where: { userId } });
+      await tx.subscription.create({
+        data: { userId, package: "PRO", billingCycle: "YEARLY", status: "ACTIVE", startsAt: firstStart, expiresAt: new Date("2099-12-31T00:00:00Z") },
+      });
+      await audit(tx, {
+        actorId: admin.user.id,
+        action: "member.make_test_account",
+        targetType: "user",
+        targetId: userId,
+        details: { name: user.name, removedPayments: user.payments.map((p) => ({ amount: p.amount, status: p.status })) },
+      });
+    });
+    revalidatePath("/admin", "layout");
+    revalidatePath("/app", "layout");
+    // A finalised month keeps its saved total until it's reopened on the Revenue page.
+    const months = [...new Set(user.payments.filter((p) => p.status === "VERIFIED" && p.verifiedAt).map((p) => monthOf(p.verifiedAt!)))];
+    const finalised = months.length
+      ? await db.revenuePeriod.findMany({ where: { month: { in: months }, status: "FINALIZED" }, select: { month: true } })
+      : [];
+    const note = finalised.length ? ` ${finalised.map((p) => monthLabel(p.month)).join(", ")} is finalised: reopen it on Revenue so its total drops.` : "";
+    return { ok: true, message: `Test account: payments removed, app access kept.${note}` };
   });
 }
 
