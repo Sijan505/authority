@@ -5,4 +5,4 @@
  *   "classic" the design before it, with the tilted membership card.
  * Switch back by changing this one value.
  */
-export const HOME_DESIGN: "b" | "classic" = "b";
+export const HOME_DESIGN: "b" | "classic" = "classic";
