@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { registerServiceWorker, useAutoPush } from "@/components/PushToggle";
 import { useSwipeTabs } from "@/components/useSwipeTabs";
+import { useKeyboardInset } from "@/components/useKeyboardInset";
 import { copy } from "@/content/copy";
 import { THEME_COLORS, THEME_KEY } from "@/lib/app-theme";
 import "./no-zoom.css";
@@ -69,6 +70,7 @@ type Badges = { messages: number; requests: number; notifications: number; field
  */
 export function AppTabBar() {
   const pathname = usePathname();
+  useKeyboardInset();
   const [standalone, setStandalone] = useState(false);
   const [badges, setBadges] = useState<Badges>({ messages: 0, requests: 0, notifications: 0 });
   const fromApp = useSyncExternalStore(noSubscribe, readFromApp, () => false);

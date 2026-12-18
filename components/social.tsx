@@ -165,29 +165,10 @@ export function MessageComposer({ to }: { to?: string }) {
 
   return (
     <form ref={formRef} action={photo.attach(action)} className="app-composer ms-composer fixed inset-x-0 z-30 px-2.5 pt-2 pb-2.5">
-      {to && <input type="hidden" name="to" value={to} />}
-      <input type="hidden" name="replyTo" value={reply?.id ?? ""} />
-      {!to && <input type="hidden" name="mentions" value={JSON.stringify(mention.ids)} />}
-      {reply && (
-        <div className="mx-auto mb-1.5 flex max-w-xl items-center gap-2 border-l-2 border-tika px-3">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.75rem] font-medium">{t.replyingTo(reply.name)}</span>
-            <span className="block truncate text-[0.8125rem] text-mute">{reply.body}</span>
-          </span>
-          <button type="button" aria-label={t.cancelReply} onClick={() => setReply(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:text-ink">
-            ✕
-          </button>
-        </div>
-      )}
-      {(photo.preview || photo.busy) && (
-        <div className="mx-auto mb-1 max-w-xl px-1">
-          {photo.busy ? <p className="text-[0.8125rem] text-mute">{copy.comments.preparing}</p> : photo.preview}
-        </div>
-      )}
-      <div className="relative mx-auto max-w-xl">
-        {mention.list}
-        {panel === "emoji" && (
-          <div className="ms-tray -mx-2.5 -mt-2 mb-2 px-3 pt-2.5 pb-1.5">
+      {/* Emoji and photo trays open over the conversation, above the bar, so the bar never moves. */}
+      {panel === "emoji" && (
+        <div className="ms-tray absolute inset-x-0 bottom-full px-3 pt-2.5 pb-1.5">
+          <div className="mx-auto max-w-xl">
             <div role="tablist" aria-label={t.emoji} className="mb-2 flex gap-3.5 text-[0.75rem]">
               {(Object.keys(t.emojiTabs) as (keyof typeof t.emojiTabs)[]).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={tab === k ? "font-bold text-tika" : "text-mute"}>
@@ -203,9 +184,11 @@ export function MessageComposer({ to }: { to?: string }) {
               ))}
             </div>
           </div>
-        )}
-        {panel === "attach" && (
-          <div className="ms-tray -mx-2.5 -mt-2 mb-2 grid grid-cols-4 gap-2 px-3.5 pt-3 pb-3.5 text-center">
+        </div>
+      )}
+      {panel === "attach" && (
+        <div className="ms-tray absolute inset-x-0 bottom-full px-3.5 pt-3 pb-3.5">
+          <div className="mx-auto grid max-w-xl grid-cols-4 gap-2 text-center">
             {([false, true] as const).map((camera) => (
               <label key={String(camera)} className={`flex cursor-pointer flex-col items-center gap-1.5 text-[0.6875rem] ${photo.busy ? "pointer-events-none opacity-50" : ""}`}>
                 <input
@@ -227,7 +210,29 @@ export function MessageComposer({ to }: { to?: string }) {
               </label>
             ))}
           </div>
-        )}
+        </div>
+      )}
+      {to && <input type="hidden" name="to" value={to} />}
+      <input type="hidden" name="replyTo" value={reply?.id ?? ""} />
+      {!to && <input type="hidden" name="mentions" value={JSON.stringify(mention.ids)} />}
+      {reply && (
+        <div className="mx-auto mb-1.5 flex max-w-xl items-center gap-2 border-l-2 border-tika px-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.75rem] font-medium">{t.replyingTo(reply.name)}</span>
+            <span className="block truncate text-[0.8125rem] text-mute">{reply.body}</span>
+          </span>
+          <button type="button" aria-label={t.cancelReply} onClick={() => setReply(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:text-ink">
+            ✕
+          </button>
+        </div>
+      )}
+      {(photo.preview || photo.busy) && (
+        <div className="mx-auto mb-1 max-w-xl px-1">
+          {photo.busy ? <p className="text-[0.8125rem] text-mute">{copy.comments.preparing}</p> : photo.preview}
+        </div>
+      )}
+      <div className="relative mx-auto max-w-xl">
+        {mention.list}
         <div className="flex items-end gap-2">
           <button
             type="button"

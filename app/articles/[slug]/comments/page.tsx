@@ -79,7 +79,7 @@ export default async function CommentsPage({ params }: PageProps<"/articles/[slu
   const shown = rows.reduce((n, c) => n + 1 + c.replies.length, 0);
 
   return (
-    <main className="flex min-h-[100dvh] flex-col">
+    <main className={`flex min-h-[100dvh] flex-col ${allowed ? "cm-page" : ""}`}>
       <div className="af-bar">
         <Link href={`/articles/${article.slug}`} aria-label={t.back} className="af-nav text-[1.25rem] leading-none">
           ‹

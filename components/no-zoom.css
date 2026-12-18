@@ -13,3 +13,22 @@ body {
     font-size: max(16px, 1em);
   }
 }
+
+/* While the keyboard is open (components/useKeyboardInset.ts): the tab bar steps aside and
+   the composers sit straight on top of the keyboard, instead of riding up with the page. */
+html.kb-open .app-tabbar {
+  display: none;
+}
+html.kb-open body:has(.app-tabbar) .app-composer,
+html.kb-open body:has(.app-tabbar) .cm-comp {
+  bottom: var(--kb, 0px);
+}
+html.kb-open .app-composer,
+html.kb-open .cm-comp {
+  bottom: var(--kb, 0px);
+  padding-bottom: 0.5rem;
+}
+/* No rubber-band bounce on screens with a composer, so the bar never looks dragged along. */
+html:has(.ms-composer, .cm-comp) {
+  overscroll-behavior-y: none;
+}

@@ -26,6 +26,20 @@ export function CommentComposer({ articleId }: { articleId: string }) {
     }
   }
   const box = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The bar is fixed to the bottom; the screen leaves room for its height (.cm-page).
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--cm-h", `${form.offsetHeight}px`));
+    ro.observe(form);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--cm-h");
+    };
+  }, []);
 
   // Reply on a comment: answer that person, starting with their first name.
   useEffect(() => {
@@ -57,7 +71,7 @@ export function CommentComposer({ articleId }: { articleId: string }) {
   };
 
   return (
-    <form action={photo.attach(action)} className="cm-comp">
+    <form ref={formRef} action={photo.attach(action)} className="cm-comp">
       <div className="mx-auto max-w-xl">
         <input type="hidden" name="articleId" value={articleId} />
         {replyTo && <input type="hidden" name="replyTo" value={replyTo.id} />}
