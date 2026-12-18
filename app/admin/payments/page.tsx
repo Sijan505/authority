@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
 import { JoinForm } from "@/app/dashboard/membership/JoinForm";
 import { cycleLabels, formatNPR, packages, paymentMethods } from "@/config/pricing";
@@ -15,6 +16,7 @@ const paymentSelect = {
   createdAt: true,
   verifiedAt: true,
   screenshotType: true,
+  userId: true,
   user: { select: { name: true, email: true, contact: true, field: { select: { name: true } } } },
   verifiedBy: { select: { name: true, email: true } },
   subscription: { select: { package: true, billingCycle: true, startsAt: true, expiresAt: true } },
@@ -229,7 +231,11 @@ export default async function AdminPayments() {
               <tbody>
                 {reviewed.map((p) => (
                   <tr key={p.id}>
-                    <td className="font-medium text-ink">{p.user.name ?? p.user.email}</td>
+                    <td className="font-medium text-ink">
+                      <Link href={`/admin/members/${p.userId}`} className="link">
+                        {p.user.name ?? p.user.email}
+                      </Link>
+                    </td>
                     <td className="whitespace-nowrap">
                       {packages[p.subscription.package].name}
                       <span className="text-mute"> · {cycleLabels[p.subscription.billingCycle].toLowerCase()}</span>

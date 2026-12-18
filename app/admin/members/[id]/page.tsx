@@ -224,7 +224,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
           <Link href="/admin/payments" className="link mt-3 inline-block text-sm">
             Review payments →
           </Link>
-          {user.role !== "ADMIN" && user.payments.length > 0 && (
+          {user.payments.length > 0 && (
             <TestAccountForm userId={user.id} name={user.name ?? "this member"} paymentCount={user.payments.length} />
           )}
         </section>

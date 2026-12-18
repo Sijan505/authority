@@ -128,7 +128,8 @@ export async function adminSetMembership(_prev: ActionState, formData: FormData)
 /**
  * A test account: deletes its payments (amounts and receipts leave Payments and Revenue) and
  * its membership history, then gives one membership with no payment so it keeps app access.
- * Keeps the first start date, so the member number stays the same. Not for admin accounts.
+ * Keeps the first start date, so the member number stays the same. An admin account only loses
+ * its payments: admins open the app without a membership.
  */
 export async function adminMakeTestAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("admin", LIMIT, async (): Promise<ActionState> => {
@@ -141,7 +142,8 @@ export async function adminMakeTestAccount(_prev: ActionState, formData: FormDat
       select: { id: true, name: true, role: true, subscriptions: { select: { startsAt: true } }, payments: { select: { id: true, amount: true, status: true, verifiedAt: true } } },
     });
     if (!user) return { message: "Member not found." };
-    if (user.role === "ADMIN") return { message: "Admin accounts don't have payments to remove." };
+    // Admin accounts open everything without a membership, so they get no new one.
+    const isAdmin = user.role === "ADMIN";
     const firstStart =
       user.subscriptions
         .map((s) => s.startsAt)
@@ -150,9 +152,10 @@ export async function adminMakeTestAccount(_prev: ActionState, formData: FormDat
     await db.$transaction(async (tx) => {
       await tx.payment.deleteMany({ where: { userId } });
       await tx.subscription.deleteMany({ where: { userId } });
-      await tx.subscription.create({
-        data: { userId, package: "PRO", billingCycle: "YEARLY", status: "ACTIVE", startsAt: firstStart, expiresAt: new Date("2099-12-31T00:00:00Z") },
-      });
+      if (!isAdmin)
+        await tx.subscription.create({
+          data: { userId, package: "PRO", billingCycle: "YEARLY", status: "ACTIVE", startsAt: firstStart, expiresAt: new Date("2099-12-31T00:00:00Z") },
+        });
       await audit(tx, {
         actorId: admin.user.id,
         action: "member.make_test_account",
@@ -169,7 +172,7 @@ export async function adminMakeTestAccount(_prev: ActionState, formData: FormDat
       ? await db.revenuePeriod.findMany({ where: { month: { in: months }, status: "FINALIZED" }, select: { month: true } })
       : [];
     const note = finalised.length ? ` ${finalised.map((p) => monthLabel(p.month)).join(", ")} is finalised: reopen it on Revenue so its total drops.` : "";
-    return { ok: true, message: `Test account: payments removed, app access kept.${note}` };
+    return { ok: true, message: `Test account: payments removed, ${isAdmin ? "admin access unchanged" : "app access kept"}.${note}` };
   });
 }
 
