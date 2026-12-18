@@ -48,7 +48,15 @@ export const metadata: Metadata = {
 
 // viewport-fit=cover lets the app's header and tab bar pad for the iPhone notch and home
 // indicator with env(safe-area-inset-*); without it those insets are always 0.
-export const viewport: Viewport = { themeColor: "#fcfbf0", viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: "#fcfbf0",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
+  // No zooming: tapping a tab or the comment box must never zoom the page.
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

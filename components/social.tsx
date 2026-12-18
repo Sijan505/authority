@@ -505,7 +505,7 @@ export function MessageMenu({
 
   return (
     <div
-      className={`group relative ${className}`}
+      className={`group relative select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] ${className}`}
       onContextMenu={(e) => {
         e.preventDefault();
         openMenu();
@@ -565,7 +565,9 @@ export function MessageMenu({
       <div
         className="touch-pan-y"
         style={{
-          transform: `translateX(${drag}px)${open ? " scale(0.97)" : ""}`,
+          // No transform at rest: a transformed bubble gets its own layer, and the menu's blurred
+          // backdrop then shows a rectangle around every message.
+          transform: drag || open ? `translateX(${drag}px)${open ? " scale(0.97)" : ""}` : undefined,
           transition: dragging ? "none" : "transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1)",
         }}
       >

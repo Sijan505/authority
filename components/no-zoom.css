@@ -1,0 +1,15 @@
+/* Stop the phone zooming the page: no double-tap zoom, no font boosting, and no zoom when a
+   box is tapped (iPhones zoom into any input under 16px). Loaded on every page via AppTabBar. */
+html,
+body {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

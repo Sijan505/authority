@@ -102,7 +102,7 @@ export function CommentComposer({ articleId }: { articleId: string }) {
               placeholder={t.placeholder}
               aria-invalid={!!state.errors?.body || undefined}
               aria-describedby={state.errors?.body ? "e-cm" : undefined}
-              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[0.875rem] outline-none placeholder:text-mute/70"
+              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base outline-none placeholder:text-mute/70"
             />
             {photo.buttons(true)}
           </div>

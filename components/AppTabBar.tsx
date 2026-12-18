@@ -7,6 +7,7 @@ import { registerServiceWorker, useAutoPush } from "@/components/PushToggle";
 import { useSwipeTabs } from "@/components/useSwipeTabs";
 import { copy } from "@/content/copy";
 import { THEME_COLORS, THEME_KEY } from "@/lib/app-theme";
+import "./no-zoom.css";
 
 const t = copy.app.tabs;
 
@@ -156,7 +157,7 @@ export function AppTabBar() {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-start gap-1.5 pt-2.5 text-[0.59375rem] font-semibold tracking-[0.14em] uppercase transition-colors ${
+                className={`relative flex min-h-16 touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex-col items-center justify-start gap-1.5 pt-2.5 text-[0.59375rem] font-semibold tracking-[0.14em] uppercase transition-colors ${
                   active ? "text-ink" : "text-mute/75 hover:text-ink"
                 }`}
               >
