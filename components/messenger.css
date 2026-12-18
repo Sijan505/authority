@@ -68,3 +68,26 @@ html[data-app-theme="dark"] .ms-tile {
   outline: none;
   box-shadow: none;
 }
+
+/* A conversation scrolls inside its own box, like a native chat: the page itself never scrolls
+   or bounces, so the header and the composer can't be dragged along on iPhone. The box stops
+   above the composer and the tab bar (or the keyboard), and the newest message sits just above. */
+html:has(main.chat-main),
+html:has(main.chat-main) body {
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+main.chat-main {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--composer-h, 3.75rem) + 4rem + env(safe-area-inset-bottom) + 1rem);
+}
+html.kb-open main.chat-main {
+  padding-bottom: calc(var(--composer-h, 3.75rem) + var(--kb, 0px) + 1rem);
+}

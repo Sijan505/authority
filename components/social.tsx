@@ -7,7 +7,7 @@ import { deleteMyConciergeMessage, editMyConciergeMessage } from "@/app/actions/
 import { Avatar } from "@/components/Avatar";
 import { connect, disconnect, editMessage, forwardMessage, forwardTargets, mentionSuggestions, reactToMessage, removeGroupMessage, respond, sendGroupMessage, sendMessage, unsendMessage } from "@/app/actions/social";
 import { usePhotoAttach } from "@/components/community";
-import { useAutoGrow } from "@/components/useAutoGrow";
+import { chatScroller, useAutoGrow } from "@/components/useAutoGrow";
 import { MESSAGE_EDIT_MINUTES, REACTION_EMOJI } from "@/config/site";
 import { copy } from "@/content/copy";
 import "./messenger.css";
@@ -964,8 +964,9 @@ export function ScrollToEnd({ count }: { count: number }) {
       target.scrollIntoView({ block: "center" });
       target.classList.add("chat-flash");
     } else {
-      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
-      if (first.current || nearBottom) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: first.current ? "auto" : "smooth" });
+      const box = chatScroller();
+      const nearBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 240;
+      if (first.current || nearBottom) box.scrollTo({ top: box.scrollHeight, behavior: first.current ? "auto" : "smooth" });
     }
     first.current = false;
   }, [count]);

@@ -138,7 +138,8 @@ export function AppTabBar() {
     [
       { href: "/app", label: t.home },
       { href: items[1].href, label: items[1].label },
-      { href: "/app/messages", label: t.messages },
+      // Messages stays put: a sideways swipe there never slides the screen to another tab.
+      { href: "/app/messages", label: t.messages, stay: true },
       { href: "/app/members", label: t.members },
       { href: "/app/events", label: copy.events.tab },
       { href: "/app/concierge", label: t.concierge },

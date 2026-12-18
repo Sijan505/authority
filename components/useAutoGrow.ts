@@ -12,23 +12,26 @@ import { useCallback, useEffect, useRef } from "react";
  * newest message stays in view while the box grows. Pass `on` when the textarea only mounts
  * later (the edit box), so the hook attaches once it is there.
  */
+/** What scrolls a conversation: its own box (main.chat-main, components/messenger.css), else the page. */
+export function chatScroller(): HTMLElement {
+  return document.querySelector<HTMLElement>("main.chat-main") ?? document.documentElement;
+}
+
 export function useAutoGrow({ trackComposer = false, on = true } = {}) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const atBottom =
-      window.innerHeight + window.scrollY >=
-      document.documentElement.scrollHeight - 80;
+    const box = chatScroller();
+    const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 80;
     el.style.height = "auto";
     const max = parseFloat(getComputedStyle(el).maxHeight) || Infinity;
     const next = Math.min(el.scrollHeight, max);
     el.style.height = `${next}px`;
     el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
     // Keep the latest message visible as the box grows over the conversation.
-    if (atBottom)
-      window.scrollTo({ top: document.documentElement.scrollHeight });
+    if (atBottom) box.scrollTo({ top: box.scrollHeight });
   }, []);
 
   useEffect(() => {

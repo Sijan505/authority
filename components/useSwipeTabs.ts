@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /** One of the app's main screens, left to right, with the name shown while swiping towards it. */
-export type SwipeScreen = { href: string; label: string };
+export type SwipeScreen = { href: string; label: string; /** No swiping away from this screen (tapping a tab still works). */ stay?: boolean };
 
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)"; // settles softly, like a native screen change
 const EASE_IN = "cubic-bezier(0.5, 0, 0.75, 0)";
@@ -111,7 +111,7 @@ export function useSwipeTabs(screens: SwipeScreen[], enabled: boolean) {
       mode = "off";
       if (e.touches.length !== 1) return;
       const i = indexOf(window.location.pathname);
-      if (i < 0 || blocked(e.target)) return;
+      if (i < 0 || screensRef.current[i].stay || blocked(e.target)) return;
       el = main();
       if (!el) return;
       prev = screensRef.current[i - 1];
