@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminActivityBell } from "@/components/AdminActivity";
+import { AdminThemeToggle } from "@/components/AdminThemeToggle";
 
 export type AdminLink = { href: string; label: string; icon: keyof typeof ICONS };
 export type AdminGroup = { title: string; links: AdminLink[] };
@@ -57,7 +58,8 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
               <span className="block text-[0.6875rem] text-mute">Admin console</span>
             </span>
           </Link>
-          <div className="pt-4">
+          <div className="flex pt-4">
+            <AdminThemeToggle />
             <AdminActivityBell />
           </div>
         </div>
@@ -91,7 +93,8 @@ export function AdminNav({ groups, footer }: { groups: AdminGroup[]; footer: Rea
             </Link>
           ))}
         </nav>
-        <div className="shrink-0 border-l border-line px-2">
+        <div className="flex shrink-0 border-l border-line px-2">
+          <AdminThemeToggle />
           <AdminActivityBell align="right" />
         </div>
       </div>

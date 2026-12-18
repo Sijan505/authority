@@ -6,7 +6,9 @@ import { SignOutButton } from "@/components/AuthButtons";
 import { Avatar } from "@/components/Avatar";
 import { copy } from "@/content/copy";
 import { requireAdmin } from "@/lib/access";
+import { adminThemeScript } from "@/lib/admin-theme";
 import { photoUrl } from "@/lib/photo";
+import "./admin-dark.css";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
@@ -67,6 +69,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <div className="admin-shell">
+      <script dangerouslySetInnerHTML={{ __html: adminThemeScript }} />
       <AdminNav groups={groups} footer={footer} />
       <AdminToaster />
       <div className="lg:pl-60">

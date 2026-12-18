@@ -1,0 +1,58 @@
+/* ---------- Admin console, dark (components/AdminThemeToggle.tsx sets data-admin-theme) ----------
+   The same charcoal and lifted gold as the app's dark theme. Every --color-* token is redefined,
+   so pages built on the tokens follow; the rules below fix the few light panels drawn with fixed colours. */
+html[data-admin-theme="dark"]:has(.admin-shell) {
+  --color-ivory: #191613;
+  --color-paper: #24201b;
+  --color-ink: #f3ead6;
+  --color-brown: #f3ead6;
+  --color-mute: #b0a28c;
+  --color-line: #3a332a;
+  --color-tika: #d9ac52;
+  --color-gold-dark: #d9ac52;
+  --color-gold: #d9ac52;
+  --color-gold-pale: #2e2820;
+  --accent: #d9ac52;
+  --tint: #2e2820;
+  --color-error: #f28b82;
+  color-scheme: dark;
+}
+html[data-admin-theme="dark"]:has(.admin-shell) body {
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgb(217 172 82 / 0.08), transparent 60%),
+    var(--color-ivory);
+}
+html[data-admin-theme="dark"]:has(.admin-shell) .wordmark-gradient {
+  background: linear-gradient(90deg, #efdfb2 0%, #c8962a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+html[data-admin-theme="dark"] .admin-nav-badge {
+  color: #191613;
+}
+html[data-admin-theme="dark"] .admin-shell .card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+/* Light washes become soft tints of the same colour. */
+html[data-admin-theme="dark"] .admin-shell :is(.pay-stat-alert, .adm-tile-on) {
+  background: linear-gradient(180deg, rgb(217 172 82 / 0.14) 0%, var(--color-paper) 70%);
+}
+html[data-admin-theme="dark"] .admin-shell .adm-danger {
+  background: linear-gradient(180deg, rgb(242 139 130 / 0.1), var(--color-paper) 60%);
+}
+html[data-admin-theme="dark"] .admin-shell :is(.rev-alert, .mod-reason, .sh-remove:hover, .mod-suspend:hover) {
+  background: rgb(242 139 130 / 0.1);
+}
+html[data-admin-theme="dark"] .admin-shell .adm-notice {
+  background: rgb(120 180 110 / 0.12);
+}
+html[data-admin-theme="dark"] .admin-shell .table-admin th {
+  background: rgb(217 172 82 / 0.06);
+}
+/* Fixed green and red notes (the brand collabs portal) lifted for the dark. */
+html[data-admin-theme="dark"] .admin-shell .text-\[\#3d6b3a\]:not([class*="bg-[#"]) {
+  color: #8fc487;
+}
+html[data-admin-theme="dark"] .admin-shell .text-\[\#9b2226\]:not([class*="bg-[#"]) {
+  color: #f28b82;
+}
