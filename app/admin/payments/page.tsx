@@ -223,6 +223,7 @@ export default async function AdminPayments() {
                   <th scope="col">Status</th>
                   <th scope="col">Reviewed by</th>
                   <th scope="col">Membership</th>
+                  <th scope="col">Receipt</th>
                 </tr>
               </thead>
               <tbody>
@@ -250,6 +251,15 @@ export default async function AdminPayments() {
                         <>
                           {formatDate(p.subscription.startsAt)} – {formatDate(p.subscription.expiresAt)}
                         </>
+                      ) : (
+                        <span className="text-mute">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {p.screenshotType ? (
+                        <a href={`/api/payments/${p.id}/screenshot`} target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
+                          View receipt
+                        </a>
                       ) : (
                         <span className="text-mute">—</span>
                       )}

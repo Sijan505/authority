@@ -27,7 +27,11 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
       field: { select: { name: true } },
       application: true,
       subscriptions: { orderBy: { createdAt: "desc" }, take: 20 },
-      payments: { orderBy: { createdAt: "desc" }, take: 20, include: { subscription: { select: { billingCycle: true } } } },
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: { id: true, createdAt: true, amount: true, method: true, status: true, screenshotType: true, subscription: { select: { billingCycle: true } } },
+      },
     },
   });
   if (!user) notFound();
@@ -186,6 +190,7 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
                     <th scope="col">Amount</th>
                     <th scope="col">Method</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Receipt</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,6 +205,15 @@ export default async function AdminMember({ params }: PageProps<"/admin/members/
                         <span className={`pay-status ${p.status === "VERIFIED" ? "pay-status-ok" : p.status === "REJECTED" ? "pay-status-no" : "adm-badge-gold"}`}>
                           {p.status.charAt(0) + p.status.slice(1).toLowerCase()}
                         </span>
+                      </td>
+                      <td>
+                        {p.screenshotType ? (
+                          <a href={`/api/payments/${p.id}/screenshot`} target="_blank" rel="noopener noreferrer" className="link whitespace-nowrap">
+                            View receipt
+                          </a>
+                        ) : (
+                          <span className="text-mute">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}
