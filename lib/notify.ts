@@ -12,6 +12,7 @@ export type NotificationType =
   | "article.new"
   | "forum.new"
   | "forum.reply"
+  | "comment.reply"
   | "exchange.live"
   | "concierge.reply"
   | "concierge.member_reply"

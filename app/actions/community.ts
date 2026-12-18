@@ -6,6 +6,8 @@ import { copy } from "@/content/copy";
 import { AccessError, assertOnboarded, assertPro, canUsePro, hiddenUserIds, memberFieldWhere } from "@/lib/access";
 import { runAction } from "@/lib/action";
 import { db } from "@/lib/db";
+import { notify, previewOf } from "@/lib/notify";
+import { rateLimit } from "@/lib/rate-limit";
 import { readPhoto } from "@/lib/upload-photo";
 import { blockSchema, commentSchema, fieldErrors, postSchema, reportSchema, type ActionState } from "@/lib/validation";
 
@@ -20,15 +22,24 @@ async function proViewer() {
 export async function addComment(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("comment", LIMIT, async (): Promise<ActionState> => {
     const viewer = await proViewer();
-    const parsed = commentSchema.safeParse({ articleId: formData.get("articleId"), body: formData.get("body") });
+    const parsed = commentSchema.safeParse({ articleId: formData.get("articleId"), body: formData.get("body"), replyTo: formData.get("replyTo") });
     if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
     const article = await db.article.findFirst({
       where: { id: parsed.data.articleId, status: "PUBLISHED" },
-      select: { id: true, slug: true, fieldId: true },
+      select: { id: true, slug: true, title: true, fieldId: true },
     });
     // Pro members may comment only on articles in their own field.
     if (!article || !canUsePro(viewer, article.fieldId)) throw new AccessError(copy.errors.forbidden);
+
+    // A reply goes under the top-level comment of the one tapped, on this same article.
+    const replyTo = parsed.data.replyTo
+      ? await db.comment.findFirst({
+          where: { id: parsed.data.replyTo, articleId: article.id, removedAt: null, userId: { notIn: await hiddenUserIds(viewer.user.id) } },
+          select: { id: true, parentId: true, userId: true },
+        })
+      : null;
+    if (parsed.data.replyTo && !replyTo) throw new AccessError(copy.errors.forbidden);
 
     // An optional photo, already shrunk on the phone; re-encoded here so no EXIF or GPS is kept.
     const photo = await readPhoto(formData);
@@ -40,13 +51,48 @@ export async function addComment(_prev: ActionState, formData: FormData): Promis
         articleId: article.id,
         userId: viewer.user.id,
         body: parsed.data.body,
+        parentId: replyTo ? (replyTo.parentId ?? replyTo.id) : null,
         ...(photo ? { photo: { create: photo } } : {}),
       },
     });
+    // The person replied to hears about it.
+    if (replyTo && replyTo.userId !== viewer.user.id) {
+      await notify(replyTo.userId, {
+        type: "comment.reply",
+        ...copy.social.notice.commentReply(viewer.user.name?.trim() || "A member", article.title),
+        preview: parsed.data.body ? previewOf(parsed.data.body) : copy.comments.photoOnly,
+        link: `/articles/${article.slug}/comments`,
+        actorId: viewer.user.id,
+      });
+    }
     revalidatePath(`/articles/${article.slug}`);
     revalidatePath(`/articles/${article.slug}/comments`);
     return { ok: true };
   });
+}
+
+/** The heart on a comment: like it, or take the like back. Members in the article's field. */
+export async function toggleCommentLike(commentId: string): Promise<{ ok: boolean; liked?: boolean; count?: number }> {
+  if (typeof commentId !== "string" || !/^[a-z0-9]{10,40}$/i.test(commentId)) return { ok: false };
+  try {
+    const viewer = await assertPro();
+    const me = viewer.user.id;
+    if (!(await rateLimit(`like:${me}`, 120, 300))) return { ok: false };
+    const comment = await db.comment.findFirst({
+      where: { id: commentId, removedAt: null, userId: { notIn: await hiddenUserIds(me) } },
+      select: { id: true, article: { select: { slug: true, fieldId: true } } },
+    });
+    if (!comment || !canUsePro(viewer, comment.article.fieldId)) return { ok: false };
+    const key = { commentId_userId: { commentId, userId: me } };
+    const had = await db.commentLike.findUnique({ where: key });
+    if (had) await db.commentLike.delete({ where: key });
+    else await db.commentLike.create({ data: { commentId, userId: me } }).catch(() => null); // a double tap
+    const count = await db.commentLike.count({ where: { commentId } });
+    revalidatePath(`/articles/${comment.article.slug}/comments`);
+    return { ok: true, liked: !had, count };
+  } catch {
+    return { ok: false };
+  }
 }
 
 export async function addPost(_prev: ActionState, formData: FormData): Promise<ActionState> {

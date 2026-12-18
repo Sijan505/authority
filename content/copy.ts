@@ -651,6 +651,7 @@ export const copy = {
       article: (title: string, field: string | null) => ({ title: "New article", text: field ? `“${title}” in ${field}` : `“${title}”` }),
       forumPost: (name: string, field: string) => ({ title: `${field} forum`, text: `${name} posted in the ${field} forum` }),
       forumReply: (name: string) => ({ title: name, text: "Replied to your post in the forum" }),
+      commentReply: (name: string, title: string) => ({ title: name, text: `Replied to your comment on “${title}”` }),
       exchangeLive: (title: string, field: string) => ({ title: `New in ${field}: open to collab`, text: `“${title}”` }),
       groupReply: (name: string) => ({ title: `${name} replied to you · Members' group`, text: "Replied to your message in the members' group" }),
       concierge: (category: string) => ({ title: "The Request Desk", text: `We've replied to your ${category.toLowerCase()} request.` }),
@@ -1293,6 +1294,12 @@ export const copy = {
     post: "Post",
     viewAll: (n: number) => (n ? `View all ${n} comment${n === 1 ? "" : "s"}` : "Add a comment"),
     emoji: (e: string) => `Add ${e}`,
+    reply: "Reply",
+    replyingTo: "Replying to",
+    cancelReply: "Cancel",
+    like: "Like",
+    unlike: "Unlike",
+    likes: (n: number) => `${n} like${n === 1 ? "" : "s"}`,
   },
 
   membership: {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addComment } from "@/app/actions/community";
+import { REPLY_EVENT, type ReplyDetail } from "@/components/CommentItem";
 import { usePhotoAttach } from "@/components/community";
 import { FieldError } from "@/components/forms";
 import { copy } from "@/content/copy";
@@ -16,11 +17,32 @@ export function CommentComposer({ articleId }: { articleId: string }) {
   const photo = usePhotoAttach(state);
   const [text, setText] = useState("");
   const [seen, setSeen] = useState(state);
+  const [replyTo, setReplyTo] = useState<ReplyDetail | null>(null);
   if (state !== seen) {
     setSeen(state);
-    if (state.ok) setText("");
+    if (state.ok) {
+      setText("");
+      setReplyTo(null);
+    }
   }
   const box = useRef<HTMLTextAreaElement>(null);
+
+  // Reply on a comment: answer that person, starting with their first name.
+  useEffect(() => {
+    const onReply = (e: Event) => {
+      const d = (e as CustomEvent<ReplyDetail>).detail;
+      setReplyTo(d);
+      const first = d.name.trim().split(/\s+/)[0];
+      setText((v) => (v.trim() ? v : first ? `@${first} ` : ""));
+      requestAnimationFrame(() => {
+        const el = box.current;
+        el?.focus();
+        el?.setSelectionRange(el.value.length, el.value.length);
+      });
+    };
+    window.addEventListener(REPLY_EVENT, onReply);
+    return () => window.removeEventListener(REPLY_EVENT, onReply);
+  }, []);
 
   // Put the emoji where the cursor is.
   const insert = (e: string) => {
@@ -38,6 +60,24 @@ export function CommentComposer({ articleId }: { articleId: string }) {
     <form action={photo.attach(action)} className="cm-comp">
       <div className="mx-auto max-w-xl">
         <input type="hidden" name="articleId" value={articleId} />
+        {replyTo && <input type="hidden" name="replyTo" value={replyTo.id} />}
+        {replyTo && (
+          <p className="mb-2 flex items-center justify-between px-0.5 text-[0.71875rem] text-mute">
+            <span>
+              {t.replyingTo} <b className="text-ink">{replyTo.name}</b>
+            </span>
+            <button
+              type="button"
+              className="font-bold text-tika"
+              onClick={() => {
+                setReplyTo(null);
+                setText("");
+              }}
+            >
+              {t.cancelReply}
+            </button>
+          </p>
+        )}
         <div className="mb-2 flex justify-center gap-3.5">
           {EMOJI.map((e) => (
             <button key={e} type="button" onClick={() => insert(e)} aria-label={t.emoji(e)} className="text-[1.125rem] leading-none">

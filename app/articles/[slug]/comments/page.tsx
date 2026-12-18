@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CoverPhoto } from "@/components/ArticleCard";
-import { Avatar } from "@/components/Avatar";
 import { chatAgo } from "@/components/chat";
 import { CommentComposer } from "@/components/CommentComposer";
-import { BlockButton, ReportButton } from "@/components/community";
+import { CommentItem, type CommentView } from "@/components/CommentItem";
 import { FieldArt } from "@/components/editorial";
 import { copy } from "@/content/copy";
 import { canUsePro, getViewer, hiddenUserIds } from "@/lib/access";
@@ -46,15 +45,38 @@ export default async function CommentsPage({ params }: PageProps<"/articles/[slu
   const t = copy.comments;
   const allowed = !!viewer && canUsePro(viewer, article.fieldId);
 
-  const hidden = allowed ? await hiddenUserIds(viewer.user.id) : [];
-  const comments = allowed
+  const me = viewer?.user.id ?? "";
+  const hidden = allowed ? await hiddenUserIds(me) : [];
+  const parts = {
+    user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } },
+    photo: { select: { id: true, width: true, height: true } },
+    _count: { select: { likes: true } },
+    likes: { where: { userId: me }, select: { userId: true } },
+  } as const;
+  // Top-level comments, oldest first, each with its replies under it.
+  const rows = allowed
     ? await db.comment.findMany({
-        where: { articleId: article.id, userId: { notIn: hidden } },
+        where: { articleId: article.id, parentId: null, userId: { notIn: hidden } },
         orderBy: { createdAt: "asc" },
         take: 200,
-        include: { user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } }, photo: { select: { id: true, width: true, height: true } } },
+        include: { ...parts, replies: { where: { userId: { notIn: hidden } }, orderBy: { createdAt: "asc" }, take: 100, include: parts } },
       })
     : [];
+  const view = (c: (typeof rows)[number] | (typeof rows)[number]["replies"][number]): CommentView => ({
+    id: c.id,
+    userId: c.user.id,
+    name: c.user.name ?? "",
+    image: photoUrl(c.user),
+    body: c.body,
+    removed: !!c.removedAt,
+    ago: chatAgo(c.createdAt),
+    at: c.createdAt.toISOString(),
+    photo: c.photo ? { full: commentPhotoUrl(c.photo.id), small: commentPhotoUrl(c.photo.id, true), width: c.photo.width, height: c.photo.height } : null,
+    likes: c._count.likes,
+    liked: c.likes.length > 0,
+    mine: c.user.id === me,
+  });
+  const shown = rows.reduce((n, c) => n + 1 + c.replies.length, 0);
 
   return (
     <main className="flex min-h-[100dvh] flex-col">
@@ -63,7 +85,7 @@ export default async function CommentsPage({ params }: PageProps<"/articles/[slu
           ‹
         </Link>
         <h1 className="font-serif text-[1.0625rem]">{t.heading}</h1>
-        <span className="text-[0.71875rem] text-mute tabular-nums">{allowed ? comments.length : article._count.comments}</span>
+        <span className="text-[0.71875rem] text-mute tabular-nums">{allowed ? shown : article._count.comments}</span>
       </div>
 
       <div className="mx-auto w-full max-w-xl flex-1">
@@ -88,42 +110,16 @@ export default async function CommentsPage({ params }: PageProps<"/articles/[slu
               {copy.dashboard.upgradeCta}
             </Link>
           </p>
-        ) : comments.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p className="px-4 py-8 text-center text-[0.875rem] text-mute">{t.empty}</p>
         ) : (
           <ul className="flex flex-col gap-3.5 px-4 py-3.5">
-            {comments.map((c) => (
-              <li key={c.id} className="flex items-start gap-2.5">
-                <Avatar name={c.user.name} image={photoUrl(c.user)} size={34} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[0.84375rem] leading-snug whitespace-pre-line">
-                    <b className="mr-1 font-semibold">{c.user.name}</b>
-                    {c.removedAt ? <span className="text-mute italic">{t.removed}</span> : c.body}
-                  </p>
-                  {!c.removedAt && c.photo && (
-                    <a href={commentPhotoUrl(c.photo.id)} target="_blank" rel="noopener" className="mt-2 block w-fit">
-                      {/* Served from our own API, so next/image doesn't apply. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={commentPhotoUrl(c.photo.id, true)}
-                        alt={t.photoAlt(c.user.name ?? "")}
-                        width={c.photo.width}
-                        height={c.photo.height}
-                        loading="lazy"
-                        className="h-auto max-h-72 w-auto max-w-full rounded-xl border border-line object-contain"
-                      />
-                    </a>
-                  )}
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[0.71875rem] font-semibold text-mute">
-                    <time dateTime={c.createdAt.toISOString()}>{chatAgo(c.createdAt)}</time>
-                    {!c.removedAt && c.user.id !== viewer.user.id && (
-                      <>
-                        <ReportButton targetType="comment" targetId={c.id} />
-                        <BlockButton userId={c.user.id} />
-                      </>
-                    )}
-                  </div>
-                </div>
+            {rows.map((c) => (
+              <li key={c.id} className="flex flex-col gap-3">
+                <CommentItem c={view(c)} />
+                {c.replies.map((r) => (
+                  <CommentItem key={r.id} c={view(r)} reply />
+                ))}
               </li>
             ))}
           </ul>

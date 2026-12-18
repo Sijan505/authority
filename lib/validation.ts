@@ -67,6 +67,8 @@ export const paymentSchema = z
 export const commentSchema = z.object({
   articleId: id,
   body: text(2000),
+  /** Replying: the comment whose Reply was tapped (the reply goes under its top-level comment). */
+  replyTo: z.preprocess((v) => (v === "" || v == null ? undefined : v), id.optional()),
 });
 
 // The text may be left empty when a photo is attached (checked in addPost).
