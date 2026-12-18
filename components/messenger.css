@@ -1,0 +1,62 @@
+/* Messenger-style message composer (components/social.tsx MessageComposer), in the theme's
+   gold: a gold + and Send, a rounded field, and trays for emoji and photos. Works in both
+   the light and dark app themes through the colour tokens. */
+.ms-composer {
+  /* The sent bubble's bright gold for the round buttons; a deeper gold for small icons (3:1+). */
+  --ms-gold: #c99a3a;
+  --ms-icon: #a8761f;
+  background: color-mix(in srgb, var(--color-paper) 96%, transparent);
+  border-top: 1px solid var(--color-line);
+  backdrop-filter: blur(10px);
+  touch-action: manipulation;
+}
+.ms-field {
+  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-ivory));
+  color: var(--color-ink);
+}
+.ms-round {
+  background: var(--ms-gold);
+  color: #1a1714;
+  cursor: pointer;
+}
+.ms-round:active {
+  transform: scale(0.94);
+}
+.ms-tray {
+  background: color-mix(in srgb, var(--color-ink) 4%, var(--color-ivory));
+  border-bottom: 1px solid var(--color-line);
+}
+.ms-tile {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  color: var(--ms-icon);
+}
+.ms-tools label,
+.ms-icon {
+  color: var(--ms-icon);
+}
+.ms-tools label {
+  width: 2rem;
+}
+.ms-tools label:hover {
+  background: transparent;
+  color: var(--color-ink);
+}
+.ms-icon-on {
+  color: var(--color-ink);
+}
+html[data-app-theme="dark"] .ms-composer {
+  --ms-gold: #d9ac52;
+  --ms-icon: #d9ac52;
+}
+html[data-app-theme="dark"] .ms-composer {
+  background: color-mix(in srgb, #14110e 96%, transparent);
+}
+html[data-app-theme="dark"] .ms-field,
+html[data-app-theme="dark"] .ms-tray {
+  background: #26211c;
+}
+html[data-app-theme="dark"] .ms-tile {
+  background: #2e2822;
+  border-color: #4a3f33;
+}

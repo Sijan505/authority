@@ -159,7 +159,7 @@ export function usePhotoAttach(state: ActionState) {
     </>
   );
 
-  return { attach, preview, buttons, busy, hasPhoto: !!shot, error: failed || state.errors?.photo };
+  return { attach, preview, buttons, pick, busy, hasPhoto: !!shot, error: failed || state.errors?.photo };
 }
 
 export function CommentForm({ articleId }: { articleId: string }) {

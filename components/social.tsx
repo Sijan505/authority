@@ -10,6 +10,7 @@ import { usePhotoAttach } from "@/components/community";
 import { useAutoGrow } from "@/components/useAutoGrow";
 import { MESSAGE_EDIT_MINUTES, REACTION_EMOJI } from "@/config/site";
 import { copy } from "@/content/copy";
+import "./messenger.css";
 import type { ActionState } from "@/lib/validation";
 
 const t = copy.social;
@@ -119,6 +120,11 @@ export function MessageComposer({ to }: { to?: string }) {
   const box = useAutoGrow({ trackComposer: true });
   const [reply, setReply] = useState<ReplyTarget | null>(null);
   const mention = useMentions(!to, box);
+  // Messenger-style: the like shows while the box is empty, Send once there's something to send.
+  const [hasText, setHasText] = useState(false);
+  const [panel, setPanel] = useState<"emoji" | "attach" | null>(null);
+  const [tab, setTab] = useState<keyof typeof t.emojiTabs>("recent");
+  const canSend = hasText || photo.hasPhoto;
 
   // After a send, the reply bar and remembered mentions go too (the form itself resets below).
   const [handled, setHandled] = useState(state);
@@ -127,6 +133,7 @@ export function MessageComposer({ to }: { to?: string }) {
     if (state.ok) {
       setReply(null);
       mention.clear();
+      setHasText(false);
     }
   }
   useEffect(() => {
@@ -142,8 +149,32 @@ export function MessageComposer({ to }: { to?: string }) {
     return () => window.removeEventListener(REPLY_EVENT, onReply);
   }, [box]);
 
+  /** Puts an emoji at the caret without opening the keyboard, so the tray stays in view. */
+  const insertEmoji = (e: string) => {
+    const el = box.current;
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    el.setRangeText(e, start, el.selectionEnd ?? start, "end");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    setHasText(true);
+  };
+  /** The like: sends a single 👍 straight away. */
+  const [, startLike] = useTransition();
+  const sendLike = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const fd = new FormData(form);
+    fd.set("body", "👍");
+    setPanel(null);
+    startLike(() => action(fd));
+  };
+  const pickPhoto = (f: File) => {
+    setPanel(null);
+    void photo.pick(f);
+  };
+
   return (
-    <form ref={formRef} action={photo.attach(action)} className="app-composer fixed inset-x-0 z-30 bg-ivory/95 px-3 py-2.5 backdrop-blur">
+    <form ref={formRef} action={photo.attach(action)} className="app-composer ms-composer fixed inset-x-0 z-30 px-2.5 pt-2 pb-2.5">
       {to && <input type="hidden" name="to" value={to} />}
       <input type="hidden" name="replyTo" value={reply?.id ?? ""} />
       {!to && <input type="hidden" name="mentions" value={JSON.stringify(mention.ids)} />}
@@ -165,37 +196,136 @@ export function MessageComposer({ to }: { to?: string }) {
       )}
       <div className="relative mx-auto max-w-xl">
         {mention.list}
-        <div className="ig-input flex items-end gap-0.5 rounded-[24px] py-1 pr-1 pl-4">
-          <label htmlFor="m-body" className="sr-only">
-            {placeholder}
-          </label>
-          <textarea
-            ref={box}
-            id="m-body"
-            name="body"
-            rows={1}
-            maxLength={2000}
-            placeholder={placeholder}
-            onInput={mention.update}
-            onClick={mention.update}
-            onKeyDown={(e) => {
-              if (mention.onKeyDown(e)) return;
-              if (e.key === "Escape" && reply) setReply(null);
-              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            onBlur={() => window.setTimeout(mention.close, 150)}
-            className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
-          />
-          {photo.buttons(true)}
-          <Submit className="ig-send min-h-10 rounded-full px-4 text-[0.9375rem]">{t.send}</Submit>
+        {panel === "emoji" && (
+          <div className="ms-tray -mx-2.5 -mt-2 mb-2 px-3 pt-2.5 pb-1.5">
+            <div role="tablist" aria-label={t.emoji} className="mb-2 flex gap-3.5 text-[0.75rem]">
+              {(Object.keys(t.emojiTabs) as (keyof typeof t.emojiTabs)[]).map((k) => (
+                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={tab === k ? "font-bold text-tika" : "text-mute"}>
+                  {t.emojiTabs[k].label}
+                </button>
+              ))}
+            </div>
+            <div className="grid max-h-36 grid-cols-8 justify-items-center gap-1 overflow-y-auto pb-1">
+              {t.emojiTabs[tab].list.map((e) => (
+                <button key={e} type="button" onClick={() => insertEmoji(e)} aria-label={e} className="grid h-9 w-9 place-items-center rounded-lg text-[1.3rem] leading-none hover:bg-gold-pale">
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {panel === "attach" && (
+          <div className="ms-tray -mx-2.5 -mt-2 mb-2 grid grid-cols-4 gap-2 px-3.5 pt-3 pb-3.5 text-center">
+            {([false, true] as const).map((camera) => (
+              <label key={String(camera)} className={`flex cursor-pointer flex-col items-center gap-1.5 text-[0.6875rem] ${photo.busy ? "pointer-events-none opacity-50" : ""}`}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture={camera ? "environment" : undefined}
+                  className="peer sr-only"
+                  disabled={photo.busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) pickPhoto(file);
+                  }}
+                />
+                <span className="ms-tile grid h-[52px] w-[52px] place-items-center rounded-[18px] peer-focus-visible:ring-2 peer-focus-visible:ring-tika">
+                  {camera ? <CameraIcon /> : <PhotoIcon />}
+                </span>
+                {camera ? t.camera : t.photo}
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            aria-label={panel === "attach" ? t.closeAttach : t.attach}
+            aria-expanded={panel === "attach"}
+            onClick={() => setPanel((p) => (p === "attach" ? null : "attach"))}
+            className={`ms-round grid h-9 w-9 shrink-0 place-items-center rounded-full mb-0.5 transition-transform ${panel === "attach" ? "rotate-45" : ""}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <div className="ms-field flex min-h-10 min-w-0 flex-1 items-end gap-1.5 rounded-[20px] pr-1 pl-3.5">
+            <label htmlFor="m-body" className="sr-only">
+              {placeholder}
+            </label>
+            <textarea
+              ref={box}
+              id="m-body"
+              name="body"
+              rows={1}
+              maxLength={2000}
+              placeholder={t.composerPlaceholder}
+              onInput={(e) => {
+                setHasText(e.currentTarget.value.trim().length > 0);
+                mention.update();
+              }}
+              onClick={mention.update}
+              onFocus={() => setPanel(null)}
+              onKeyDown={(e) => {
+                if (mention.onKeyDown(e)) return;
+                if (e.key === "Escape" && reply) setReply(null);
+                if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              onBlur={() => window.setTimeout(mention.close, 150)}
+              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
+            />
+            <button
+              type="button"
+              aria-label={t.emoji}
+              aria-expanded={panel === "emoji"}
+              onClick={() => setPanel((p) => (p === "emoji" ? null : "emoji"))}
+              className={`mb-[5px] grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full ${panel === "emoji" ? "ms-icon-on" : "ms-icon"}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
+              </svg>
+            </button>
+          </div>
+          {canSend ? (
+            <Submit className="ms-round mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full">
+              <span className="sr-only">{t.send}</span>
+              <svg viewBox="0 0 24 24" className="ml-0.5 h-[17px] w-[17px]" fill="currentColor" aria-hidden="true">
+                <path d="M4 3.5 21 12 4 20.5l2.2-7.3L14 12l-7.8-1.2z" />
+              </svg>
+            </Submit>
+          ) : (
+            <>
+              <span className="ms-tools flex h-10 shrink-0 items-center">{photo.buttons(true)}</span>
+              <button type="button" onClick={sendLike} aria-label={t.sendLike} className="grid h-10 w-9 shrink-0 place-items-center text-[1.35rem] leading-none">
+                👍
+              </button>
+            </>
+          )}
         </div>
       </div>
       <Error state={state} />
       {photo.error && <p className="mx-auto mt-1 max-w-xl text-sm text-error">{photo.error}</p>}
     </form>
+  );
+}
+
+function PhotoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01" />
+    </svg>
+  );
+}
+function CameraIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" />
+    </svg>
   );
 }
 
