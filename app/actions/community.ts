@@ -44,6 +44,7 @@ export async function addComment(_prev: ActionState, formData: FormData): Promis
       },
     });
     revalidatePath(`/articles/${article.slug}`);
+    revalidatePath(`/articles/${article.slug}/comments`);
     return { ok: true };
   });
 }

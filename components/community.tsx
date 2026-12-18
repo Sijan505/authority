@@ -203,9 +203,12 @@ export function PostForm({
   parentId,
   variant = "web",
   fields,
+  defaultBody = "",
 }: {
   parentId?: string;
   variant?: "web" | "app";
+  /** Text to start with, e.g. an article shared from its Share sheet (app/app/forum?share=). */
+  defaultBody?: string;
   /** Admins only: the fields to choose from for a new post. */
   fields?: { id: string; name: string }[];
 }) {
@@ -214,6 +217,13 @@ export function PostForm({
   const t = copy.discussion;
   const id = parentId ? `reply-${parentId}` : "post-body";
   const photo = usePhotoAttach(state);
+  // The text is held here so a shared article's text clears once it's posted.
+  const [draft, setDraft] = useState(defaultBody);
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) {
+    setSeen(state);
+    if (state.ok) setDraft("");
+  }
   const fieldPicker =
     fields && !parentId ? (
       <div className="mb-2">
@@ -249,6 +259,8 @@ export function PostForm({
             name="body"
             rows={parentId ? 1 : 2}
             maxLength={2000}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
             placeholder={parentId ? t.replyLabel : t.placeholder}
             className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-mute"
           />

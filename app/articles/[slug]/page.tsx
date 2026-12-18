@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FieldTag, formatDate } from "@/components/ArticleCard";
-import { BlockButton, CommentForm, ReportButton, ShareLinks } from "@/components/community";
+import { ArticleShare } from "@/components/ArticleShare";
+import { Avatar } from "@/components/Avatar";
+import { chatAgo } from "@/components/chat";
 import { FieldTheme } from "@/components/FieldTheme";
 import { copy } from "@/content/copy";
 import { canUsePro, getViewer, hiddenUserIds, type Viewer } from "@/lib/access";
 import { articlePhotoUrl } from "@/lib/article-photos";
-import { commentPhotoUrl } from "@/lib/comment-photos";
 import { db } from "@/lib/db";
+import { photoUrl } from "@/lib/photo";
 import { siteUrl } from "@/lib/site-url";
 import { articleSummarySelect, publishedWhere } from "@/lib/queries";
 
@@ -54,6 +56,9 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
   const gallery = photos.filter((p) => p !== cover);
 
   const url = `${siteUrl()}/articles/${article.slug}`;
+  // Share to members (Messages) is for members and admins; Share to Forum for members with a forum.
+  const canMessage = !!viewer && (viewer.isAdmin || viewer.plan === "PRO");
+  const canForum = !!viewer && viewer.plan === "PRO" && viewer.onboarded && (viewer.staff || !!viewer.user.fieldId);
 
   return (
     <FieldTheme slug={article.field.slug}>
@@ -131,15 +136,15 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
         )}
 
         <div className="mt-10 border-t border-gold/30 pt-6">
-          <ShareLinks url={url} title={article.title} />
+          <ArticleShare url={url} title={article.title} slug={article.slug} canMessage={canMessage} canForum={canForum} />
         </div>
 
-        <section aria-labelledby="comments-h" className="mt-12 border-t border-gold/30 pt-8">
-          <h2 id="comments-h" className="text-3xl font-medium text-brown">
+        <section aria-labelledby="comments-h" className="mt-10 border-t border-gold/30 pt-8">
+          <h2 id="comments-h" className="font-serif text-[1.5rem] text-brown">
             {copy.comments.heading}
           </h2>
           {pro && viewer ? (
-            <Comments articleId={article.id} viewer={viewer} />
+            <CommentsPreview articleId={article.id} slug={article.slug} viewer={viewer} />
           ) : (
             <p className="mt-3">
               {copy.comments.proOnly}{" "}
@@ -183,52 +188,41 @@ function ArticlePhoto({
   );
 }
 
-async function Comments({ articleId, viewer }: { articleId: string; viewer: Viewer }) {
+/** The two newest comments and a link to the comments screen (app/articles/[slug]/comments). */
+async function CommentsPreview({ articleId, slug, viewer }: { articleId: string; slug: string; viewer: Viewer }) {
   const hidden = await hiddenUserIds(viewer.user.id);
-  const comments = await db.comment.findMany({
-    where: { articleId, userId: { notIn: hidden } },
-    orderBy: { createdAt: "asc" },
-    take: 200,
-    include: { user: { select: { id: true, name: true } }, photo: { select: { id: true, width: true, height: true } } },
-  });
-
+  const where = { articleId, userId: { notIn: hidden }, removedAt: null };
+  const [count, latest] = await Promise.all([
+    db.comment.count({ where }),
+    db.comment.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 2,
+      select: { id: true, body: true, createdAt: true, photo: { select: { id: true } }, user: { select: { id: true, name: true, image: true, photoUpdatedAt: true } } },
+    }),
+  ]);
   return (
     <>
-      {comments.length === 0 ? (
-        <p className="mt-3">{copy.comments.empty}</p>
-      ) : (
-        <ul className="mt-5 space-y-5">
-          {comments.map((c) => (
-            <li key={c.id} className="border-l-2 pl-4" style={{ borderColor: "var(--accent)" }}>
-              <p className="text-sm font-semibold text-brown">
-                {c.user.name} <span className="font-normal text-ink/80">· {formatDate(c.createdAt)}</span>
+      {latest.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-3.5">
+          {latest.reverse().map((c) => (
+            <li key={c.id} className="flex items-start gap-2.5">
+              <Avatar name={c.user.name} image={photoUrl(c.user)} size={34} />
+              <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug">
+                <b className="mr-1 font-semibold">{c.user.name}</b>
+                <span>{c.body || copy.comments.photoOnly}</span>
+                <span className="mt-0.5 block text-[0.75rem] text-mute">{chatAgo(c.createdAt)}</span>
               </p>
-              {(c.removedAt || c.body) && <p className="mt-1 whitespace-pre-line">{c.removedAt ? copy.comments.removed : c.body}</p>}
-              {!c.removedAt && c.photo && (
-                // Tap for the full-size photo. Served from our own API, so next/image doesn't apply.
-                <a href={commentPhotoUrl(c.photo.id)} target="_blank" rel="noopener" className="mt-2 block w-fit">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={commentPhotoUrl(c.photo.id, true)}
-                    alt={copy.comments.photoAlt(c.user.name ?? "")}
-                    width={c.photo.width}
-                    height={c.photo.height}
-                    loading="lazy"
-                    className="h-auto max-h-80 w-auto max-w-full rounded-xl border border-line object-contain"
-                  />
-                </a>
-              )}
-              {!c.removedAt && c.user.id !== viewer.user.id && (
-                <div className="mt-1 flex gap-4">
-                  <ReportButton targetType="comment" targetId={c.id} />
-                  <BlockButton userId={c.user.id} />
-                </div>
-              )}
             </li>
           ))}
         </ul>
       )}
-      <CommentForm articleId={articleId} />
+      <Link href={`/articles/${slug}/comments`} className="mt-4 flex h-12 items-center justify-between rounded-xl border border-line bg-paper px-4 text-[0.9375rem] font-semibold">
+        {copy.comments.viewAll(count)}
+        <span className="text-mute" aria-hidden="true">
+          ›
+        </span>
+      </Link>
     </>
   );
 }

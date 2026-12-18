@@ -10,7 +10,8 @@ import { hiddenUserIds, memberFieldWhere, requireAppAccess } from "@/lib/access"
 import { db } from "@/lib/db";
 import { PostPhoto } from "@/components/PostPhoto";
 import { photoUrl } from "@/lib/photo";
-import { listFields } from "@/lib/queries";
+import { listFields, publishedWhere } from "@/lib/queries";
+import { siteUrl } from "@/lib/site-url";
 
 export const metadata = { title: "Forum" };
 
@@ -21,7 +22,7 @@ const userSelect = { id: true, name: true, image: true, photoUpdatedAt: true } a
  * photo, a thread line down to the replies, Reply, and Report / Block under ⋯.
  * Members only, scoped to their field, hiding members blocked either way.
  */
-export default async function ForumPage() {
+export default async function ForumPage({ searchParams }: PageProps<"/app/forum">) {
   const viewer = await requireAppAccess();
   const t = copy.discussion;
   const member = viewer.plan === "PRO" && viewer.onboarded && (viewer.staff || !!viewer.user.fieldId);
@@ -53,6 +54,10 @@ export default async function ForumPage() {
   }
 
   const me = viewer.user.id;
+  // "Share to Forum" on an article: start the post with its title and link.
+  const share = (await searchParams).share;
+  const shared =
+    typeof share === "string" && /^[a-z0-9-]{1,120}$/.test(share) ? await db.article.findFirst({ where: { slug: share, ...publishedWhere() }, select: { title: true, slug: true } }) : null;
   const hidden = await hiddenUserIds(me);
   // Admins see every field's feed, each post tagged with its field.
   const [posts, fields] = await Promise.all([
@@ -114,7 +119,7 @@ export default async function ForumPage() {
           <Avatar name={viewer.user.name} image={photoUrl(viewer.user)} size={40} />
           <div className="min-w-0 flex-1">
             <p className="mb-2 text-[0.875rem] font-medium">{viewer.user.name}</p>
-            <PostForm variant="app" fields={viewer.staff ? fields : undefined} />
+            <PostForm variant="app" fields={viewer.staff ? fields : undefined} defaultBody={shared ? `${shared.title}\n${siteUrl()}/articles/${shared.slug}` : ""} />
           </div>
         </div>
 
