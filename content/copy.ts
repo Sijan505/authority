@@ -572,7 +572,6 @@ export const copy = {
     photo: "Photo",
     camera: "Camera",
     emoji: "Emoji",
-    sendLike: "Send a like",
     emojiTabs: {
       recent: { label: "Recent", list: ["❤️", "🙌", "🔥", "😮", "👏", "😂", "🥹", "🙏", "👍", "😊", "🎉", "💯", "✨", "😍", "🤝", "👌"] },
       smiles: { label: "Smiles", list: ["😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇", "🥰", "😍", "🤩", "😘", "😋", "😎", "🤗", "🤔", "😐", "😴", "😢", "😭"] },

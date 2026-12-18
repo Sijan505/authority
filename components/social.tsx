@@ -120,7 +120,7 @@ export function MessageComposer({ to }: { to?: string }) {
   const box = useAutoGrow({ trackComposer: true });
   const [reply, setReply] = useState<ReplyTarget | null>(null);
   const mention = useMentions(!to, box);
-  // Messenger-style: the like shows while the box is empty, Send once there's something to send.
+  // Messenger-style: photo and camera show while the box is empty, Send once there's something to send.
   const [hasText, setHasText] = useState(false);
   const [panel, setPanel] = useState<"emoji" | "attach" | null>(null);
   const [tab, setTab] = useState<keyof typeof t.emojiTabs>("recent");
@@ -157,16 +157,6 @@ export function MessageComposer({ to }: { to?: string }) {
     el.setRangeText(e, start, el.selectionEnd ?? start, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
     setHasText(true);
-  };
-  /** The like: sends a single 👍 straight away. */
-  const [, startLike] = useTransition();
-  const sendLike = () => {
-    const form = formRef.current;
-    if (!form) return;
-    const fd = new FormData(form);
-    fd.set("body", "👍");
-    setPanel(null);
-    startLike(() => action(fd));
   };
   const pickPhoto = (f: File) => {
     setPanel(null);
@@ -299,12 +289,7 @@ export function MessageComposer({ to }: { to?: string }) {
               </svg>
             </Submit>
           ) : (
-            <>
-              <span className="ms-tools flex h-10 shrink-0 items-center">{photo.buttons(true)}</span>
-              <button type="button" onClick={sendLike} aria-label={t.sendLike} className="grid h-10 w-9 shrink-0 place-items-center text-[1.35rem] leading-none">
-                👍
-              </button>
-            </>
+            <span className="ms-tools flex h-10 shrink-0 items-center">{photo.buttons(true)}</span>
           )}
         </div>
       </div>
