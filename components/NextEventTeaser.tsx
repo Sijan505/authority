@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EventCountdownCells } from "@/components/EventCountdown";
 import { copy } from "@/content/copy";
 import { db } from "@/lib/db";
-import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong } from "@/lib/events";
+import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong, formatEventTimes } from "@/lib/events";
 import "./locked-event.css";
 
 export function LockIcon() {
@@ -24,7 +24,7 @@ export function LockIcon() {
 
 /**
  * For accounts without a membership: the next members' event as a locked card in the house palette. The date,
- * kind, title and a few lines of the description show; time, place and the ticket stay for members.
+ * kind, title, start time, a countdown and a few lines of the description show; the place and the ticket stay for members.
  * Nothing when no event is coming.
  */
 export async function NextEventTeaser({ cta = true, className = "" }: { cta?: boolean; className?: string }) {
@@ -76,14 +76,16 @@ export function LockedEventCard({ event, cta = true, className = "" }: { event: 
         {event.description.trim() && <p className="lk-teaser">{event.description}</p>}
         <EventCountdownCells startsAt={event.startsAt.toISOString()} endsAt={event.endsAt?.toISOString() ?? null} />
         <div className="lk-masks">
-          {[t.time, t.place].map((label) => (
-            <div key={label} className="lk-mask">
-              <small>{label}</small>
-              <span className="sr-only">{t.membersOnly}</span>
-              <i aria-hidden="true" />
-              <i aria-hidden="true" />
-            </div>
-          ))}
+          <div className="lk-mask lk-open">
+            <small>{t.time}</small>
+            <p>{formatEventTimes(event.startsAt, event.endsAt ?? null)}</p>
+          </div>
+          <div className="lk-mask">
+            <small>{t.place}</small>
+            <span className="sr-only">{t.membersOnly}</span>
+            <i aria-hidden="true" />
+            <i aria-hidden="true" />
+          </div>
         </div>
         <div className="lk-why">
           <LockIcon />
