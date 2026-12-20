@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
-import { MembersLocked } from "@/components/MembersLocked";
+import { EventsLocked } from "@/components/EventsLocked";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
+import { canSeeEvents } from "@/lib/events-server";
 import { EVENT_KINDS, formatEventDay, formatEventTimes } from "@/lib/events";
 import { ensureTicket, ticketQrSvg } from "@/lib/tickets";
 import "@/components/ticket.css";
@@ -19,11 +20,11 @@ export default async function TicketPage({ params }: PageProps<"/app/events/[id]
   const { id } = await params;
   const viewer = await requireAppAccess();
   const t = copy.events.ticket;
-  if (viewer.plan !== "PRO" && !viewer.isAdmin) {
+  if (!(await canSeeEvents(viewer))) {
     return (
       <main>
         <AppHeader label={t.title} />
-        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl={`/app/events/${id}/ticket`} />
+        <EventsLocked />
       </main>
     );
   }

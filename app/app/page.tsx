@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
 import { ComingUp } from "@/components/ComingUp";
+import { NextEventTeaser } from "@/components/NextEventTeaser";
 import { HomeB } from "@/components/HomeB";
 import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
@@ -16,7 +17,7 @@ import { firstName, memberNumber, partOfDay } from "@/lib/app";
 import { seesBrandCollabs } from "@/lib/brand-collab-access";
 import { db } from "@/lib/db";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
-import { upcomingEvents } from "@/lib/events-server";
+import { canSeeEvents, upcomingEvents } from "@/lib/events-server";
 import { cardFor } from "@/lib/member-card";
 import { photoUrl } from "@/lib/photo";
 import { listFields } from "@/lib/queries";
@@ -95,7 +96,8 @@ export default async function AppHome() {
     listFields(),
     seesBrandCollabs(viewer),
     // The next three events from the calendar (members and admins); Variant B shows the first.
-    viewer && (member || viewer.isAdmin) ? upcomingEvents(viewer.user.id, 3) : [],
+    // Only for paid members and admins; everyone else sees the next one, locked (NextEventTeaser).
+    viewer && (await canSeeEvents(viewer)) ? upcomingEvents(viewer.user.id, 3) : [],
   ]);
   const shortcuts = SHORTCUTS.map((sc) => (collabs && sc.key === "members" ? COLLABS_SHORTCUT : sc));
   // The member's own field first, then the rest, newest first.
@@ -345,7 +347,7 @@ export default async function AppHome() {
           <SectionTitle id="coming-h" action={{ href: "/app/events", label: a.allEvents }}>
             {copy.events.upcoming}
           </SectionTitle>
-          <ComingUp events={events} />
+          {viewer && (await canSeeEvents(viewer)) ? <ComingUp events={events} /> : <NextEventTeaser />}
         </section>
       </div>
     </main>

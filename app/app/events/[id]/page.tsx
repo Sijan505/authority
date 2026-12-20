@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { DateLeaf, KindChip } from "@/components/events";
 import { EventRsvp } from "@/components/EventRsvp";
-import { MembersLocked } from "@/components/MembersLocked";
+import { EventsLocked } from "@/components/EventsLocked";
 import { Reviews } from "@/components/Reviews";
 import { RatingSummary } from "@/components/Stars";
 import { copy } from "@/content/copy";
@@ -12,6 +12,7 @@ import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
 import { EVENT_KINDS, formatEventDayLong, formatEventTimes } from "@/lib/events";
 import { photoUrl } from "@/lib/photo";
+import { canSeeEvents } from "@/lib/events-server";
 import { loadReviews } from "@/lib/reviews";
 
 export const metadata = { title: "Event" };
@@ -25,11 +26,11 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
   const viewer = await requireAppAccess();
   const t = copy.events;
   const admin = viewer.isAdmin;
-  if (viewer.plan !== "PRO" && !admin) {
+  if (!(await canSeeEvents(viewer))) {
     return (
       <main>
         <AppHeader label={t.title} />
-        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl={`/app/events/${id}`} />
+        <EventsLocked />
       </main>
     );
   }

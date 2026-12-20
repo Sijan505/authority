@@ -8,6 +8,7 @@ import { fieldConfig } from "@/content/fields";
 import { requireOnboarded, type Viewer } from "@/lib/access";
 import { firstName, partOfDay } from "@/lib/app";
 import { db } from "@/lib/db";
+import { canSeeEvents } from "@/lib/events-server";
 import { facultyComments, latestArticles, viewerStats } from "@/lib/editorial";
 import { proStatus, type ProStatus } from "@/lib/membership";
 import { liveOffersWhere } from "@/lib/queries";
@@ -53,7 +54,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-8 lg:py-12">
       <Notices viewer={viewer} pro={pro} />
       {/* No membership yet: the next event, and the way to its ticket. */}
-      {!unlocked && pro.state !== "pending" && <NextEventTeaser />}
+      {pro.state !== "pending" && !(await canSeeEvents(viewer)) && <NextEventTeaser />}
 
       <Masthead date={today()} greeting={copy.app.greetingPart(partOfDay())} name={first || undefined}>
         {f && field && (

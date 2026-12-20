@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { BarIcon, ConnectHeader, SectionHead, barIconClass, sectionLinkClass } from "@/components/ConnectHeader";
 import { EventGoingButton } from "@/components/EventRsvp";
-import { MembersLocked } from "@/components/MembersLocked";
+import { EventsLocked } from "@/components/EventsLocked";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
-import { eventSummaries, upcomingEvents } from "@/lib/events-server";
+import { canSeeEvents, eventSummaries, upcomingEvents } from "@/lib/events-server";
 import {
   EVENT_KINDS,
   eventKindKeys,
@@ -35,11 +35,11 @@ export default async function EventsPage({ searchParams }: PageProps<"/app/event
   const viewer = await requireAppAccess();
   const t = copy.events;
   const admin = viewer.isAdmin;
-  if (viewer.plan !== "PRO" && !admin) {
+  if (!(await canSeeEvents(viewer))) {
     return (
       <main>
         <ConnectHeader title={t.title} active="events" />
-        <MembersLocked signedIn={!!viewer} admin={false} callbackUrl="/app/events" />
+        <EventsLocked />
       </main>
     );
   }

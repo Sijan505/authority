@@ -757,6 +757,12 @@ export const copy = {
       open: "Your ticket",
     },
     // Accounts without a membership see the next event, and the way to its ticket (components/NextEventTeaser.tsx).
+    locked: {
+      kicker: "Members only",
+      heading: "Events are for members",
+      body: "Take a membership to open the events calendar, see each event's time and place, and get your ticket.",
+      cta: "Take a membership",
+    },
     teaser: {
       kicker: "Next members' event",
       locked: "The time, the place and your ticket are for members. Take a membership to get your ticket and the full details.",

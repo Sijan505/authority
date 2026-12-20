@@ -12,7 +12,7 @@ import { deleteThen, flash } from "@/lib/flash";
 import { EVENT_KINDS, formatEventDay, formatEventTime } from "@/lib/events";
 import { sendEventTicketEmail } from "@/lib/event-mail";
 import { notify } from "@/lib/notify";
-import { activeMemberWhere } from "@/lib/social";
+import { canSeeEvents, paidMemberWhere } from "@/lib/events-server";
 import { issueTickets, normalizeTicketCode, ticketUrl } from "@/lib/tickets";
 import { eventSchema, fieldErrors, idSchema, type ActionState } from "@/lib/validation";
 
@@ -29,7 +29,7 @@ function refresh(id?: string) {
 type Announced = { id: string; kind: keyof typeof EVENT_KINDS; title: string; venue: string; city: string; startsAt: Date };
 
 /**
- * Tells every active member and every admin about an event, in the app and on their phones. The
+ * Tells every paid member and every admin about an event, in the app and on their phones. The
  * first time an event is announced, each of them also gets a ticket, a direct message from the
  * AUTHORITY team and an email; members without a membership get the way to join instead. Runs after the response.
  */
@@ -40,7 +40,7 @@ function announce(event: Announced, actorId: string, updated = false) {
     // Only one save ever claims the first announcement, even if two admins save at once.
     const first = (await db.event.updateMany({ where: { id: event.id, announcedAt: null }, data: { announcedAt: new Date() } })).count === 1;
     const people = await db.user.findMany({
-      where: { OR: [activeMemberWhere(), { role: "ADMIN", status: "ACTIVE" }] },
+      where: { OR: [paidMemberWhere(), { role: "ADMIN", status: "ACTIVE" }] },
       select: { id: true, name: true, email: true },
     });
     const notice = (first ? t.ticketNotice : updated ? t.updatedNotice : t.notice)(kind, event.title, when);
@@ -70,8 +70,8 @@ function announce(event: Announced, actorId: string, updated = false) {
     for (const p of people) {
       if (p.email && !p.email.endsWith(".invalid")) await sendEventTicketEmail(p.email, { name: p.name ?? "", kind, title: event.title, when, place, ticketUrl: url });
     }
-    // Members who haven't paid: no ticket, but the way to get one.
-    const unpaid = await db.user.findMany({ where: { role: "MEMBER", status: "ACTIVE", NOT: activeMemberWhere() }, select: { id: true } });
+    // Members who haven't paid (test accounts and granted memberships too): no ticket, but the way to get one.
+    const unpaid = await db.user.findMany({ where: { role: "MEMBER", status: "ACTIVE", NOT: paidMemberWhere() }, select: { id: true } });
     const join = t.joinNotice(kind, event.title);
     for (const u of unpaid) {
       try {
@@ -142,6 +142,7 @@ export async function deleteEvent(formData: FormData) {
 export async function toggleRsvp(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("rsvp", { max: 30, windowSeconds: 600 }, async (): Promise<ActionState> => {
     const viewer = await assertPro();
+    if (!(await canSeeEvents(viewer))) throw new AccessError(copy.events.locked.body);
     const parsed = idSchema.safeParse(formData.get("eventId"));
     if (!parsed.success) return { message: copy.errors.generic };
     const eventId = parsed.data;
