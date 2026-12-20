@@ -6,8 +6,8 @@ import type { EventKindKey } from "@/lib/events";
 import { siteUrl } from "@/lib/site-url";
 
 // Event tickets: one per member (or admin) per event, with a unique code such as
-// AUTH-DIN-7K3P-QX9M. The QR opens the admin check-in page (app/admin/events/check), where the
-// ticket is checked in once.
+// AUTH-DIN-7K3P-QX9M. The QR opens the public ticket page (app/ticket/[code]): status, the partner
+// venue and a thank-you, for staff at the door; a signed-in admin checks it in there, once.
 
 // No 0/O, 1/I/L: easy to read out and type at the door.
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -44,8 +44,8 @@ export async function ensureTicket(eventId: string, kind: EventKindKey, userId: 
   throw new Error("Could not make a ticket.");
 }
 
-/** Where a ticket's QR leads: the admin check-in page for that code. */
-export const checkInUrl = (code: string) => `${siteUrl()}/admin/events/check?code=${encodeURIComponent(code)}`;
+/** Where a ticket's QR leads: its public ticket page. */
+export const checkInUrl = (code: string) => `${siteUrl()}/ticket/${encodeURIComponent(code)}`;
 
 /** The link to a member's ticket in the app. */
 export const ticketUrl = (eventId: string) => `${siteUrl()}/app/events/${eventId}/ticket`;

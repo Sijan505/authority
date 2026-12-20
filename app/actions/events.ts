@@ -176,5 +176,7 @@ export async function checkInTicket(formData: FormData) {
     done = (await db.eventTicket.updateMany({ where: { id: ticket.id, usedAt: null }, data: { usedAt: new Date(), usedById: admin.user.id } })).count === 1;
     if (done) await audit(db, { actorId: admin.user.id, action: "event.checkin", targetType: "event", targetId: ticket.eventId, details: { code } });
   }
+  // Back to where it was checked in: the ticket's own page (the QR) or the admin check-in page.
+  if (formData.get("back") === "ticket") redirect(`/ticket/${encodeURIComponent(code)}${done ? "?done=1" : ""}`);
   redirect(`/admin/events/check?code=${encodeURIComponent(code)}${done ? "&done=1" : ""}`);
 }

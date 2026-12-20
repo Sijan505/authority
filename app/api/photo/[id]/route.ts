@@ -5,7 +5,8 @@ import { validPhotoLink } from "@/lib/photo-link";
 /**
  * Serves a member's uploaded photo to: the member, admins, active members (who see
  * each other in the app), and anyone holding that member's card code (a venue
- * scanning the QR on /verify), and a phone showing a notification from them (a signed link).
+ * scanning the QR on /verify), anyone holding one of their ticket codes (/ticket), and a phone
+ * showing a notification from them (a signed link).
  */
 export async function GET(req: Request, ctx: RouteContext<"/api/photo/[id]">) {
   const { id } = await ctx.params;
@@ -28,6 +29,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/photo/[id]">) {
   // Holding the card code, or a notification's signed link (lib/photo-link.ts).
   const url = new URL(req.url).searchParams;
   let allowed = Boolean(code && user.memberCode && code === user.memberCode) || validPhotoLink(id, url.get("until"), url.get("sig"));
+  // Holding one of their event tickets (the ticket page a venue opens by scanning its QR).
+  const ticket = url.get("ticket");
+  if (!allowed && ticket && ticket.length <= 40) allowed = (await db.eventTicket.count({ where: { code: ticket, userId: id } })) > 0;
   if (!allowed) {
     allowed =
       !!viewer &&

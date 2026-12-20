@@ -768,6 +768,27 @@ export const copy = {
       locked: "The time, the place and your ticket are for members. Take a membership to get your ticket and the full details.",
       cta: "Take a membership",
     },
+    // The page a ticket's QR opens (app/ticket/[code]): for staff at the partner venue, and the member.
+    scan: {
+      label: "Event ticket",
+      valid: "Valid ticket",
+      used: (when: string) => `Already checked in · ${when}`,
+      ended: "This event has ended",
+      unpublished: "This event is not open",
+      unknown: "This code doesn't match an Authority ticket.",
+      venue: "Partner venue",
+      when: "When",
+      directions: "Directions",
+      thanksHeading: "Thank you from Authority",
+      thanks: (first: string, venue: string) =>
+        `Thank you for being here${first ? `, ${first}` : ""}. We're proud to host this evening with our partner ${venue}, and grateful to have you as part of the Authority community. Enjoy it.`,
+      venueThanks: (venue: string) => `And to the team at ${venue}: thank you for welcoming our members.`,
+      note: "Match the photo to the person showing the ticket. Each ticket admits its member once.",
+      checkIn: "Check in",
+      checkedIn: "Checked in. Welcome!",
+      adminOnly: "Admins: check this ticket in at the door.",
+      checked: "Checked",
+    },
     checkIn: {
       title: "Ticket check-in",
       intro: "Scan a member's ticket QR with this phone's camera, or type the code.",
