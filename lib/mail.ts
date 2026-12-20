@@ -2,12 +2,55 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { siteUrl } from "@/lib/site-url";
 
-// Email sent from the Authority Gmail account (GMAIL_USER), through Gmail's SMTP server.
+// Members' email goes out from Authority's own domain through Resend (RESEND_API_KEY, from
+// hello@RESEND_EMAIL_DOMAIN), signed for that domain so inboxes trust it instead of filing it as
+// spam; replies go to the Authority Gmail inbox. If Resend isn't set up or refuses a message, it
+// goes from the Gmail account (GMAIL_USER) through Gmail's SMTP server instead.
 // GMAIL_APP_PASSWORD is a 16-letter Google "app password", not the account's sign-in password:
 // Google refuses the normal password over SMTP.
 
+const gmailConfigured = () => Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+const resendConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.RESEND_EMAIL_DOMAIN);
+
 export function mailConfigured() {
-  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+  return resendConfigured() || gmailConfigured();
+}
+
+type Letter = { to: string; subject: string; text: string; html?: string };
+
+/** Sends through Resend from Authority's domain. False if it isn't set up or the message was refused. */
+async function sendWithResend(m: Letter) {
+  if (!resendConfigured()) return false;
+  const domain = process.env.RESEND_EMAIL_DOMAIN!.replace(/^@/, "");
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: `Authority <hello@${domain}>`,
+        to: [m.to],
+        subject: m.subject,
+        text: m.text,
+        ...(m.html ? { html: m.html } : {}),
+        // The domain has no inbox of its own, so replies go to the team's Gmail.
+        ...(process.env.GMAIL_USER ? { reply_to: process.env.GMAIL_USER } : {}),
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.ok) return true;
+    console.error("[mail] Resend refused", res.status, (await res.text()).slice(0, 300));
+  } catch (err) {
+    console.error("[mail] Resend failed", err);
+  }
+  return false;
+}
+
+/** Resend first, then Gmail. False (and logged) if neither could send it. */
+async function deliver(m: Letter) {
+  if (await sendWithResend(m)) return true;
+  if (!gmailConfigured()) return false;
+  await getTransport().sendMail({ from: { name: "Authority", address: process.env.GMAIL_USER! }, to: m.to, subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}) });
+  return true;
 }
 
 let transport: nodemailer.Transporter | null = null;
@@ -39,7 +82,7 @@ Your access:
 
 App: ${url}
 Username: ${l.username}
-Temporary password: ${l.code}
+Sign-in code: ${l.code}
 
 Your login code was generated privately for you. It is known only to you, and we are unable to view or retrieve it. Please keep it somewhere safe and do not share it.
 
@@ -103,7 +146,7 @@ Founder, Authority`;
         <div style="margin-top:8px;font-family:${serif};font-size:20px;color:${ink}">${esc(l.username)}</div>
       </td>
       <td valign="top" style="padding-left:28px">
-        <div style="${label}">Temporary password</div>
+        <div style="${label}">Sign-in code</div>
         <div style="margin-top:8px;font-family:'Courier New',Courier,monospace;font-size:20px;letter-spacing:.12em;font-weight:bold;color:${ink}">${esc(l.code)}</div>
       </td>
     </tr></table>
@@ -139,13 +182,12 @@ Founder, Authority`;
 /** Sends the welcome letter. Returns false (and logs why) instead of throwing. */
 export async function sendWelcomeEmail(to: string, login: { name: string; username: string; code: string }) {
   if (!mailConfigured()) {
-    console.error("[mail] GMAIL_USER / GMAIL_APP_PASSWORD not set; welcome email not sent");
+    console.error("[mail] neither Resend nor Gmail is set up; welcome email not sent");
     return false;
   }
   try {
     const { subject, text, html } = welcomeEmail(login);
-    await getTransport().sendMail({ from: { name: "Authority", address: process.env.GMAIL_USER! }, to, subject, text, html });
-    return true;
+    return await deliver({ to, subject, text, html });
   } catch (err) {
     console.error("[mail] welcome email failed", err);
     return false;
@@ -154,7 +196,7 @@ export async function sendWelcomeEmail(to: string, login: { name: string; userna
 
 /** A plain note to the Authority inbox (GMAIL_USER), e.g. a member's problem report. Never throws. */
 export async function sendTeamEmail(subject: string, text: string, replyTo?: string) {
-  if (!mailConfigured()) return false;
+  if (!gmailConfigured()) return false;
   try {
     await getTransport().sendMail({ from: { name: "Authority app", address: process.env.GMAIL_USER! }, to: process.env.GMAIL_USER, subject, text, ...(replyTo ? { replyTo } : {}) });
     return true;
