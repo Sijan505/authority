@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatDate } from "@/components/ArticleCard";
+import { NextEventTeaser } from "@/components/NextEventTeaser";
 import { CoverStory, EditorialArticleCard, FacultyPanel, Masthead, StatCard, StatRow } from "@/components/editorial";
 import { copy } from "@/content/copy";
 import { fieldConfig } from "@/content/fields";
@@ -51,6 +52,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-8 lg:py-12">
       <Notices viewer={viewer} pro={pro} />
+      {/* No membership yet: the next event, and the way to its ticket. */}
+      {!unlocked && pro.state !== "pending" && <NextEventTeaser />}
 
       <Masthead date={today()} greeting={copy.app.greetingPart(partOfDay())} name={first || undefined}>
         {f && field && (

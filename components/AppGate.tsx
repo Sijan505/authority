@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/AuthButtons";
 import { AuthPanel } from "@/components/AuthPanel";
+import { NextEventTeaser } from "@/components/NextEventTeaser";
 import { Star } from "@/components/Decor";
 import { copy } from "@/content/copy";
 import type { Viewer } from "@/lib/access";
@@ -84,6 +85,7 @@ export async function AppGate({ viewer }: { viewer: Viewer | null }) {
             <strong>{copy.join.note}:</strong> {pro.note}
           </p>
         )}
+        {pro && pro.state !== "pending" && <NextEventTeaser cta={false} className="mt-6" />}
         <div className="mt-8 flex flex-col gap-3">
           {action}
           <Link href="/" className="btn btn-alt w-full">

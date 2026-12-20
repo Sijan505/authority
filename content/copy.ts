@@ -736,7 +736,7 @@ export const copy = {
     ticketNotice: (kind: string, title: string, when: string) => ({ title: `Your ticket: ${title}`, text: `${kind}, ${when}. Your ticket is ready. Tap to open it.` }),
     updatedNotice: (kind: string, title: string, when: string) => ({ title: `Updated ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see what changed.` }),
     // Members without a membership hear about an event too, with the way in.
-    joinNotice: (kind: string, title: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: "Take a membership to get your ticket and join members at this event." }),
+    joinNotice: (kind: string, title: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: "Take a membership to get your ticket and the full details." }),
     // The direct message from the AUTHORITY team that carries the ticket.
     ticketDm: (title: string, when: string, place: string, url: string) =>
       `🎟 Your ticket: ${title}\n${when}${place ? ` · ${place}` : ""}\n\nShow the QR code at the door. It works once, and only for you.\n${url}`,
@@ -755,6 +755,12 @@ export const copy = {
       eventPage: "Event details",
       over: "This event has ended, so its ticket no longer works.",
       open: "Your ticket",
+    },
+    // Accounts without a membership see the next event, and the way to its ticket (components/NextEventTeaser.tsx).
+    teaser: {
+      kicker: "Next members' event",
+      locked: "The time, the place and your ticket are for members. Take a membership to get your ticket and the full details.",
+      cta: "Take a membership",
     },
     checkIn: {
       title: "Ticket check-in",
