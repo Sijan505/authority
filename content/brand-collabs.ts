@@ -52,6 +52,13 @@ export const collabText = {
     allShort: "All members",
     field: "Members of a field",
     member: "One member",
+    expiring: "Membership ending soon",
+    expiringShort: (days: number) => `Ending within ${days} days`,
+    within: (days: number, n: number) => `Within ${days} days (${n})`,
+    pickWindow: "Ends within",
+    placeholders: "Each member gets their own: {left} becomes “in 3 days”, “tomorrow” or “today”; {date} their end date.",
+    startFrom: "Start from",
+    renew: "Renew",
     pickField: "Choose a field",
     pickMember: "Choose a member",
     send: "Send",
@@ -72,6 +79,7 @@ export const collabText = {
 /** Pages a notification can open, for the admin's "Opens" list. */
 export const broadcastLinks = [
   { value: "/app/notifications", label: "Notifications" },
+  { value: "/dashboard/membership", label: "Membership (renew)" },
   { value: "/app", label: "Home" },
   { value: "/app/events", label: "Events" },
   { value: "/app/brand-collabs", label: "Brand collabs" },
@@ -80,4 +88,39 @@ export const broadcastLinks = [
   { value: "/articles", label: "Articles" },
   { value: "/app/concierge", label: "Concierge" },
   { value: "/app/account", label: "Account" },
+] as const;
+
+/** Where a renewal notification opens: members see a "Renew" button on it in their notifications. */
+export const RENEW_LINK = "/dashboard/membership";
+
+/** Ready-made notifications for the admin's "Start from" row: each fills the form, still editable. */
+export const broadcastTemplates = [
+  { id: "blank", label: "Blank", title: "", text: "", link: "/app/notifications", audience: "all", days: undefined },
+  {
+    id: "renewal",
+    label: "Renewal reminder",
+    title: "Your membership ends {left}",
+    text: "Renew before {date} to keep your tickets, member rates and your place at the table.",
+    link: RENEW_LINK,
+    audience: "expiring",
+    days: 7,
+  },
+  {
+    id: "event",
+    label: "Event reminder",
+    title: "See you this week",
+    text: "Your ticket is in the app. Open Events for the time and place.",
+    link: "/app/events",
+    audience: "all",
+    days: undefined,
+  },
+  {
+    id: "welcome",
+    label: "Welcome back",
+    title: "Welcome back",
+    text: "Your membership is active again. See what's new and what's coming up.",
+    link: "/app",
+    audience: "member",
+    days: undefined,
+  },
 ] as const;

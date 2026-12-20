@@ -128,8 +128,28 @@ export const COLLAB_AUDIENCES = { all: "All members", listed: "Only listed membe
 export type CollabAudience = keyof typeof COLLAB_AUDIENCES;
 export const MAX_LISTED = 300;
 
-export const BROADCAST_AUDIENCES = ["all", "field", "member"] as const;
+export const BROADCAST_AUDIENCES = ["all", "field", "member", "expiring"] as const;
 export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
+
+/** "Membership ending soon": members whose membership ends within this many days. */
+export const EXPIRING_WINDOWS = [3, 7, 14, 30] as const;
+
+/** Words in a message that each member gets filled in with their own: {left} ("in 3 days") and {date} ("24 Dec"). */
+const PLACEHOLDER = /\{(left|date)\}/g;
+export const hasPlaceholders = (s: string) => /\{(left|date)\}/.test(s);
+
+/**
+ * A message with {left} and {date} filled in for one member whose membership ends at `endsAt`:
+ * "today", "tomorrow" or "in N days" (whole days, Nepal time), and the day as "24 Dec".
+ */
+export function fillRenewal(text: string, endsAt: Date, now = new Date()) {
+  const NPT = (5 * 60 + 45) * 60_000;
+  const day = (d: Date) => Math.floor((d.getTime() + NPT) / 86_400_000);
+  const n = Math.max(0, day(endsAt) - day(now));
+  const left = n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+  const date = endsAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kathmandu" });
+  return text.replace(PLACEHOLDER, (_, k: string) => (k === "left" ? left : date));
+}
 
 export const broadcastSchema = z
   .object({
@@ -142,10 +162,16 @@ export const broadcastSchema = z
     audience: z.enum(BROADCAST_AUDIENCES),
     fieldId: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().trim().max(40).optional()),
     targetId: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().trim().max(40).optional()),
+    days: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().optional()),
   })
   .superRefine((v, ctx) => {
     if (v.audience === "field" && !v.fieldId) ctx.addIssue({ code: "custom", path: ["fieldId"], message: "Choose a field." });
     if (v.audience === "member" && !v.targetId) ctx.addIssue({ code: "custom", path: ["targetId"], message: "Choose a member." });
+    if (v.audience === "expiring" && !(EXPIRING_WINDOWS as readonly number[]).includes(v.days ?? -1))
+      ctx.addIssue({ code: "custom", path: ["days"], message: "Choose when their membership ends." });
+    if (v.audience !== "expiring")
+      for (const k of ["title", "text"] as const)
+        if (hasPlaceholders(v[k])) ctx.addIssue({ code: "custom", path: [k], message: "{left} and {date} work only for “Membership ending soon”." });
   });
 
 /** What the in-app list stores for a broadcast: the title, then the message. */

@@ -1,7 +1,9 @@
 import { collabText } from "@/content/brand-collabs";
 import { joinNotice } from "@/content/join-notice";
 import { requireAdmin } from "@/lib/access";
+import { EXPIRING_WINDOWS } from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
+import { endingWithin } from "@/lib/membership";
 import { activeMemberWhere } from "@/lib/social";
 import { BroadcastForm, TestNoticeForm } from "./forms";
 
@@ -31,7 +33,7 @@ async function load() {
 
 /** Who the admin can send to: active members (by field), and the last notifications sent. */
 async function loadBroadcasts() {
-  const [members, fields, sent] = await Promise.all([
+  const [members, fields, sent, ending] = await Promise.all([
     db.user.findMany({ where: activeMemberWhere(), select: { id: true, name: true, fieldId: true }, orderBy: { name: "asc" } }),
     db.field.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.adminBroadcast.findMany({
@@ -39,6 +41,8 @@ async function loadBroadcasts() {
       take: 50,
       include: { sentBy: { select: { name: true } }, target: { select: { name: true } } },
     }),
+    // One lookup for the widest window; the narrower counts come from it.
+    endingWithin(Math.max(...EXPIRING_WINDOWS)),
   ]);
   const perField = new Map<string, number>();
   for (const m of members) if (m.fieldId) perField.set(m.fieldId, (perField.get(m.fieldId) ?? 0) + 1);
@@ -48,9 +52,17 @@ async function loadBroadcasts() {
     total: members.length,
     fields: fields.map((f) => ({ id: f.id, name: f.name, count: perField.get(f.id) ?? 0 })),
     members: members.map((m) => ({ id: m.id, name: m.name?.trim() || "—" })),
+    windows: EXPIRING_WINDOWS.map((days) => ({ days, count: ending.filter((e) => e.endsAt.getTime() <= Date.now() + days * 86_400_000).length })),
     sent: sent.map((s) => ({
       ...s,
-      to: s.audience === "field" ? (fieldName.get(s.fieldId ?? "") ?? b.field) : s.audience === "member" ? (s.target?.name ?? b.member) : b.allShort,
+      to:
+        s.audience === "field"
+          ? (fieldName.get(s.fieldId ?? "") ?? b.field)
+          : s.audience === "member"
+            ? (s.target?.name ?? b.member)
+            : s.audience.startsWith("expiring")
+              ? b.expiringShort(Number(s.audience.split(":")[1]) || 7)
+              : b.allShort,
       stuck: s.status === "sending" && now - s.createdAt.getTime() > STUCK_MS,
     })),
   };
@@ -68,7 +80,7 @@ export default async function AdminNotifications() {
       <section className="card mt-6">
         <h2 className="text-[1.125rem] font-medium">{b.heading}</h2>
         <div className="mt-4">
-          <BroadcastForm total={cast.total} fields={cast.fields} members={cast.members} />
+          <BroadcastForm total={cast.total} fields={cast.fields} members={cast.members} windows={cast.windows} />
         </div>
       </section>
 

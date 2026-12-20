@@ -10,9 +10,22 @@ import { runAction } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { visibleCollabWhere } from "@/lib/brand-collab-access";
 import { deleteCollabPhoto, saveCollabPhoto } from "@/lib/brand-collab-photo";
-import { COLLAB_PHOTO_MAX_BYTES, MAX_LISTED, NOTE_MAX, isCollabStatus, brandCollabSchema, broadcastSchema, broadcastText, deadlineFromInput, isCollabOpen } from "@/lib/brand-collabs";
+import {
+  COLLAB_PHOTO_MAX_BYTES,
+  MAX_LISTED,
+  NOTE_MAX,
+  type BroadcastAudience,
+  isCollabStatus,
+  brandCollabSchema,
+  broadcastSchema,
+  broadcastText,
+  deadlineFromInput,
+  fillRenewal,
+  isCollabOpen,
+} from "@/lib/brand-collabs";
 import { db } from "@/lib/db";
 import { deleteThen, flash } from "@/lib/flash";
+import { endingWithin } from "@/lib/membership";
 import { notify, notifyMany, previewOf } from "@/lib/notify";
 import { TEAM } from "@/lib/notification-feed";
 import { activeMemberWhere, adminUserWhere } from "@/lib/social";
@@ -218,14 +231,14 @@ export async function toggleCollabInterest(_prev: ActionState, formData: FormDat
   });
 }
 
-/** Who a notification from the admin goes to: active members, a field's members, or one member. */
-async function recipientsFor(audience: "all" | "field" | "member", fieldId?: string, targetId?: string) {
+/** Who a notification from the admin goes to: active members, a field's members, one member, or members ending soon. */
+async function recipientsFor(audience: BroadcastAudience, fieldId?: string, targetId?: string, days?: number): Promise<{ id: string; endsAt?: Date }[]> {
   const where = activeMemberWhere();
   if (audience === "field") return db.user.findMany({ where: { ...where, fieldId }, select: { id: true } });
   if (audience === "member") return db.user.findMany({ where: { id: targetId, status: { not: "SUSPENDED" } }, select: { id: true } });
+  if (audience === "expiring") return endingWithin(days ?? 7);
   return db.user.findMany({ where, select: { id: true } });
 }
-
 /** Admin: a notification from "AUTHORITY team", in the app and on members' phones. */
 export async function sendBroadcast(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction("admin-broadcast", { max: 20, windowSeconds: 600 }, async (): Promise<ActionState> => {
@@ -242,21 +255,36 @@ export async function sendBroadcast(_prev: ActionState, formData: FormData): Pro
     const { title, text, link, audience } = parsed.data;
     const fieldId = audience === "field" ? parsed.data.fieldId : undefined;
     const targetId = audience === "member" ? parsed.data.targetId : undefined;
+    const days = audience === "expiring" ? parsed.data.days : undefined;
 
-    const ids = (await recipientsFor(audience, fieldId, targetId)).map((u) => u.id);
-    if (!ids.length) return { message: t.broadcast.none };
+    const people = await recipientsFor(audience, fieldId, targetId, days);
+    if (!people.length) return { message: t.broadcast.none };
 
+    // The log keeps the window with the audience ("expiring:7"); the message is kept as written, with {left} and {date}.
     const row = await db.adminBroadcast.create({
-      data: { title, text, link, audience, fieldId: fieldId ?? null, targetId: targetId ?? null, recipients: ids.length, sentById: admin.user.id },
+      data: {
+        title,
+        text,
+        link,
+        audience: days ? `${audience}:${days}` : audience,
+        fieldId: fieldId ?? null,
+        targetId: targetId ?? null,
+        recipients: people.length,
+        sentById: admin.user.id,
+      },
     });
-    await audit(db, { actorId: admin.user.id, action: "broadcast.send", targetType: "admin_broadcast", targetId: row.id, details: { title, audience, fieldId, targetId, recipients: ids.length } });
+    await audit(db, { actorId: admin.user.id, action: "broadcast.send", targetType: "admin_broadcast", targetId: row.id, details: { title, audience, fieldId, targetId, days, recipients: people.length } });
 
-    // On the phone: "Authority" with the logo (no icon is passed, so the app's own is shown), then the title and message.
-    const notice = { type: "admin.message" as const, title: t.broadcast.pushTitle, text: broadcastText(title, text), preview: broadcastText(title, text), link, actorId: admin.user.id };
+    // On the phone: "Authority" with the logo (no icon is passed, so the app's own is shown), then the title and message,
+    // with each member's own {left} and {date} filled in.
+    const noticeFor = (p: { endsAt?: Date }) => {
+      const body = p.endsAt ? broadcastText(fillRenewal(title, p.endsAt), fillRenewal(text, p.endsAt)) : broadcastText(title, text);
+      return { type: "admin.message" as const, title: t.broadcast.pushTitle, text: body, preview: body, link, actorId: admin.user.id };
+    };
     after(async () => {
       let failed = 0;
-      for (let i = 0; i < ids.length; i += 8) {
-        const results = await Promise.allSettled(ids.slice(i, i + 8).map((id) => notify(id, notice)));
+      for (let i = 0; i < people.length; i += 8) {
+        const results = await Promise.allSettled(people.slice(i, i + 8).map((p) => notify(p.id, noticeFor(p))));
         for (const r of results) {
           if (r.status !== "rejected") continue;
           failed++;
@@ -266,6 +294,6 @@ export async function sendBroadcast(_prev: ActionState, formData: FormData): Pro
       await db.adminBroadcast.update({ where: { id: row.id }, data: { failed, status: "sent" } }).catch((err) => console.error("[broadcast] log", err));
     });
     revalidatePath("/admin/notifications");
-    return { ok: true, message: t.broadcast.sent(ids.length) };
+    return { ok: true, message: t.broadcast.sent(people.length) };
   });
 }

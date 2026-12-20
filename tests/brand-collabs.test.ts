@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandCollabSchema, broadcastSchema, collabStage, parseFacts, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
+import { brandCollabSchema, broadcastSchema, collabStage, fillRenewal, parseFacts, deadlineFromInput, deadlineToInput, internalLink, isCollabOpen } from "@/lib/brand-collabs";
 
 const collab = { brand: "Kasa", title: "Stylist for a winter lookbook", details: "Two shoot days in Patan, styling twelve looks.", category: "styling", section: "kapas" };
 
@@ -64,5 +64,21 @@ describe("Notifications from the admin", () => {
     expect(broadcastSchema.parse({ title: "Hello", text: "A note", audience: "all", link: "" }).link).toBe("/app/notifications");
     expect(broadcastSchema.safeParse({ title: "Hello", text: "A note", audience: "field" }).success).toBe(false);
     expect(broadcastSchema.safeParse({ title: "Hello", text: "A note", audience: "member", targetId: "u1" }).success).toBe(true);
+  });
+
+  it("members ending soon need a window; {left} and {date} work only for them", () => {
+    expect(broadcastSchema.safeParse({ title: "Renew", text: "Ends {left}", audience: "expiring", days: "7" }).success).toBe(true);
+    expect(broadcastSchema.safeParse({ title: "Renew", text: "Ends soon", audience: "expiring" }).success).toBe(false);
+    expect(broadcastSchema.safeParse({ title: "Renew", text: "Ends soon", audience: "expiring", days: "5" }).success).toBe(false);
+    expect(broadcastSchema.safeParse({ title: "Renew", text: "Ends {left}", audience: "all" }).success).toBe(false);
+  });
+
+  it("fills {left} and {date} for each member, in Nepal days", () => {
+    // 21 Dec 2026, 07:30 in Nepal.
+    const now = new Date("2026-12-21T01:45:00Z");
+    expect(fillRenewal("Ends {left}, on {date}", new Date("2026-12-24T12:00:00Z"), now)).toBe("Ends in 3 days, on 24 Dec");
+    expect(fillRenewal("Ends {left}", new Date("2026-12-22T05:00:00Z"), now)).toBe("Ends tomorrow");
+    expect(fillRenewal("Ends {left}", new Date("2026-12-21T17:00:00Z"), now)).toBe("Ends today");
+    expect(fillRenewal("No words to fill", new Date("2026-12-24T12:00:00Z"), now)).toBe("No words to fill");
   });
 });

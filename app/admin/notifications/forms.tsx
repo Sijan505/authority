@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { sendBroadcast } from "@/app/actions/brand-collabs";
 import { sendTestJoinNoticeAction } from "@/app/actions/join-notice";
 import { FieldError, FormMessage, PendingButton } from "@/components/forms";
-import { broadcastLinks, collabText } from "@/content/brand-collabs";
+import { broadcastLinks, broadcastTemplates, collabText } from "@/content/brand-collabs";
+import { fillRenewal } from "@/lib/brand-collabs";
 import { joinNotice } from "@/content/join-notice";
 import type { ActionState } from "@/lib/validation";
 
@@ -26,14 +27,22 @@ export function TestNoticeForm() {
 type Option = { id: string; name: string; count?: number };
 const DEFAULT_LINK = "/app/notifications";
 
+type Audience = "all" | "field" | "member" | "expiring";
+type Window = { days: number; count: number };
+
 /**
  * "Send a notification": a title, a message and the page it opens, to every member, a field's
- * members or one member. The first tap on Send asks "Send to N members?"; the second sends.
+ * members, one member, or members whose membership ends soon (a renewal reminder, with each
+ * member's own {left} and {date}). "Start from" fills the form with a ready-made message.
+ * The first tap on Send asks "Send to N members?"; the second sends.
  */
-export function BroadcastForm({ total, fields, members }: { total: number; fields: Option[]; members: Option[] }) {
+export function BroadcastForm({ total, fields, members, windows }: { total: number; fields: Option[]; members: Option[]; windows: Window[] }) {
   const b = collabText.broadcast;
   const [state, action, pending] = useActionState(sendBroadcast, {} as ActionState);
-  const [audience, setAudience] = useState<"all" | "field" | "member">("all");
+  const [audience, setAudience] = useState<Audience>("all");
+  const [days, setDays] = useState(7);
+  // A sample member, 3 days from the end, for the preview of {left} and {date}.
+  const [sampleEnd] = useState(() => new Date(Date.now() + 3 * 86_400_000));
   const [fieldId, setFieldId] = useState("");
   const [targetId, setTargetId] = useState("");
   const [title, setTitle] = useState("");
@@ -53,11 +62,31 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
       setAudience("all");
       setFieldId("");
       setTargetId("");
+      setDays(7);
       setConfirming(false);
     }
   }
 
-  const count = audience === "all" ? total : audience === "field" ? (fields.find((f) => f.id === fieldId)?.count ?? 0) : targetId ? 1 : 0;
+  const applyTemplate = (tpl: (typeof broadcastTemplates)[number]) => {
+    setTitle(tpl.title);
+    setText(tpl.text);
+    setLink(tpl.link);
+    setAudience(tpl.audience);
+    if (tpl.days) setDays(tpl.days);
+    setConfirming(false);
+  };
+
+  const count =
+    audience === "all"
+      ? total
+      : audience === "field"
+        ? (fields.find((f) => f.id === fieldId)?.count ?? 0)
+        : audience === "expiring"
+          ? (windows.find((w) => w.days === days)?.count ?? 0)
+          : targetId
+            ? 1
+            : 0;
+  const shown = (s: string) => (audience === "expiring" ? fillRenewal(s, sampleEnd) : s);
   const ready = title.trim().length >= 2 && text.trim().length >= 2 && count > 0;
 
   return (
@@ -71,6 +100,16 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
       className="space-y-5"
       noValidate
     >
+      <div>
+        <p className="label">{b.startFrom}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {broadcastTemplates.map((tpl) => (
+            <button key={tpl.id} type="button" onClick={() => applyTemplate(tpl)} className="min-h-9 rounded-full border border-line px-4 text-sm hover:border-ink">
+              {tpl.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="b-title" className="label">
@@ -99,6 +138,7 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
         </label>
         <textarea id="b-text" name="text" rows={3} maxLength={200} value={text} onChange={(ev) => setText(ev.target.value)} className="input" aria-invalid={!!e.text || undefined} />
         <p className="hint text-right tabular-nums">{text.length}/200</p>
+        {audience === "expiring" && <p className="hint">{b.placeholders}</p>}
         <FieldError id="e-text" message={e.text} />
       </div>
 
@@ -110,6 +150,7 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
               ["all", b.all(total)],
               ["field", b.field],
               ["member", b.member],
+              ["expiring", b.expiring],
             ] as const
           ).map(([v, label]) => (
             <label
@@ -132,6 +173,18 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
               ))}
             </select>
             <FieldError id="e-fieldId" message={e.fieldId} />
+          </div>
+        )}
+        {audience === "expiring" && (
+          <div className="mt-3 max-w-sm">
+            <select name="days" aria-label={b.pickWindow} value={days} onChange={(ev) => setDays(Number(ev.target.value))} className="input">
+              {windows.map((w) => (
+                <option key={w.days} value={w.days}>
+                  {b.within(w.days, w.count)}
+                </option>
+              ))}
+            </select>
+            <FieldError id="e-days" message={e.days} />
           </div>
         )}
         {audience === "member" && (
@@ -159,7 +212,7 @@ export function BroadcastForm({ total, fields, members }: { total: number; field
             {b.pushTitle}
           </p>
           <p className="text-ink/85">
-            {title || "…"}: {text || "…"}
+            {shown(title) || "…"}: {shown(text) || "…"}
           </p>
         </div>
       )}

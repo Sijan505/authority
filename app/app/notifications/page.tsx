@@ -5,6 +5,7 @@ import { Star } from "@/components/Decor";
 import { SignInButton } from "@/components/AuthButtons";
 import { AcceptRequest, BackArrow } from "@/components/NotificationBits";
 import { PushToggle } from "@/components/PushToggle";
+import { RENEW_LINK, collabText } from "@/content/brand-collabs";
 import { canOpenApp, getViewer, sinceWhere, visibleSince } from "@/lib/access";
 import { db } from "@/lib/db";
 import { type FeedRow, type RequestState, buildFeed, displayName, placeInLink } from "@/lib/notification-feed";
@@ -136,6 +137,10 @@ function Row({ row, thumb, connectionId }: { row: FeedRow; thumb?: string; conne
       </Link>
       {connectionId ? (
         <AcceptRequest connectionId={connectionId} name={displayName(row.actor)} />
+      ) : row.link === RENEW_LINK ? (
+        <Link href={RENEW_LINK} className="shrink-0 rounded-full bg-[#2e1209] px-3.5 py-1.5 text-[0.8125rem] font-semibold text-[#fcfbf0] in-data-[app-theme=dark]:bg-ink in-data-[app-theme=dark]:text-paper">
+          {collabText.broadcast.renew}
+        </Link>
       ) : thumb ? (
         <Link href={row.link} tabIndex={-1} aria-hidden="true" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
