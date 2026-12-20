@@ -122,6 +122,11 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
 
             <div className="mt-6 space-y-3">
               {event.published && <EventRsvp eventId={event.id} going={mine} full={full} over={over} />}
+              {event.published && !over && (
+                <Link href={`/app/events/${event.id}/ticket`} className="btn btn-alt w-full !rounded-full">
+                  🎟 {t.ticket.open}
+                </Link>
+              )}
               {admin && (
                 <p className="text-[0.8125rem] text-mute">
                   <Link href={`/admin/events/${event.id}`} className="link">

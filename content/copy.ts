@@ -733,7 +733,42 @@ export const copy = {
     back: "Calendar",
     manage: "Manage in Admin",
     notice: (kind: string, title: string, when: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see the details and say you're going.` }),
+    ticketNotice: (kind: string, title: string, when: string) => ({ title: `Your ticket: ${title}`, text: `${kind}, ${when}. Your ticket is ready. Tap to open it.` }),
     updatedNotice: (kind: string, title: string, when: string) => ({ title: `Updated ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see what changed.` }),
+    // Members without a membership hear about an event too, with the way in.
+    joinNotice: (kind: string, title: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: "Take a membership to get your ticket and join members at this event." }),
+    // The direct message from the AUTHORITY team that carries the ticket.
+    ticketDm: (title: string, when: string, place: string, url: string) =>
+      `🎟 Your ticket: ${title}\n${when}${place ? ` · ${place}` : ""}\n\nShow the QR code at the door. It works once, and only for you.\n${url}`,
+    ticket: {
+      title: "Your ticket",
+      member: "Member",
+      date: "Date",
+      time: "Time",
+      place: "Place",
+      status: "Status",
+      going: "Going",
+      ready: "Ready",
+      used: "Checked in",
+      hint: "Show this code at the door. It works once and only for the member named above.",
+      addToCalendar: "Add to calendar",
+      eventPage: "Event details",
+      over: "This event has ended, so its ticket no longer works.",
+      open: "Your ticket",
+    },
+    checkIn: {
+      title: "Ticket check-in",
+      intro: "Scan a member's ticket QR with this phone's camera, or type the code.",
+      code: "Ticket code",
+      find: "Find ticket",
+      notFound: "No ticket has this code. Check it and try again.",
+      valid: "Valid ticket",
+      used: (when: string, by: string) => `Already checked in ${when}${by ? ` by ${by}` : ""}.`,
+      checkIn: "Check in",
+      done: "Checked in. Enjoy the evening.",
+      ended: "This event has ended.",
+      wrongEvent: "Not published",
+    },
   },
 
   // Members' star ratings and reviews of places and events (components/Reviews.tsx).

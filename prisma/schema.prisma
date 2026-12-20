@@ -143,6 +143,8 @@ model User {
   placePhotos          PlacePhoto[]
   eventsCreated        Event[]                @relation("EventCreator")
   eventRsvps           EventRsvp[]
+  eventTickets         EventTicket[]          @relation("TicketHolder")
+  ticketsCheckedIn     EventTicket[]          @relation("TicketChecker")
   placeReviews         PlaceReview[]
   eventReviews         EventReview[]
   problemReports       ProblemReport[]        @relation("ProblemReporter")
@@ -891,6 +893,7 @@ model Event {
   endsAt      DateTime? @map("ends_at")
   capacity    Int? // places available; null = no limit
   published   Boolean   @default(true) // unpublished events are drafts, seen only in admin
+  announcedAt DateTime? @map("announced_at") // first time everyone was told (DM, email, tickets); later saves only notify
   createdById String?   @map("created_by_id")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -898,9 +901,29 @@ model Event {
   createdBy User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
   rsvps     EventRsvp[]
   reviews   EventReview[]
+  tickets   EventTicket[]
 
   @@index([published, startsAt])
   @@map("events")
+}
+
+/// A member's (or admin's) personal ticket for an event: a unique code shown as a QR, checked in once at the door.
+model EventTicket {
+  id        String    @id @default(cuid())
+  eventId   String    @map("event_id")
+  userId    String    @map("user_id")
+  code      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at")
+  usedAt    DateTime? @map("used_at") // checked in at the door; a ticket works once
+  usedById  String?   @map("used_by_id")
+
+  event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user   User  @relation("TicketHolder", fields: [userId], references: [id], onDelete: Cascade)
+  usedBy User? @relation("TicketChecker", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_tickets")
 }
 
 // A member who said they're going to an event.

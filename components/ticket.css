@@ -1,0 +1,142 @@
+/* Event ticket (app/app/events/[id]/ticket): a cream card with a dark hero, a fact grid,
+   a perforated tear line and a stub holding the QR code. */
+.tk {
+  background: var(--color-paper);
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px var(--color-line), 0 14px 34px rgb(46 18 9 / 0.1);
+  overflow: hidden;
+}
+.tk-hero {
+  padding: 1rem 1.125rem 1.125rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 82% 18%, #f0b65a 0, transparent 34%),
+    linear-gradient(135deg, #2e1209, #5a2412 55%, #9a4a1f);
+}
+.tk-tag {
+  display: inline-block;
+  padding: 0.25rem 0.5625rem;
+  border-radius: 99px;
+  background: rgb(252 251 240 / 0.94);
+  color: var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tk-hero h1 {
+  margin-top: 0.75rem;
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.tk-hero p {
+  margin-top: 0.25rem;
+  color: #ead9bd;
+  font-size: 0.8125rem;
+}
+.tk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 0.625rem;
+  padding: 1rem 1.125rem;
+}
+.tk-grid dt {
+  color: #9a8a76;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tk-grid dd {
+  margin-top: 0.1875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tk-ok {
+  color: #3d6b3a;
+}
+.tk-used {
+  color: var(--color-mute);
+}
+.tk-perf {
+  position: relative;
+  border-top: 2px dashed var(--color-line);
+}
+.tk-perf::before,
+.tk-perf::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-ivory);
+}
+.tk-perf::before {
+  left: -11px;
+}
+.tk-perf::after {
+  right: -11px;
+}
+.tk-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1rem 1.125rem 1.25rem;
+}
+.tk-qr {
+  width: 12.5rem;
+  height: 12.5rem;
+  padding: 0.75rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.tk-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tk-qr.is-void {
+  opacity: 0.25;
+}
+.tk-code {
+  color: #4a2a1c;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.16em;
+  user-select: all;
+}
+.tk-hint {
+  max-width: 18rem;
+  color: var(--color-mute);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.tk-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+.tk-actions > * {
+  flex: 1;
+  padding: 0.75rem 0;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.tk-a1 {
+  background: #2e1209;
+  color: #fff;
+}
+.tk-a2 {
+  background: #f1e4bd;
+  color: var(--color-ink);
+}

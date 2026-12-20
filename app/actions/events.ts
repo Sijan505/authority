@@ -10,8 +10,10 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { deleteThen, flash } from "@/lib/flash";
 import { EVENT_KINDS, formatEventDay, formatEventTime } from "@/lib/events";
+import { sendEventTicketEmail } from "@/lib/event-mail";
 import { notify } from "@/lib/notify";
 import { activeMemberWhere } from "@/lib/social";
+import { issueTickets, normalizeTicketCode, ticketUrl } from "@/lib/tickets";
 import { eventSchema, fieldErrors, idSchema, type ActionState } from "@/lib/validation";
 
 const LIMIT = { max: 120, windowSeconds: 300 };
@@ -24,19 +26,58 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/app/events/${id}`);
 }
 
-/** Tells every active member and every admin about an event, in the app and on their phones. Runs after the response. */
-function announce(event: { id: string; kind: keyof typeof EVENT_KINDS; title: string; startsAt: Date }, actorId: string, updated = false) {
+type Announced = { id: string; kind: keyof typeof EVENT_KINDS; title: string; venue: string; city: string; startsAt: Date };
+
+/**
+ * Tells every active member and every admin about an event, in the app and on their phones. The
+ * first time an event is announced, each of them also gets a ticket, a direct message from the
+ * AUTHORITY team and an email; members without a membership get the way to join instead. Runs after the response.
+ */
+function announce(event: Announced, actorId: string, updated = false) {
   after(async () => {
-    const members = await db.user.findMany({
+    const kind = EVENT_KINDS[event.kind].label;
+    const when = `${formatEventDay(event.startsAt)}, ${formatEventTime(event.startsAt)}`;
+    // Only one save ever claims the first announcement, even if two admins save at once.
+    const first = (await db.event.updateMany({ where: { id: event.id, announcedAt: null }, data: { announcedAt: new Date() } })).count === 1;
+    const people = await db.user.findMany({
       where: { OR: [activeMemberWhere(), { role: "ADMIN", status: "ACTIVE" }] },
-      select: { id: true },
+      select: { id: true, name: true, email: true },
     });
-    const notice = (updated ? t.updatedNotice : t.notice)(EVENT_KINDS[event.kind].label, event.title, `${formatEventDay(event.startsAt)}, ${formatEventTime(event.startsAt)}`);
-    for (const m of members) {
+    const notice = (first ? t.ticketNotice : updated ? t.updatedNotice : t.notice)(kind, event.title, when);
+    for (const p of people) {
       try {
-        await notify(m.id, { type: "event.new", ...notice, link: `/app/events/${event.id}`, actorId });
+        await notify(p.id, { type: "event.new", ...notice, link: first ? `/app/events/${event.id}/ticket` : `/app/events/${event.id}`, actorId });
       } catch (err) {
         console.error("[events] notify", err);
+      }
+    }
+    if (!first) return;
+
+    const ids = people.map((p) => p.id);
+    try {
+      await issueTickets(event.id, event.kind, ids);
+    } catch (err) {
+      console.error("[events] tickets", err);
+    }
+    const place = [event.venue, event.city].filter(Boolean).join(", ");
+    const url = ticketUrl(event.id);
+    try {
+      const body = t.ticketDm(event.title, when, place, url);
+      await db.message.createMany({ data: ids.filter((id) => id !== actorId).map((recipientId) => ({ senderId: actorId, recipientId, body })) });
+    } catch (err) {
+      console.error("[events] ticket DM", err);
+    }
+    for (const p of people) {
+      if (p.email && !p.email.endsWith(".invalid")) await sendEventTicketEmail(p.email, { name: p.name ?? "", kind, title: event.title, when, place, ticketUrl: url });
+    }
+    // Members who haven't paid: no ticket, but the way to get one.
+    const unpaid = await db.user.findMany({ where: { role: "MEMBER", status: "ACTIVE", NOT: activeMemberWhere() }, select: { id: true } });
+    const join = t.joinNotice(kind, event.title);
+    for (const u of unpaid) {
+      try {
+        await notify(u.id, { type: "event.new", ...join, link: "/dashboard/membership", actorId });
+      } catch (err) {
+        console.error("[events] join notice", err);
       }
     }
   });
@@ -122,4 +163,17 @@ export async function toggleRsvp(_prev: ActionState, formData: FormData): Promis
     refresh(eventId);
     return { ok: true, message: going ? t.going : t.notGoing };
   });
+}
+
+/** Admin at the door: checks a ticket in. A ticket works once; a second scan shows when it was used. */
+export async function checkInTicket(formData: FormData) {
+  const admin = await assertAdmin();
+  const code = normalizeTicketCode(String(formData.get("code") ?? ""));
+  const ticket = await db.eventTicket.findUnique({ where: { code }, select: { id: true, eventId: true, event: { select: { published: true, startsAt: true, endsAt: true } } } });
+  let done = false;
+  if (ticket && ticket.event.published) {
+    done = (await db.eventTicket.updateMany({ where: { id: ticket.id, usedAt: null }, data: { usedAt: new Date(), usedById: admin.user.id } })).count === 1;
+    if (done) await audit(db, { actorId: admin.user.id, action: "event.checkin", targetType: "event", targetId: ticket.eventId, details: { code } });
+  }
+  redirect(`/admin/events/check?code=${encodeURIComponent(code)}${done ? "&done=1" : ""}`);
 }

@@ -37,12 +37,17 @@ export default async function AdminEvents({ searchParams }: PageProps<"/admin/ev
           <h1 className="mt-1">Events</h1>
           <p className="mt-1 text-mute">Dinners, launches and meet-ups members see under Connect → Events, and say they&apos;re going to.</p>
         </div>
-        <Link href="/admin/events/new" className="btn btn-sm inline-flex gap-2">
-          <svg aria-hidden viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-          New event
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/events/check" className="btn btn-sm btn-alt">
+            Check in tickets
+          </Link>
+          <Link href="/admin/events/new" className="btn btn-sm inline-flex gap-2">
+            <svg aria-hidden viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M10 4v12M4 10h12" />
+            </svg>
+            New event
+          </Link>
+        </div>
       </div>
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-3">
