@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LockIcon, NextEventTeaser } from "@/components/NextEventTeaser";
 import { copy } from "@/content/copy";
 import { db } from "@/lib/db";
-import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong, formatEventTime } from "@/lib/events";
+import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong } from "@/lib/events";
 
 /**
  * What members without a paid membership see in place of events: the next one as a locked card,
@@ -64,7 +64,7 @@ export function LockedEventRows({ events: later }: { events: RowEvent[] }) {
                 <b>{e.title}</b>
                 <span className="sr-only">{formatEventDayLong(e.startsAt)}</span>
                 <p>
-                  {EVENT_KINDS[e.kind].label} · {formatEventTime(e.startsAt)} · {t.rowLocked}
+                  {EVENT_KINDS[e.kind].label} · {t.rowLocked}
                 </p>
               </div>
               <span className="lk-row-lock">
