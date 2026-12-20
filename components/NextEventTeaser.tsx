@@ -22,7 +22,7 @@ export function LockIcon() {
 }
 
 /**
- * For accounts without a membership: the next members' event as a dark gold locked card. The date,
+ * For accounts without a membership: the next members' event as a light cream locked card. The date,
  * kind, title and a few lines of the description show; time, place and the ticket stay for members.
  * Nothing when no event is coming.
  */
