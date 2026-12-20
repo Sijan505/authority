@@ -51,6 +51,9 @@ export const RENEWAL_REMINDER_DAYS = 7;
 /** Members can edit a message they sent for this long, as on Instagram. Unsending works any time. */
 export const MESSAGE_EDIT_MINUTES = 15;
 
+/** localStorage: someone has signed in on this browser, so they have an account and never see "Register your interest". */
+export const HAS_ACCOUNT_KEY = "authority-account";
+
 /** The longest "About you" a member can write (Account → About you). */
 export const BIO_MAX = 300;
 

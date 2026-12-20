@@ -5,6 +5,7 @@
 // whether they would help build it. It is mounted once in the root layout and opened by
 // <InquiryButton>, by the <InquiryPrompt> card that slides in after the home-page
 // intro, or by a #inquire link.
+import { HAS_ACCOUNT_KEY } from "@/config/site";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitInquiry } from "@/app/actions/inquiry";
 import { LOGO_PATH } from "@/components/Decor";
@@ -132,7 +133,7 @@ export function InquiryButton({ className = "btn", children = t.cta }: { classNa
   return (
     <a
       href="/contact"
-      className={className}
+      className={`inquiry-cta ${className}`}
       onClick={(e) => {
         e.preventDefault();
         openInquiry();
@@ -148,7 +149,7 @@ export function InquiryPrompt() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (store("local")?.getItem(SENT_KEY) || store("session")?.getItem(DISMISS_KEY)) return;
+    if (store("local")?.getItem(SENT_KEY) || store("local")?.getItem(HAS_ACCOUNT_KEY) || store("session")?.getItem(DISMISS_KEY)) return;
     const intro = document.getElementById("intro");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const introPlaying = intro && !intro.hidden && !reduced;

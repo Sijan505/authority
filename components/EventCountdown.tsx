@@ -30,43 +30,22 @@ const read = () => now || Date.now();
 // On the server (and the first paint) the time is unknown, so the cells show dashes.
 const readServer = () => 0;
 
-/** A live countdown to an event: days, hours, minutes, seconds; "Happening now" once it starts. */
-export function EventCountdown({ startsAt, endsAt }: { startsAt: string; endsAt: string | null }) {
+/** How long until an event, in one short phrase ("20 days", "5 hours", "12 min"), live; "Happening now" while it's on. */
+export function EventStartsIn({ startsAt, endsAt, prefix = "" }: { startsAt: string; endsAt: string | null; prefix?: string }) {
   const at = useSyncExternalStore(subscribe, read, readServer);
+  if (!at) return null;
   const start = new Date(startsAt).getTime();
-  // Without an end time, an event counts as on for three hours.
   const end = endsAt ? new Date(endsAt).getTime() : start + 3 * 3_600_000;
-
-  if (at && at >= start && at < end) {
-    return (
-      <p className="cu-live">
-        <span className="cu-live-dot" aria-hidden="true" />
-        {t.happeningNow}
-      </p>
-    );
-  }
-
-  const left = at ? Math.max(0, Math.floor((start - at) / 1000)) : null;
-  const parts =
-    left === null
-      ? null
-      : { days: Math.floor(left / 86_400), hours: Math.floor(left / 3600) % 24, minutes: Math.floor(left / 60) % 60, seconds: left % 60 };
-  const cells = (["days", "hours", "minutes", "seconds"] as const).map((k) => ({
-    k,
-    value: parts ? String(parts[k]).padStart(k === "days" ? 1 : 2, "0") : "–",
-  }));
-
+  if (at >= end) return null;
+  if (at >= start) return <span className="ed-live">{t.happeningNow}</span>;
+  const mins = Math.max(1, Math.round((start - at) / 60_000));
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor(mins / 60);
+  const text = days >= 1 ? `${days} ${days === 1 ? "day" : "days"}` : hours >= 1 ? `${hours} ${hours === 1 ? "hour" : "hours"}` : `${mins} min`;
   return (
-    <div>
-      <p className="cu-eyebrow">{t.startsIn}</p>
-      <div className="cu-count" role="timer" aria-label={parts ? t.countdownLabel(parts.days, parts.hours, parts.minutes) : t.startsIn}>
-        {cells.map((c) => (
-          <span key={c.k} className="cu-cell" aria-hidden="true">
-            <span className="cu-num">{c.value}</span>
-            <span className="cu-unit">{t.countdownUnits[c.k]}</span>
-          </span>
-        ))}
-      </div>
-    </div>
+    <span>
+      {prefix}
+      <b>{text}</b>
+    </span>
   );
 }

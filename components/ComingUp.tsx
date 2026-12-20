@@ -1,19 +1,19 @@
 import Link from "next/link";
-import { EventCountdown } from "@/components/EventCountdown";
-import { EventRow, KindChip, type EventSummary } from "@/components/events";
+import { EventStartsIn } from "@/components/EventCountdown";
+import type { EventSummary } from "@/components/events";
 import { copy } from "@/content/copy";
-import { EVENT_KINDS, formatEventDayLong, formatEventTimes } from "@/lib/events";
-import "./coming-up.css";
+import { EVENT_KINDS, dateBadge, formatEventTime } from "@/lib/events";
+import "./event-design.css";
 
 const t = copy.events;
 
 /**
- * Home's "Coming up": the next event from the members' calendar as a highlighted card with a
- * live countdown, then the two after it. Pass up to three events, soonest first.
+ * Home's "Coming up": a strip of the next events, each a card with a date band, where and when,
+ * and how long until it starts, then a card for the rest of the calendar. Below, the ticket for
+ * the next event the member is going to. Pass up to three events, soonest first.
  */
 export function ComingUp({ events }: { events: EventSummary[] }) {
-  const [next, ...rest] = events;
-  if (!next) {
+  if (!events.length) {
     return (
       <div className="ed-card p-6 text-center">
         <p className="text-mute">{t.noUpcoming}</p>
@@ -23,37 +23,52 @@ export function ComingUp({ events }: { events: EventSummary[] }) {
       </div>
     );
   }
-  const full = next.capacity !== null && next.going >= next.capacity && !next.mine;
+  const s = t.strip;
+  const mine = events.find((e) => e.mine);
   return (
     <>
-      <Link href={`/app/events/${next.id}`} className={`cu-card ed-lift ${EVENT_KINDS[next.kind].cls}`}>
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="cu-eyebrow">{t.nextUp}</span>
-          <KindChip kind={next.kind} />
-          {next.mine && <span className="ev-mine">✓ {t.youreGoing}</span>}
-          {full && <span className="ev-full">{t.fullShort}</span>}
-        </span>
-        <span className="mt-2 block font-serif text-[1.75rem] leading-tight font-light">{next.title}</span>
-        <span className="mt-1 block text-[0.875rem] text-mute">
-          {formatEventDayLong(next.startsAt)} · {formatEventTimes(next.startsAt, next.endsAt)}
-        </span>
-        <span className="block text-[0.875rem] text-mute">{[next.venue, next.city].filter(Boolean).join(", ")}</span>
-        <span className="mt-4 block">
-          <EventCountdown startsAt={next.startsAt.toISOString()} endsAt={next.endsAt?.toISOString() ?? null} />
-        </span>
-        <span className="mt-4 flex items-center justify-between gap-3 text-[0.8125rem]">
-          <span className="text-mute">{t.goingCount(next.going)}</span>
-          <span className="font-semibold tracking-[0.14em] text-tika uppercase">{t.details} →</span>
-        </span>
-      </Link>
-      {rest.length > 0 && (
+      <div className="cs-strip">
+        {events.map((e) => {
+          const b = dateBadge(e.startsAt);
+          return (
+            <Link key={e.id} href={`/app/events/${e.id}`} className="cs-card ed-lift">
+              <div className={`cs-band ${EVENT_KINDS[e.kind].cls}`}>
+                <span className="cs-chip">{EVENT_KINDS[e.kind].label}</span>
+                <span className="cs-date" aria-hidden="true">
+                  <b>{b.day}</b>
+                  <span>{b.month}</span>
+                </span>
+              </div>
+              <div className="cs-body">
+                <h3>{e.title}</h3>
+                <p>
+                  {e.venue} · {formatEventTime(e.startsAt)}
+                </p>
+                <div className="cs-foot">
+                  {e.mine ? <span className="cs-going">{s.going}</span> : <span>{t.details} →</span>}
+                  <EventStartsIn startsAt={e.startsAt.toISOString()} endsAt={e.endsAt?.toISOString() ?? null} />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+        <Link href="/app/events" className="cs-more ed-lift">
+          <b>{s.moreTitle}</b>
+          <p>{s.moreBody}</p>
+          <span className="cs-pill">{s.seeAll}</span>
+        </Link>
+      </div>
+
+      {mine && (
         <>
-          <p className="cu-eyebrow mt-5 mb-2">{t.alsoComing}</p>
-          <ul className="space-y-3">
-            {rest.map((e) => (
-              <EventRow key={e.id} e={e} />
-            ))}
-          </ul>
+          <div className="cs-sec">
+            <h3>{s.rsvps}</h3>
+            <Link href="/app/events">{s.all}</Link>
+          </div>
+          <Link href={`/app/events/${mine.id}/ticket`} className="cs-tix ed-lift">
+            <h4>🎟 {s.ticketTitle}</h4>
+            <p>{s.ticketBody(mine.title)}</p>
+          </Link>
         </>
       )}
     </>

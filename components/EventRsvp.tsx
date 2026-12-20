@@ -65,3 +65,21 @@ export function EventGoingButton({ eventId, going, full, over }: { eventId: stri
     </form>
   );
 }
+
+/** "Can't make it →": takes back "I'm going" (the event page's ticket row). */
+export function EventCantMake({ eventId, label }: { eventId: string; label: string }) {
+  const [state, action, pending] = useActionState(toggleRsvp, {} as ActionState);
+  return (
+    <form action={action}>
+      <input type="hidden" name="eventId" value={eventId} />
+      <button type="submit" disabled={pending} className="hover:text-ink disabled:opacity-60">
+        {pending ? "…" : label}
+      </button>
+      {state.message && !state.ok && (
+        <span role="alert" className="mt-1 block text-[0.75rem] text-error">
+          {state.message}
+        </span>
+      )}
+    </form>
+  );
+}

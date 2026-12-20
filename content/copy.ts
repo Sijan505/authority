@@ -707,13 +707,9 @@ export const copy = {
     prevMonth: "Previous month",
     nextMonth: "Next month",
     seeAll: "See the calendar",
-    nextUp: "Next event",
-    // Home's "Coming up": the next event's live countdown.
+    // How long until an event starts (Home's "Coming up" and the event page).
     startsIn: "Starts in",
     happeningNow: "Happening now",
-    countdownUnits: { days: "Days", hours: "Hrs", minutes: "Min", seconds: "Sec" },
-    countdownLabel: (d: number, h: number, m: number) => `Starts in ${d} days, ${h} hours and ${m} minutes`,
-    alsoComing: "Also coming up",
     details: "Details",
     going: "You're going. See you there.",
     notGoing: "You're no longer going.",
@@ -755,6 +751,31 @@ export const copy = {
       eventPage: "Event details",
       over: "This event has ended, so its ticket no longer works.",
       open: "Your ticket",
+    },
+    // The event page, ticket first (app/app/events/[id]).
+    page: {
+      share: "Share",
+      copied: "Link copied",
+      seats: "Seats",
+      seatsLeft: (left: number, of: number) => `${left} left of ${of}`,
+      seatsOpen: "Open to members",
+      confirmed: "Your place is confirmed",
+      going: "✓ Going",
+      savePlace: "Save your place",
+      ended: "This event has ended",
+      cantMake: "Can't make it →",
+      showTicket: "Show ticket",
+    },
+    // Home's "Coming up" strip (components/ComingUp.tsx).
+    strip: {
+      going: "✓ You're going",
+      moreTitle: "More on the calendar",
+      moreBody: "Every dinner, launch and meet-up members can join.",
+      seeAll: "See all →",
+      rsvps: "Your RSVPs",
+      all: "All",
+      ticketTitle: "Show your ticket at the door",
+      ticketBody: (title: string) => `Your ticket for ${title} works once, and only for you. Tap to open it.`,
     },
     // Accounts without a membership see the next event, and the way to its ticket (components/NextEventTeaser.tsx).
     locked: {

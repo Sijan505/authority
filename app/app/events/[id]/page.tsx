@@ -2,18 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
-import { DateLeaf, KindChip } from "@/components/events";
-import { EventRsvp } from "@/components/EventRsvp";
+import { EventStartsIn } from "@/components/EventCountdown";
+import { EventCantMake, EventGoingButton } from "@/components/EventRsvp";
+import { ProfileShare } from "@/components/ProfileShare";
 import { EventsLocked } from "@/components/EventsLocked";
 import { Reviews } from "@/components/Reviews";
 import { RatingSummary } from "@/components/Stars";
 import { copy } from "@/content/copy";
 import { requireAppAccess } from "@/lib/access";
 import { db } from "@/lib/db";
-import { EVENT_KINDS, formatEventDayLong, formatEventTimes } from "@/lib/events";
+import { EVENT_KINDS, dateBadge, formatEventDay, formatEventTimes } from "@/lib/events";
 import { photoUrl } from "@/lib/photo";
 import { canSeeEvents } from "@/lib/events-server";
 import { loadReviews } from "@/lib/reviews";
+import "@/components/event-design.css";
 
 export const metadata = { title: "Event" };
 
@@ -62,90 +64,110 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
   // Reviews open once the event is over, for the members who said they were going.
   const reviews = over ? await loadReviews("event", event.id, me) : null;
 
+  const badge = dateBadge(event.startsAt);
+  const p = t.page;
+  const seats = event.capacity === null ? p.seatsOpen : full ? t.fullShort : p.seatsLeft(event.capacity - going, event.capacity);
+
   return (
     <main className={kind.cls}>
       <AppHeader label={t.title} />
-      <div className="mx-auto max-w-xl px-5 pt-5 pb-12">
-        <Link href="/app/events" className="text-[0.875rem] text-mute hover:text-ink">
-          ‹ {t.back}
-        </Link>
+      <div className="mx-auto max-w-xl space-y-4 px-5 pt-4 pb-12">
+        <div className="flex items-center justify-between">
+          <Link href="/app/events" className="text-[1.25rem] leading-none text-ink" aria-label={t.back}>
+            ‹
+          </Link>
+          {event.published && <ProfileShare path={`/app/events/${event.id}`} title={event.title} label={p.share} copied={p.copied} className="text-[0.8125rem] font-bold text-tika" />}
+        </div>
 
-        <article className="ev-detail ed-card mt-3 overflow-hidden">
-          <div className="ev-band" aria-hidden="true" />
-          <div className="p-5">
-            <div className="flex items-start gap-4">
-              <DateLeaf at={event.startsAt} />
-              <div className="min-w-0 flex-1">
-                <KindChip kind={event.kind} />
-                <h1 className="mt-1.5 font-serif text-[1.875rem] leading-tight">{event.title}</h1>
-                {!event.published && <p className="mt-1 text-[0.8125rem] text-error">Draft: members can&apos;t see this yet.</p>}
-                {reviews && <RatingSummary average={reviews.average} count={reviews.count} className="mt-2" />}
-              </div>
+        {/* The ticket: date and title, a tear line, then where, seats and your place. */}
+        <article className="et-ticket">
+          <div className="et-head">
+            <div className="et-cal" aria-hidden="true">
+              <div className="et-cal-m">{badge.month}</div>
+              <div className="et-cal-d">{badge.day}</div>
             </div>
-
-            <dl className="ev-facts mt-5">
-              <div>
-                <dt>{t.when}</dt>
-                <dd>
-                  {formatEventDayLong(event.startsAt)}
-                  <br />
-                  <span className="text-mute">{formatEventTimes(event.startsAt, event.endsAt)}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>{t.where}</dt>
-                <dd>{where}</dd>
-              </div>
-            </dl>
-
-            {event.description && <p className="mt-5 whitespace-pre-line text-[1rem] leading-relaxed">{event.description}</p>}
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[0.875rem]">
-              <span>{mine ? `✓ ${t.youreGoing}` : t.goingCount(going)}</span>
-              {event.capacity !== null && !over && <span className="text-mute">{full ? t.fullShort : t.placesLeft(event.capacity - going)}</span>}
+            <div className="min-w-0">
+              <h1>{event.title}</h1>
+              <p>
+                {kind.label} · {formatEventDay(event.startsAt)} · {formatEventTimes(event.startsAt, event.endsAt)}
+              </p>
+              {!event.published && <p className="!text-error">Draft: members can&apos;t see this yet.</p>}
+              {reviews && <RatingSummary average={reviews.average} count={reviews.count} className="mt-1.5" />}
             </div>
-
-            {friendsGoing.length > 0 && (
-              <div className="mt-4">
-                <p className="ed-kicker">{t.friendsGoing}</p>
-                <ul className="mt-2 flex flex-wrap gap-3">
-                  {friendsGoing.map(({ user }) => (
-                    <li key={user.id}>
-                      <Link href={`/app/members/${user.id}`} className="flex w-14 flex-col items-center gap-1 text-center">
-                        <Avatar name={user.name} image={photoUrl(user)} size={44} />
-                        <span className="w-full truncate text-[0.6875rem] text-mute">{(user.name ?? "").split(" ")[0]}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="mt-6 space-y-3">
-              {event.published && <EventRsvp eventId={event.id} going={mine} full={full} over={over} />}
-              {event.published && !over && (
-                <Link href={`/app/events/${event.id}/ticket`} className="btn btn-alt w-full !rounded-full">
-                  🎟 {t.ticket.open}
-                </Link>
-              )}
-              {admin && (
-                <p className="text-[0.8125rem] text-mute">
-                  <Link href={`/admin/events/${event.id}`} className="link">
-                    {t.manage}
-                  </Link>
-                </p>
-              )}
-              {!over && (
-                <a href={`/api/events/${event.id}/ics`} className="btn btn-alt w-full !rounded-full" download>
-                  <svg viewBox="0 0 24 24" className="mr-2 h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4.5M15.5 4v4.5M12 13v4M10 15h4" />
-                  </svg>
-                  {t.addToCalendar}
-                </a>
+          </div>
+          <div className="et-cut" aria-hidden="true" />
+          <div className="et-stub">
+            <div>
+              <small>{t.where}</small>
+              <b>{where}</b>
+            </div>
+            <div>
+              <small>{p.seats}</small>
+              <b>{seats}</b>
+            </div>
+            <div className="et-status">
+              {over ? (
+                <b>{p.ended}</b>
+              ) : mine ? (
+                <>
+                  <b>{p.confirmed}</b>
+                  <span className="et-ok">{p.going}</span>
+                </>
+              ) : event.published ? (
+                <>
+                  <b>{p.savePlace}</b>
+                  <EventGoingButton eventId={event.id} going={false} full={full} over={over} />
+                </>
+              ) : (
+                <b>{t.goingCount(going)}</b>
               )}
             </div>
           </div>
         </article>
+
+        {event.description && <p className="text-[0.875rem] leading-relaxed whitespace-pre-line text-ink/85">{event.description}</p>}
+
+        {!over && (
+          <div className="et-row">
+            <EventStartsIn startsAt={event.startsAt.toISOString()} endsAt={event.endsAt?.toISOString() ?? null} prefix={`${t.startsIn} `} />
+            {mine ? <EventCantMake eventId={event.id} label={p.cantMake} /> : <span>{t.goingCount(going)}</span>}
+          </div>
+        )}
+
+        {event.published && !over && (
+          <div className="et-actions">
+            <Link href={`/app/events/${event.id}/ticket`} className="et-a1">
+              🎟 {p.showTicket}
+            </Link>
+            <a href={`/api/events/${event.id}/ics`} className="et-a2" download>
+              {t.addToCalendar}
+            </a>
+          </div>
+        )}
+
+        {friendsGoing.length > 0 && (
+          <div className="pt-2">
+            <p className="ed-kicker">{t.friendsGoing}</p>
+            <ul className="mt-2 flex flex-wrap gap-3">
+              {friendsGoing.map(({ user }) => (
+                <li key={user.id}>
+                  <Link href={`/app/members/${user.id}`} className="flex w-14 flex-col items-center gap-1 text-center">
+                    <Avatar name={user.name} image={photoUrl(user)} size={44} />
+                    <span className="w-full truncate text-[0.6875rem] text-mute">{(user.name ?? "").split(" ")[0]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {admin && (
+          <p className="text-[0.8125rem] text-mute">
+            <Link href={`/admin/events/${event.id}`} className="link">
+              {t.manage}
+            </Link>
+          </p>
+        )}
 
         {reviews && event.published && (
           <Reviews

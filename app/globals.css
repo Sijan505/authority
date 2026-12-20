@@ -4414,3 +4414,8 @@ a.ev-day:hover {
   gap: 1rem;
   border-left: 3px solid var(--ev);
 }
+
+/* People with an account (signed in on this browser before) never see "Register your interest". */
+html.has-account .inquiry-cta {
+  display: none !important;
+}

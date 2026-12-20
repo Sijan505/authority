@@ -39,7 +39,7 @@ export default async function Home() {
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
       <IntroLoader />
-      <InquiryPrompt />
+      {!viewer && <InquiryPrompt />}
 
       {/* Hero */}
       <section className="flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden pt-14 pb-10">
@@ -155,7 +155,7 @@ export default async function Home() {
         </Reveal>
         <Reveal delay={150}>
           <div className="mt-10 flex flex-wrap gap-3">
-            <InquiryButton className="btn btn-light" />
+            {!viewer && <InquiryButton className="btn btn-light" />}
             {join("btn btn-light")}
             <Link href="/contact" className="btn btn-light">
               {home.join.contact}

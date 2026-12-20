@@ -5,6 +5,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { Analytics } from "@/components/Analytics";
 import { AppTabBar } from "@/components/AppTabBar";
 import { InquiryForm } from "@/components/Inquiry";
+import { HAS_ACCOUNT_KEY } from "@/config/site";
 import { InstallGuide } from "@/components/InstallGuide";
 import { SiteHeader } from "@/components/SiteChrome";
 import { UpdateBanner } from "@/components/UpdateBanner";
@@ -58,10 +59,15 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+const HAS_ACCOUNT_SCRIPT = `try{if(localStorage.getItem("${HAS_ACCOUNT_KEY}"))document.documentElement.classList.add("has-account")}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${newsreader.variable} ${hanken.variable} ${tiro.variable} ${cinzel.variable} ${cormorant.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${newsreader.variable} ${hanken.variable} ${tiro.variable} ${cinzel.variable} ${cormorant.variable} antialiased`}>
       <body className="flex min-h-svh flex-col">
+        {/* Someone who has signed in on this browser has an account: "Register your interest" stays
+            hidden for them (globals.css .has-account), before the page even paints. */}
+        <script dangerouslySetInnerHTML={{ __html: HAS_ACCOUNT_SCRIPT }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ivory focus:p-2 focus:text-ink">
           Skip to content
         </a>
