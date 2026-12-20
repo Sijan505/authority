@@ -45,7 +45,7 @@ function collapseKey(n: FeedItem) {
   if (n.type === "message") return "message";
   // Each message from the team is its own row, even when two open the same page.
   if (n.type === "admin.message") return n.id;
-  if (n.type === "mention" || n.type === "group.reply") return n.type;
+  if (n.type === "mention" || n.type === "group.reply" || n.type === "group.message") return n.type;
   if (n.type === "connect.request" || n.type === "connect.accepted") return `${n.type}|${n.actor?.id ?? n.id}`;
   return `${n.type}|${n.link}|${n.actor?.id ?? ""}`;
 }
@@ -81,6 +81,8 @@ function sentence(type: string, items: FeedItem[], actors: FeedActor[], request?
       return [...who, { text: " mentioned you in the members' group." }];
     case "group.reply":
       return [...who, { text: " replied to you in the members' group." }];
+    case "group.message":
+      return [...who, { text: " wrote in the members' group." }];
     case "connect.request":
       if (request === "ACCEPTED") return [{ text: "You and " }, ...who, { text: " are now connected." }];
       if (request === "DECLINED") return [{ text: "You declined " }, ...who, { text: "'s request." }];

@@ -174,7 +174,7 @@ self.addEventListener("push", (event) => {
   }
   const title = data.title || "Authority";
   const url = data.url || "/app";
-  const chat = data.kind === "message" || data.kind === "mention" || data.kind === "group.reply";
+  const chat = data.kind === "message" || data.kind === "mention" || data.kind === "group.reply" || data.kind === "group.message";
   event.waitUntil(
     (async () => {
       // Already reading that conversation, in front of them: no need to buzz.
@@ -184,7 +184,10 @@ self.addEventListener("push", (event) => {
         const at = new URL(w.url);
         return w.focused && w.visibilityState === "visible" && at.pathname === target.pathname;
       });
-      if (reading && chat) return;
+      // Every push must show a notification: Safari (iPhone and Mac) withdraws the permission
+      // after a few pushes that show nothing. One for the chat already open is shown silently and
+      // closed straight away, so it never buzzes.
+      const quiet = reading && chat;
       await self.registration.showNotification(title, {
         body: data.body || "",
         // Large icon: the sender's photo (a signed link from the server), else the Authority star.
@@ -193,10 +196,10 @@ self.addEventListener("push", (event) => {
         badge: "/icons/badge-96.png",
         // One notification per conversation: a new message replaces the last and buzzes again.
         tag: data.tag || undefined,
-        renotify: Boolean(data.tag),
+        renotify: Boolean(data.tag) && !quiet,
         timestamp: data.timestamp || Date.now(),
-        vibrate: chat ? [80, 60, 80] : [60, 40, 60],
-        silent: false,
+        vibrate: quiet ? [] : chat ? [80, 60, 80] : [60, 40, 60],
+        silent: quiet,
         lang: "en",
         // Messages get Reply and Dismiss buttons, as chat apps do (Android and computers).
         actions: chat
@@ -207,6 +210,10 @@ self.addEventListener("push", (event) => {
           : [{ action: "open", title: "Open" }],
         data: { url },
       });
+      if (quiet) {
+        const shown = await self.registration.getNotifications(data.tag ? { tag: data.tag } : undefined);
+        shown.forEach((n) => n.close());
+      }
     })(),
   );
 });

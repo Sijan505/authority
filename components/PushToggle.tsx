@@ -65,10 +65,11 @@ async function subscribeThisPhone(): Promise<State> {
 }
 
 /**
- * In the installed app, notifications come on by themselves for a signed-in member: straight away
- * if the phone already allows them (and the subscription is re-saved, so it's never lost), or at
- * their first tap otherwise, when the phone asks "Allow notifications?". Not if they turned them
- * off in Account, and never again once they've said no to the phone's question.
+ * Notifications come on by themselves for a signed-in member or admin, wherever the browser can
+ * show them (Chrome, Safari on a Mac, the iPhone app added to the Home Screen): straight away if
+ * notifications are already allowed (and the subscription is re-saved, so it's never lost), or at
+ * their first tap otherwise, when the browser asks "Allow notifications?". Not if they turned them
+ * off in Account, and never again once they've said no to the browser's question.
  */
 export function useAutoPush(enabled: boolean) {
   useEffect(() => {

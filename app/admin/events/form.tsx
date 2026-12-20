@@ -22,7 +22,6 @@ export type EventValues = {
 export function EventForm({ values, cities }: { values: EventValues; cities: string[] }) {
   const [state, onSubmit, pending] = useKeepValuesAction(saveEvent);
   const e = state.errors ?? {};
-  const isNew = !values.id;
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       {values.id && <input type="hidden" name="id" value={values.id} />}
@@ -75,7 +74,7 @@ export function EventForm({ values, cities }: { values: EventValues; cities: str
           Published (shown to members on the calendar)
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="notify" defaultChecked={isNew} className="h-4 w-4" />
+          <input type="checkbox" name="notify" defaultChecked className="h-4 w-4" />
           Notify all members and admins now (in the app and on their phones)
         </label>
       </div>

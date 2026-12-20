@@ -127,8 +127,23 @@ export function AppTabBar() {
     };
   }, [shown, pathname]);
 
-  // Phone notifications come on by themselves in the installed app (components/PushToggle.tsx).
-  useAutoPush(standalone && !!badges.signedIn);
+  // Off the app's screens (the website, the admin panel) there is no tab bar, but notifications
+  // still come on for whoever is signed in: one check of who that is.
+  useEffect(() => {
+    if (shown) return;
+    let alive = true;
+    fetch("/api/app/badges", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: Badges | null) => alive && b?.signedIn && setBadges(b))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [shown]);
+
+  // Notifications come on by themselves for every signed-in member and admin: in Chrome, Safari on
+  // a Mac, and the app on the iPhone Home Screen (components/PushToggle.tsx).
+  useAutoPush(!!badges.signedIn);
 
   // The Connect badge counts unread messages only (requests show in Notifications).
   const count: Record<string, number> = { connect: badges.messages };

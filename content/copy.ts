@@ -667,6 +667,7 @@ export const copy = {
       commentReply: (name: string, title: string) => ({ title: name, text: `Replied to your comment on “${title}”` }),
       exchangeLive: (title: string, field: string) => ({ title: `New in ${field}: open to collab`, text: `“${title}”` }),
       groupReply: (name: string) => ({ title: `${name} replied to you · Members' group`, text: "Replied to your message in the members' group" }),
+      groupMessage: (name: string) => ({ title: `${name} · Members' group`, text: "Wrote in the members' group" }),
       concierge: (category: string) => ({ title: "The Request Desk", text: `We've replied to your ${category.toLowerCase()} request.` }),
       conciergeStatus: (category: string, status: string) => ({ title: "The Request Desk", text: `Your ${category.toLowerCase()} request: ${status.toLowerCase()}.` }),
       memberReply: (name: string, category: string) => ({ title: "Request Desk", text: `${name} replied on their ${category.toLowerCase()} request.` }),
@@ -678,6 +679,7 @@ export const copy = {
       message: "Message",
       mention: "Mention",
       "group.reply": "Reply",
+      "group.message": "Members' group",
       "article.new": "New article",
       "forum.new": "Forum",
       "forum.reply": "Forum reply",
@@ -731,6 +733,7 @@ export const copy = {
     back: "Calendar",
     manage: "Manage in Admin",
     notice: (kind: string, title: string, when: string) => ({ title: `New ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see the details and say you're going.` }),
+    updatedNotice: (kind: string, title: string, when: string) => ({ title: `Updated ${kind.toLowerCase()}: ${title}`, text: `${when}. Tap to see what changed.` }),
   },
 
   // Members' star ratings and reviews of places and events (components/Reviews.tsx).

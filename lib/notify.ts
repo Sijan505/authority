@@ -9,6 +9,7 @@ export type NotificationType =
   | "message"
   | "mention"
   | "group.reply"
+  | "group.message"
   | "article.new"
   | "forum.new"
   | "forum.reply"

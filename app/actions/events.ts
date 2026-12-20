@@ -25,13 +25,13 @@ function refresh(id?: string) {
 }
 
 /** Tells every active member and every admin about an event, in the app and on their phones. Runs after the response. */
-function announce(event: { id: string; kind: keyof typeof EVENT_KINDS; title: string; startsAt: Date }, actorId: string) {
+function announce(event: { id: string; kind: keyof typeof EVENT_KINDS; title: string; startsAt: Date }, actorId: string, updated = false) {
   after(async () => {
     const members = await db.user.findMany({
       where: { OR: [activeMemberWhere(), { role: "ADMIN", status: "ACTIVE" }] },
       select: { id: true },
     });
-    const notice = t.notice(EVENT_KINDS[event.kind].label, event.title, `${formatEventDay(event.startsAt)}, ${formatEventTime(event.startsAt)}`);
+    const notice = (updated ? t.updatedNotice : t.notice)(EVENT_KINDS[event.kind].label, event.title, `${formatEventDay(event.startsAt)}, ${formatEventTime(event.startsAt)}`);
     for (const m of members) {
       try {
         await notify(m.id, { type: "event.new", ...notice, link: `/app/events/${event.id}`, actorId });
@@ -67,10 +67,12 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
       : await db.event.create({ data: { ...data, createdById: admin.user.id } });
     if (!saved) return { message: "That event no longer exists." };
     await audit(db, { actorId: admin.user.id, action: id ? "event.update" : "event.create", targetType: "event", targetId: saved.id, details: { title: saved.title, kind: saved.kind } });
-    if (shouldNotify && saved.published && saved.startsAt > new Date()) announce(saved, admin.user.id);
+    // Still to come, or happening now: everyone hears about it (unless the box was unticked).
+    const current = (saved.endsAt ?? saved.startsAt) > new Date();
+    if (shouldNotify && saved.published && current) announce(saved, admin.user.id, !!id);
     refresh(saved.id);
     const name = `“${saved.title}”`;
-    if (saved.published) await flash("success", `Event ${name} ${id ? "saved" : "created"}${shouldNotify && saved.startsAt > new Date() ? " and members notified" : ""}.`);
+    if (saved.published) await flash("success", `Event ${name} ${id ? "saved" : "created"}${shouldNotify && current ? " and everyone notified" : ""}.`);
     else await flash("warning", `Event ${name} saved, but members cannot see it because Published is not ticked.`);
     return { ok: true };
   });

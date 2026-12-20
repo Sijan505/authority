@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { MESSAGE_EDIT_MINUTES } from "@/config/site";
 import { copy } from "@/content/copy";
 import { AccessError, assertPro, assertViewer, sinceWhere, visibleSince } from "@/lib/access";
@@ -242,6 +243,25 @@ export async function sendGroupMessage(_prev: ActionState, formData: FormData): 
       ...all.filter((id) => !mentioned.includes(id)).map((id) => notify(id, { type: "mention", ...t.notice.mentionEveryone(name), preview, icon, link, actorId: me })),
       ...(repliedTo ? [notify(repliedTo, { type: "group.reply", ...t.notice.groupReply(name), preview, icon, link, actorId: me })] : []),
     ]);
+    // Everyone else in the group hears about every message, like a group chat on the phone. The
+    // in-app list keeps one unread "wrote in the members' group" per writer; each message still
+    // reaches the phone. Runs after the response, so sending stays quick.
+    const alreadyTold = new Set([...told, ...(repliedTo ? [repliedTo] : [])]);
+    after(async () => {
+      const rest = await db.user.findMany({ where: { ...activeMemberWhere(), id: { notIn: [me, ...hidden, ...alreadyTold] } }, select: { id: true } });
+      const n = { type: "group.message" as const, ...t.notice.groupMessage(name), preview, icon, link, actorId: me };
+      for (const { id } of rest) {
+        try {
+          const unread = await db.notification.findFirst({ where: { userId: id, actorId: me, type: "group.message", readAt: null }, select: { id: true } });
+          if (unread) {
+            await db.notification.update({ where: { id: unread.id }, data: { createdAt: new Date(), link } });
+            await pushTo(id, n);
+          } else await notify(id, n);
+        } catch (err) {
+          console.error("[group] notify", err);
+        }
+      }
+    });
     revalidatePath("/app/messages", "layout");
     return { ok: true };
   });
