@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
+import { ComingUp } from "@/components/ComingUp";
 import { HomeB } from "@/components/HomeB";
 import { SignInButton } from "@/components/AuthButtons";
 import { LOGO_PATH } from "@/components/Decor";
@@ -9,7 +10,6 @@ import { CoverStory, EditorialArticleCard, FacultyPanel, StatCard } from "@/comp
 import { fieldConfig } from "@/content/fields";
 import { SwipeRail } from "@/components/SwipeRail";
 import { HOME_DESIGN } from "@/config/home";
-import { issueDrop } from "@/config/site";
 import { copy } from "@/content/copy";
 import { requireAppAccess, sinceWhere, visibleSince } from "@/lib/access";
 import { firstName, memberNumber, partOfDay } from "@/lib/app";
@@ -34,7 +34,6 @@ const WORLD_FIELD: Record<string, string> = {
   "good-life": "travel", // stone
 };
 const WORLD_COLOURS = Object.fromEntries(Object.entries(WORLD_FIELD).map(([k, slug]) => [k, fieldConfig(slug)]));
-const RADAR = fieldConfig("business");
 
 const today = () => new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kathmandu" });
 
@@ -95,8 +94,8 @@ export default async function AppHome() {
     facultyComments({ take: 3 }),
     listFields(),
     seesBrandCollabs(viewer),
-    // Variant B shows the next event; the calendar is for members and admins.
-    HOME_DESIGN === "b" && viewer && (member || viewer.isAdmin) ? upcomingEvents(viewer.user.id, 1) : [],
+    // The next three events from the calendar (members and admins); Variant B shows the first.
+    viewer && (member || viewer.isAdmin) ? upcomingEvents(viewer.user.id, 3) : [],
   ]);
   const shortcuts = SHORTCUTS.map((sc) => (collabs && sc.key === "members" ? COLLABS_SHORTCUT : sc));
   // The member's own field first, then the rest, newest first.
@@ -105,7 +104,6 @@ export default async function AppHome() {
   const avatar = viewer ? photoUrl(viewer.user) : null;
   const tier = !viewer ? a.tierGuest : viewer.staff ? copy.nav.admin : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
-  const e = copy.home.issue.event;
 
   if (HOME_DESIGN === "b") {
     return (
@@ -343,39 +341,11 @@ export default async function AppHome() {
           </div>
         </section>
 
-        <section aria-labelledby="radar-h">
-          <SectionTitle id="radar-h">{a.radar}</SectionTitle>
-          <details className="ed-card group overflow-hidden">
-            <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <div className="world-card relative grid h-40 place-items-center" style={cssVars({ "--tile-accent": RADAR.accent, "--tile-tint": RADAR.tint })}>
-                <StarMark className="h-14 w-14" />
-                <span className="absolute top-4 left-4 text-[0.625rem] font-semibold tracking-[0.24em] uppercase">{e.label}</span>
-              </div>
-              <div className="p-5">
-                <h3 className="font-serif text-[1.75rem] leading-tight font-light">{e.name}</h3>
-                <p className="mt-1 text-sm text-mute">{issueDrop.venue}</p>
-                <span className="mt-4 inline-block text-[0.6875rem] font-semibold tracking-[0.2em] text-tika uppercase">
-                  <span className="group-open:hidden">{a.viewEvent} →</span>
-                  <span className="hidden group-open:inline">{a.hideEvent}</span>
-                </span>
-              </div>
-            </summary>
-            <div className="border-t border-line px-5 pt-4 pb-5">
-              <p className="opacity-85">{e.body}</p>
-              <p className="mt-3 text-sm tracking-[0.12em] uppercase opacity-70">
-                {issueDrop.reserved === null ? e.seatsSoon(issueDrop.seats) : e.seatsOf(Math.min(issueDrop.reserved, issueDrop.seats), issueDrop.seats)}
-              </p>
-              <div className="mt-4">
-                {member ? (
-                  <Link href={`/app/concierge?c=${encodeURIComponent("Experiences")}`} className="btn btn-sm">
-                    {copy.app.concierge.submit}
-                  </Link>
-                ) : (
-                  <InquiryButton className="btn btn-sm">{e.cta}</InquiryButton>
-                )}
-              </div>
-            </div>
-          </details>
+        <section aria-labelledby="coming-h">
+          <SectionTitle id="coming-h" action={{ href: "/app/events", label: a.allEvents }}>
+            {copy.events.upcoming}
+          </SectionTitle>
+          <ComingUp events={events} />
         </section>
       </div>
     </main>

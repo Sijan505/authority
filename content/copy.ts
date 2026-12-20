@@ -706,6 +706,13 @@ export const copy = {
     nextMonth: "Next month",
     seeAll: "See the calendar",
     nextUp: "Next event",
+    // Home's "Coming up": the next event's live countdown.
+    startsIn: "Starts in",
+    happeningNow: "Happening now",
+    countdownUnits: { days: "Days", hours: "Hrs", minutes: "Min", seconds: "Sec" },
+    countdownLabel: (d: number, h: number, m: number) => `Starts in ${d} days, ${h} hours and ${m} minutes`,
+    alsoComing: "Also coming up",
+    details: "Details",
     going: "You're going. See you there.",
     notGoing: "You're no longer going.",
     imGoing: "I'm going",
