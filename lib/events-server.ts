@@ -16,7 +16,8 @@ export const paidMemberWhere = (): Prisma.UserWhereInput => ({ ...activeMemberWh
 /** True if this viewer may open events, their details and tickets. Cached per request. */
 export const canSeeEvents = cache(async (viewer: Viewer | null) => {
   if (!viewer || viewer.suspended) return false;
-  if (viewer.isAdmin) return true;
+  // Any admin account (staff), even when its admin password session has timed out: admins never need a membership.
+  if (viewer.staff || viewer.isAdmin) return true;
   if (viewer.plan !== "PRO") return false;
   return (await db.payment.count({ where: { userId: viewer.user.id, status: "VERIFIED" } })) > 0;
 });
