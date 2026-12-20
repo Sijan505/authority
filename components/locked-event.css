@@ -132,6 +132,59 @@
   line-height: 1.55;
 }
 
+/* Live countdown to the start */
+.lk-count {
+  margin-top: 16px;
+}
+.lk-count-h {
+  color: var(--color-tika);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lk-count-cells {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.lk-count-cells span {
+  padding: 10px 0 8px;
+  border-radius: 12px;
+  background: var(--color-brown);
+  color: var(--color-ivory);
+  text-align: center;
+}
+.lk-count-cells b {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.lk-count-cells small {
+  display: block;
+  margin-top: 5px;
+  color: #e3c27e;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lk-count-live {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--color-brown);
+  color: #e3c27e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* Time and place, held back */
 .lk-masks {
   display: grid;

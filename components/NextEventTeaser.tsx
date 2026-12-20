@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EventCountdownCells } from "@/components/EventCountdown";
 import { copy } from "@/content/copy";
 import { db } from "@/lib/db";
 import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong } from "@/lib/events";
@@ -34,7 +35,7 @@ export async function NextEventTeaser({ cta = true, className = "" }: { cta?: bo
       OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
     },
     orderBy: { startsAt: "asc" },
-    select: { kind: true, title: true, description: true, startsAt: true },
+    select: { kind: true, title: true, description: true, startsAt: true, endsAt: true },
   });
   if (!event) return null;
   return <LockedEventCard event={event} cta={cta} className={className} />;
@@ -45,6 +46,7 @@ type LockedEvent = {
   title: string;
   description: string;
   startsAt: Date;
+  endsAt?: Date | null;
 };
 
 /** The locked card itself, for one event. */
@@ -72,6 +74,7 @@ export function LockedEventCard({ event, cta = true, className = "" }: { event: 
         </div>
         <h3>{event.title}</h3>
         {event.description.trim() && <p className="lk-teaser">{event.description}</p>}
+        <EventCountdownCells startsAt={event.startsAt.toISOString()} endsAt={event.endsAt?.toISOString() ?? null} />
         <div className="lk-masks">
           {[t.time, t.place].map((label) => (
             <div key={label} className="lk-mask">

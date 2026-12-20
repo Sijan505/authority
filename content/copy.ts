@@ -710,6 +710,7 @@ export const copy = {
     // How long until an event starts (Home's "Coming up" and the event page).
     startsIn: "Starts in",
     happeningNow: "Happening now",
+    countdown: { days: "Days", hours: "Hours", mins: "Min", secs: "Sec" },
     details: "Details",
     going: "You're going. See you there.",
     notGoing: "You're no longer going.",
