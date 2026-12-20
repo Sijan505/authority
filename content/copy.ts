@@ -794,11 +794,16 @@ export const copy = {
       heading: "Events are for members",
       body: "Take a membership to open the events calendar, see each event's time and place, and get your ticket.",
       cta: "Take a membership",
+      rowLocked: "Time and place locked",
+      more: "Members get the ticket and the full details of every event.",
     },
     teaser: {
       kicker: "Next members' event",
-      locked: "The time, the place and your ticket are for members. Take a membership to get your ticket and the full details.",
+      locked: "The time, the place and your ticket are for members. Take a membership to unlock them.",
       cta: "Take a membership",
+      time: "Time",
+      place: "Place",
+      membersOnly: "for members",
     },
     // The page a ticket's QR opens (app/ticket/[code]): for staff at the partner venue, and the member.
     scan: {

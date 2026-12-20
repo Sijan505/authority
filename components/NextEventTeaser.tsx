@@ -1,39 +1,97 @@
 import Link from "next/link";
-import { DateLeaf, KindChip } from "@/components/events";
 import { copy } from "@/content/copy";
 import { db } from "@/lib/db";
-import { EVENT_KINDS, formatEventDayLong } from "@/lib/events";
+import { EVENT_KINDS, type EventKindKey, dateBadge, formatEventDayLong } from "@/lib/events";
+import "./locked-event.css";
+
+export function LockIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
 
 /**
- * For accounts without a membership: the next members' event (kind, title and day only), and
- * the way to a ticket. Venue, time and the ticket itself stay for members. Nothing when no event is coming.
+ * For accounts without a membership: the next members' event as a dark gold locked card. The date,
+ * kind, title and a few lines of the description show; time, place and the ticket stay for members.
+ * Nothing when no event is coming.
  */
 export async function NextEventTeaser({ cta = true, className = "" }: { cta?: boolean; className?: string }) {
   const now = new Date();
   const event = await db.event.findFirst({
-    where: { published: true, OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }] },
+    where: {
+      published: true,
+      OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+    },
     orderBy: { startsAt: "asc" },
-    select: { kind: true, title: true, startsAt: true },
+    select: { kind: true, title: true, description: true, startsAt: true },
   });
   if (!event) return null;
+  return <LockedEventCard event={event} cta={cta} className={className} />;
+}
+
+type LockedEvent = {
+  kind: EventKindKey;
+  title: string;
+  description: string;
+  startsAt: Date;
+};
+
+/** The locked card itself, for one event. */
+export function LockedEventCard({ event, cta = true, className = "" }: { event: LockedEvent; cta?: boolean; className?: string }) {
   const t = copy.events.teaser;
+  const b = dateBadge(event.startsAt);
   return (
-    <section aria-label={t.kicker} className={`ed-card ${EVENT_KINDS[event.kind].cls} p-5 text-left ${className}`}>
-      <p className="ed-kicker">{t.kicker}</p>
-      <div className="mt-3 flex items-start gap-4">
-        <DateLeaf at={event.startsAt} />
-        <div className="min-w-0 flex-1">
-          <KindChip kind={event.kind} />
-          <p className="mt-1.5 font-serif text-[1.375rem] leading-tight">{event.title}</p>
-          <p className="mt-1 text-[0.875rem] text-mute">{formatEventDayLong(event.startsAt)}</p>
-        </div>
+    <section aria-label={t.kicker} className={`lk-card ${className}`}>
+      <div className="lk-art">
+        <span className="lk-tag">{t.kicker}</span>
+        <span className="lk-badge">
+          <LockIcon />
+        </span>
       </div>
-      <p className="mt-4 text-[0.9375rem]">🔒 {t.locked}</p>
-      {cta && (
-        <Link href="/dashboard/membership" className="btn mt-4 w-full sm:w-auto">
-          {t.cta}
-        </Link>
-      )}
+      <div className="lk-body">
+        <div className="lk-date">
+          <div className="lk-dt" aria-hidden="true">
+            <span>{b.month}</span>
+            <b>{b.day}</b>
+          </div>
+          <div className="lk-dt2">
+            <b>{formatEventDayLong(event.startsAt)}</b>
+            {EVENT_KINDS[event.kind].label}
+          </div>
+        </div>
+        <h3>{event.title}</h3>
+        {event.description.trim() && <p className="lk-teaser">{event.description}</p>}
+        <div className="lk-masks">
+          {[t.time, t.place].map((label) => (
+            <div key={label} className="lk-mask">
+              <small>{label}</small>
+              <span className="sr-only">{t.membersOnly}</span>
+              <i aria-hidden="true" />
+              <i aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+        <div className="lk-why">
+          <LockIcon />
+          <p>{t.locked}</p>
+        </div>
+        {cta && (
+          <Link href="/dashboard/membership" className="lk-cta">
+            {t.cta}
+          </Link>
+        )}
+      </div>
     </section>
   );
 }
