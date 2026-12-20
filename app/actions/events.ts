@@ -24,10 +24,13 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/app/events/${id}`);
 }
 
-/** Tells every active member about a new event, in the app and on their phones. Runs after the response. */
+/** Tells every active member and every admin about an event, in the app and on their phones. Runs after the response. */
 function announce(event: { id: string; kind: keyof typeof EVENT_KINDS; title: string; startsAt: Date }, actorId: string) {
   after(async () => {
-    const members = await db.user.findMany({ where: activeMemberWhere(), select: { id: true } });
+    const members = await db.user.findMany({
+      where: { OR: [activeMemberWhere(), { role: "ADMIN", status: "ACTIVE" }] },
+      select: { id: true },
+    });
     const notice = t.notice(EVENT_KINDS[event.kind].label, event.title, `${formatEventDay(event.startsAt)}, ${formatEventTime(event.startsAt)}`);
     for (const m of members) {
       try {

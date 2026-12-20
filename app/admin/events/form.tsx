@@ -76,7 +76,7 @@ export function EventForm({ values, cities }: { values: EventValues; cities: str
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" name="notify" defaultChecked={isNew} className="h-4 w-4" />
-          Notify all members now (in the app and on their phones)
+          Notify all members and admins now (in the app and on their phones)
         </label>
       </div>
 
