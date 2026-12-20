@@ -12,14 +12,17 @@ export type EventValues = {
   description: string;
   venue: string;
   city: string;
+  placeId: string;
   startsAt: string;
   endsAt: string;
   capacity: string;
   published: boolean;
 };
 
+export type PlaceOption = { id: string; name: string; city: string; typeLabel: string | null };
+
 /** Create or edit an event. Times are typed in Nepal time. */
-export function EventForm({ values, cities }: { values: EventValues; cities: string[] }) {
+export function EventForm({ values, cities, places }: { values: EventValues; cities: string[]; places: PlaceOption[] }) {
   const [state, onSubmit, pending] = useKeepValuesAction(saveEvent);
   const e = state.errors ?? {};
   return (
@@ -42,6 +45,41 @@ export function EventForm({ values, cities }: { values: EventValues; cities: str
 
       <Text name="title" label="Title" defaultValue={values.title} error={e.title} hint="e.g. Winter supper at Dwarika's" />
       <Text name="description" label="Details" rows={5} defaultValue={values.description} error={e.description} hint="What to expect, dress code, who's hosting. Members see this on the event page." />
+
+      <div>
+        <label htmlFor="f-placeId" className="label">
+          Place
+        </label>
+        <p id="h-placeId" className="hint">
+          One of our places: its address, opening hours, phone, photos and directions show on the event. Or leave it and just type the venue.
+        </p>
+        <select
+          id="f-placeId"
+          name="placeId"
+          defaultValue={values.placeId}
+          className="input"
+          aria-describedby="h-placeId"
+          onChange={(ev) => {
+            // Fill in the venue and city from the place (they can still be edited after).
+            const p = places.find((x) => x.id === ev.target.value);
+            const form = ev.target.form;
+            if (!p || !form) return;
+            const venue = form.elements.namedItem("venue") as HTMLInputElement | null;
+            const city = form.elements.namedItem("city") as HTMLInputElement | null;
+            if (venue) venue.value = p.name;
+            if (city) city.value = p.city;
+          }}
+        >
+          <option value="">Not one of our places</option>
+          {places.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} · {p.city}
+              {p.typeLabel ? ` · ${p.typeLabel}` : ""}
+            </option>
+          ))}
+        </select>
+        <FieldError id="e-placeId" message={e.placeId} />
+      </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Text name="venue" label="Venue" defaultValue={values.venue} error={e.venue} />

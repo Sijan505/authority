@@ -94,6 +94,7 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
       description: formData.get("description") ?? "",
       venue: formData.get("venue"),
       city: formData.get("city") ?? "",
+      placeId: formData.get("placeId") || undefined,
       startsAt: formData.get("startsAt") ?? "",
       endsAt: formData.get("endsAt") || undefined,
       capacity: formData.get("capacity") || undefined,
@@ -102,6 +103,9 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
     });
     if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields." };
     const { id, notify: shouldNotify, ...data } = parsed.data;
+    if (data.placeId && !(await db.place.count({ where: { id: data.placeId, deletedAt: null, isHidden: false, status: "published" } }))) {
+      return { errors: { placeId: "That place is no longer listed. Choose another." }, message: "Please check the highlighted fields." };
+    }
 
     const saved = id
       ? await db.event.update({ where: { id }, data }).catch(() => null)

@@ -5,6 +5,8 @@ import { Avatar } from "@/components/Avatar";
 import { EventStartsIn } from "@/components/EventCountdown";
 import { EventCantMake, EventGoingButton } from "@/components/EventRsvp";
 import { ProfileShare } from "@/components/ProfileShare";
+import { EventPlace, type EventPlaceInfo } from "@/components/EventPlace";
+import { placePhotoUrl } from "@/lib/places/service";
 import { EventsLocked } from "@/components/EventsLocked";
 import { Reviews } from "@/components/Reviews";
 import { RatingSummary } from "@/components/Stars";
@@ -40,7 +42,17 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
 
   const event = await db.event.findFirst({
     where: { id, ...(admin ? {} : { published: true }) },
-    include: { _count: { select: { rsvps: true } }, rsvps: { where: { userId: me }, select: { userId: true } } },
+    include: {
+      _count: { select: { rsvps: true } },
+      rsvps: { where: { userId: me }, select: { userId: true } },
+      place: {
+        select: {
+          osmId: true, section: true, name: true, city: true, typeLabel: true, address: true, phone: true, website: true, openingHours: true,
+          lat: true, lng: true, authorityNote: true, description: true, highlights: true, addedById: true, isHidden: true, deletedAt: true, status: true,
+          photos: { orderBy: [{ position: "asc" }, { createdAt: "asc" }], take: 1, select: { id: true } },
+        },
+      },
+    },
   });
   if (!event) notFound();
 
@@ -61,6 +73,11 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
   const over = (event.endsAt ?? event.startsAt) < new Date();
   const full = event.capacity !== null && going >= event.capacity;
   const where = [event.venue, event.city].filter(Boolean).join(", ");
+  // The place it's held at, when it's one of ours and still listed.
+  const pl = event.place && !event.place.isHidden && !event.place.deletedAt && event.place.status === "published" ? event.place : null;
+  const place: EventPlaceInfo | null = pl
+    ? { ...pl, hasPage: !!pl.addedById, photo: pl.photos[0] ? placePhotoUrl(pl.photos[0].id) : null }
+    : null;
   // Reviews open once the event is over, for the members who said they were going.
   const reviews = over ? await loadReviews("event", event.id, me) : null;
 
@@ -144,6 +161,8 @@ export default async function EventPage({ params }: PageProps<"/app/events/[id]"
             </a>
           </div>
         )}
+
+        <EventPlace venue={event.venue} city={event.city} place={place} />
 
         {friendsGoing.length > 0 && (
           <div className="pt-2">

@@ -21,6 +21,19 @@ export default async function EditEvent({ params }: PageProps<"/admin/events/[id
         });
   if (id !== "new" && !event) notFound();
 
+  // Places an event can be held at: our listed places (members' and Authority's picks), plus the one it's at now.
+  const places = await db.place.findMany({
+    where: {
+      OR: [
+        { deletedAt: null, isHidden: false, status: "published", OR: [{ addedById: { not: null } }, { isFeatured: true }] },
+        ...(event?.placeId ? [{ id: event.placeId }] : []),
+      ],
+    },
+    orderBy: [{ city: "asc" }, { name: "asc" }],
+    take: 1000,
+    select: { id: true, name: true, city: true, typeLabel: true },
+  });
+
   const values: EventValues = event
     ? {
         id: event.id,
@@ -29,12 +42,13 @@ export default async function EditEvent({ params }: PageProps<"/admin/events/[id
         description: event.description,
         venue: event.venue,
         city: event.city,
+        placeId: event.placeId ?? "",
         startsAt: toNepalInput(event.startsAt),
         endsAt: toNepalInput(event.endsAt),
         capacity: event.capacity ? String(event.capacity) : "",
         published: event.published,
       }
-    : { kind: "DINNER", title: "", description: "", venue: "", city: "", startsAt: "", endsAt: "", capacity: "", published: true };
+    : { kind: "DINNER", title: "", description: "", venue: "", city: "", placeId: "", startsAt: "", endsAt: "", capacity: "", published: true };
 
   return (
     <div className="max-w-3xl">
@@ -61,7 +75,7 @@ export default async function EditEvent({ params }: PageProps<"/admin/events/[id
       </div>
 
       <section className="card mt-6 off-form">
-        <EventForm values={values} cities={browseCities} />
+        <EventForm values={values} cities={browseCities} places={places} />
       </section>
 
       {event && (

@@ -842,6 +842,7 @@ model Place {
   reviewedBy User?         @relation("PlaceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   photos     PlacePhoto[]
   reviews    PlaceReview[]
+  events     Event[] // events held here (Admin → Events → Place)
 
   @@unique([osmId, section, city])
   @@index([section, city])
@@ -889,6 +890,7 @@ model Event {
   description String    @default("")
   venue       String
   city        String    @default("")
+  placeId     String?   @map("place_id") // the place it's held at, when it's one of ours: its address, hours and photos show on the event
   startsAt    DateTime  @map("starts_at")
   endsAt      DateTime? @map("ends_at")
   capacity    Int? // places available; null = no limit
@@ -899,6 +901,7 @@ model Event {
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   createdBy User?         @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  place     Place?        @relation(fields: [placeId], references: [id], onDelete: SetNull)
   rsvps     EventRsvp[]
   reviews   EventReview[]
   tickets   EventTicket[]

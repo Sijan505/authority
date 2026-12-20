@@ -348,6 +348,8 @@ export const eventSchema = z
     description: text(4000).default(""),
     venue: text(150).min(1, "Where is it?"),
     city: text(60).default(""),
+    // One of our places (Gaas, Baas, Kapas), or none.
+    placeId: z.string().trim().max(40).optional().transform((v) => v || null),
     startsAt: nepalDateTime("Choose when it starts."),
     endsAt: z
       .string()

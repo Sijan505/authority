@@ -766,6 +766,17 @@ export const copy = {
       cantMake: "Can't make it →",
       showTicket: "Show ticket",
     },
+    // Where an event is held (components/EventPlace.tsx).
+    place: {
+      kicker: "The place",
+      address: "Address",
+      hours: "Opening hours",
+      phone: "Phone",
+      website: "Website",
+      directions: "Directions",
+      seePlace: "See the place",
+      noteBy: "A note from Authority",
+    },
     // Home's "Coming up" strip (components/ComingUp.tsx).
     strip: {
       going: "✓ You're going",
