@@ -1,73 +1,56 @@
-/* The locked event, for accounts without a membership (components/NextEventTeaser.tsx, components/EventsLocked.tsx):
-   a light cream card with the date and title as a teaser, and the time and place held back. */
-.lk-card,
-.lk-row {
-  --lk-ink: var(--color-ink);
-  --lk-ink2: #5a3f30;
-  --lk-muted: var(--color-mute);
-  --lk-faint: var(--color-mute);
-  --lk-line: var(--color-line);
-  --lk-line2: #dccb9f;
-  --lk-card2: #f6efdc;
-  --lk-gold: var(--color-gold);
-  --lk-gold2: var(--color-tika);
-  color: var(--lk-ink);
-}
+/* The locked event, for accounts without a membership (components/NextEventTeaser.tsx, components/EventsLocked.tsx).
+   In the house palette: cream paper, deep-brown ink, gold kept to small accents (the gradient is the wordmark's alone).
+   The date and title show as a teaser; the time and place are held back. */
 
 .lk-card {
-  position: relative;
   overflow: hidden;
-  border-radius: 28px;
-  border: 1px solid var(--lk-line2);
-  background: linear-gradient(170deg, var(--color-paper), #fbf6e6 70%);
-  box-shadow: 0 14px 34px rgba(59, 26, 18, 0.08);
+  border-radius: 22px;
+  background: var(--color-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 1px 2px rgb(29 27 24 / 0.04),
+    0 10px 28px -18px rgb(29 27 24 / 0.28);
+  color: var(--color-ink);
   text-align: left;
 }
+
+/* Deep-brown band across the top */
 .lk-art {
   position: relative;
-  height: 190px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 96px;
+  padding: 16px;
   background:
-    radial-gradient(circle at 74% 22%, rgba(255, 254, 248, 0.8) 0, transparent 36%),
-    radial-gradient(circle at 12% 90%, rgba(200, 150, 42, 0.3) 0, transparent 40%),
-    linear-gradient(160deg, #dcb769, #ecd49c 55%, #fbf6e6);
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent);
-  mask-image: linear-gradient(180deg, #000 45%, transparent);
+    radial-gradient(120% 140% at 100% 0%, rgb(200 150 42 / 0.16) 0, transparent 55%),
+    var(--color-brown);
 }
-.lk-art::before {
+.lk-art::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, rgba(59, 26, 18, 0.035) 0 1px, transparent 1px 4px);
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: rgb(200 150 42 / 0.45);
 }
 .lk-tag {
-  position: absolute;
-  z-index: 1;
-  left: 16px;
-  top: 16px;
-  padding: 6px 11px;
-  border-radius: 99px;
-  border: 1px solid rgba(138, 90, 20, 0.3);
-  background: rgba(255, 254, 248, 0.88);
-  color: var(--lk-gold2);
-  font-size: 10px;
+  color: #e3c27e;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 .lk-badge {
-  position: absolute;
-  z-index: 1;
-  right: 16px;
-  top: 16px;
   display: flex;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid rgba(138, 90, 20, 0.35);
-  background: rgba(255, 254, 248, 0.88);
-  color: var(--lk-gold2);
+  box-shadow: inset 0 0 0 1px rgb(227 194 126 / 0.45);
+  color: #e3c27e;
 }
 .lk-badge svg,
 .lk-why svg,
@@ -75,54 +58,66 @@
   width: 15px;
   height: 15px;
 }
+
 .lk-body {
-  position: relative;
-  margin-top: -54px;
+  margin-top: -34px;
   padding: 0 20px 20px;
 }
 .lk-date {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
 }
+
+/* A small calendar leaf: month on a gold-brown band, the day on paper */
 .lk-dt {
-  min-width: 60px;
-  padding: 8px 12px;
+  position: relative;
+  flex: none;
+  width: 64px;
+  overflow: hidden;
   border-radius: 14px;
-  background: var(--lk-gold);
-  color: var(--color-brown);
+  background: var(--color-paper);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 6px 16px -10px rgb(29 27 24 / 0.35);
   text-align: center;
 }
 .lk-dt span {
   display: block;
-  font-size: 10px;
+  padding: 4px 0;
+  background: var(--color-tika);
+  color: #fff;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .lk-dt b {
   display: block;
+  padding: 6px 0 8px;
   font-family: var(--font-serif);
-  font-size: 24px;
+  font-size: 1.75rem;
   font-weight: 400;
   line-height: 1;
 }
+/* Clear of the brown band the leaf overlaps */
 .lk-dt2 {
-  color: var(--lk-ink2);
-  font-size: 12.5px;
+  margin-top: 42px;
+  color: var(--color-mute);
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 .lk-dt2 b {
   display: block;
-  color: var(--lk-ink);
-  font-size: 14px;
+  color: var(--color-ink);
+  font-size: 0.875rem;
   font-weight: 600;
 }
+
 .lk-card h3 {
-  margin-top: 14px;
-  color: var(--lk-ink);
+  margin-top: 12px;
   font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 400;
   line-height: 1.1;
 }
@@ -132,85 +127,88 @@
   margin-top: 8px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  color: var(--lk-muted);
-  font-size: 13px;
+  color: var(--color-mute);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
+
+/* Time and place, held back */
 .lk-masks {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .lk-mask {
   padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--lk-line);
-  background: var(--lk-card2);
+  border-radius: 12px;
+  background: var(--color-ivory);
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 .lk-mask small {
   display: block;
-  color: var(--lk-faint);
-  font-size: 9.5px;
+  color: var(--color-tika);
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .lk-mask i {
   display: block;
-  height: 11px;
+  height: 9px;
   margin-top: 8px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #ece1c3, #e3d3a8);
+  border-radius: 5px;
+  background: var(--color-line);
 }
 .lk-mask i + i {
   width: 60%;
+  margin-top: 6px;
 }
+
 .lk-why {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(138, 90, 20, 0.22);
-  background: rgba(200, 150, 42, 0.1);
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
 }
 .lk-why svg {
   flex: none;
   margin-top: 2px;
-  color: var(--lk-gold2);
+  color: var(--color-tika);
 }
 .lk-why p {
-  color: var(--lk-ink2);
-  font-size: 12.5px;
+  color: var(--color-mute);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
+
+/* The house primary button: deep brown, gold on hover */
 .lk-cta {
   display: block;
   margin-top: 16px;
-  padding: 16px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #e2bf7a, #b8893f 55%, #7a4a10);
-  box-shadow: 0 10px 26px rgba(138, 90, 20, 0.22);
-  color: var(--color-brown);
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   text-align: center;
-  transition: filter 0.15s;
+  transition: background-color 0.15s;
 }
 .lk-cta:hover {
-  filter: brightness(1.06);
+  background: var(--color-tika);
 }
 .lk-cta:focus-visible {
-  outline: 2px solid var(--lk-gold2);
+  outline: 2px solid var(--color-tika);
   outline-offset: 3px;
 }
 .lk-cta2 {
   margin-top: 8px;
   color: var(--color-mute);
-  font-size: 12.5px;
+  font-size: 0.8125rem;
   text-align: center;
 }
 
@@ -218,60 +216,54 @@
 .lk-rows {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 .lk-row {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  padding: 14px;
-  border-radius: 20px;
-  border: 1px solid var(--lk-line);
+  padding: 12px 14px;
+  border-radius: 16px;
   background: var(--color-paper);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-ink);
 }
 .lk-row .lk-dt {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 58px;
-  min-width: 0;
-  padding: 0;
-  background: var(--lk-card2);
-  color: var(--lk-ink);
+  width: 50px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 .lk-row .lk-dt span {
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  padding: 3px 0;
+  font-size: 0.5625rem;
 }
 .lk-row .lk-dt b {
-  font-size: 22px;
+  padding: 4px 0 6px;
+  font-size: 1.375rem;
 }
 .lk-row-tx {
   min-width: 0;
 }
 .lk-row-tx b {
   display: block;
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
 }
 .lk-row-tx p {
-  margin-top: 3px;
-  color: var(--lk-muted);
-  font-size: 12px;
+  margin-top: 2px;
+  color: var(--color-mute);
+  font-size: 0.75rem;
 }
 .lk-row-lock {
   display: flex;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--lk-line2);
-  background: var(--lk-card2);
-  color: var(--lk-gold2);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-tika);
 }
