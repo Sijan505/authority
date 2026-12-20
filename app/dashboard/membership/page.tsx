@@ -5,7 +5,9 @@ import { cycleLabels, formatNPR, packages, paymentMethods } from "@/config/prici
 import { copy } from "@/content/copy";
 import { requireOnboarded } from "@/lib/access";
 import { db } from "@/lib/db";
+import { memberNumberOf } from "@/lib/app";
 import { JoinForm } from "./JoinForm";
+import "./membership.css";
 
 export const metadata: Metadata = { title: copy.join.heading };
 
@@ -15,12 +17,6 @@ const statusPill = {
   VERIFIED: "bg-[#e3efe3] text-[#2f6b3a]",
   REJECTED: "bg-tika/10 text-tika",
 } as const;
-
-const Check = () => (
-  <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-tika" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
 
 export default async function MembershipPage() {
   const viewer = await requireOnboarded();
@@ -36,6 +32,7 @@ export default async function MembershipPage() {
     select: { id: true, amount: true, method: true, reference: true, status: true, note: true, createdAt: true, subscription: true },
   });
   const pending = payments.some((p) => p.status === "PENDING");
+  const number = member ? await memberNumberOf(viewer.user.id) : null;
 
   // How far through the current period the member is, for the bar on the cover card (yearly assumed when unknown).
   const periodDays = payments.find((p) => p.status === "VERIFIED")?.subscription.billingCycle === "MONTHLY" ? 30 : 365;
@@ -43,14 +40,17 @@ export default async function MembershipPage() {
   const progress = member ? Math.max(4, Math.min(100, Math.round((left / periodDays) * 100))) : 0;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-8 lg:py-12">
-      <header className="ed-masthead">
+    <main className="mx-auto max-w-xl space-y-8 px-4 py-8 sm:px-6 lg:py-12">
+      <header className="mb-intro">
         <p className="ed-kicker">{t.kicker}</p>
-        <h1 className="mt-2 font-serif text-[2.25rem] leading-[1.05] sm:text-[2.75rem]">{t.heading}</h1>
-        <p className="mt-3 max-w-[52ch] text-mute">{t.intro}</p>
+        <h1 className="mt-2">
+          {member ? t.renewHeading : t.become} <em>{member ? t.renewEm : t.becomeEm}</em>
+        </h1>
+        <p>{t.pitch}</p>
       </header>
 
-      {/* The cover: status, days left and a bar for the time remaining. */}
+      {/* Members: the cover with status, days left and a bar for the time remaining. */}
+      {member && (
       <section aria-labelledby="current-h" className="home-hero relative overflow-hidden rounded-[28px] p-6 sm:p-7">
         <h2 id="current-h" className="text-[0.6875rem] font-medium tracking-[0.2em] text-[#e9dcc0]/70 uppercase">
           {t.current}
@@ -75,29 +75,11 @@ export default async function MembershipPage() {
               {viewer.showRenewal ? t.renewSoon : t.activeUntil} {formatDate(viewer.proExpiresAt)}
             </p>
           </>
-        ) : (
-          <p className="mt-3 max-w-[40ch] text-[0.9375rem] text-[#e9dcc0]/80">{t.basicCurrent}</p>
-        )}
+        ) : null}
       </section>
+      )}
 
-      <section aria-labelledby="perks-h" className="ed-card p-5 sm:p-6">
-        <h2 id="perks-h" className="font-serif text-[1.375rem]">
-          {t.perks}
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {packages.PRO.features.map((f) => (
-            <li key={f} className="flex gap-2.5 text-[0.9375rem]">
-              <Check />
-              {f}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="pay-h">
-        <h2 id="pay-h" className="mb-4 font-serif text-[1.75rem]">
-          {member ? t.renewPro : t.upgradePro}
-        </h2>
+      <section aria-label={member ? t.renewPro : t.upgradePro}>
         {pending ? (
           <div role="status" className="ed-card ed-stat-feature flex gap-4 p-5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-pale text-tika" aria-hidden="true">
@@ -111,7 +93,7 @@ export default async function MembershipPage() {
             </div>
           </div>
         ) : (
-          <JoinForm />
+          <JoinForm renew={member} name={viewer.user.name ?? ""} memberNo={number ? copy.app.memberNo(number) : ""} />
         )}
       </section>
 
