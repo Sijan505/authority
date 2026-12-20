@@ -72,6 +72,7 @@ export function welcomeEmail(l: { name: string; username: string; code: string }
   const hero = `${site}/email/welcome-hero.jpg`;
   const signature = `${site}/email/founder-signature.png`;
   const logo = `${site}/email/authority-logo.png`;
+  const mark = `${site}/email/authority-mark.png`;
   const subject = "Welcome to Authority";
 
   const text = `Dear ${first},
@@ -118,10 +119,10 @@ Founder, Authority`;
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${paper}">
   <tr><td style="padding:40px 44px 0">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="font-family:${serif};font-size:26px;letter-spacing:.28em;color:${ink}">AUTHORITY</td>
-      <td align="right" style="${label};line-height:1.7">Private membership<br>Nepal</td>
-    </tr></table>
+    <a href="${esc(site)}" style="display:block;text-align:center;text-decoration:none">
+      <img src="${esc(mark)}" width="230" alt="AUTHORITY" style="display:inline-block;width:230px;max-width:60%;height:auto;border:0;font-family:${serif};font-size:26px;letter-spacing:.28em;color:${ink}">
+    </a>
+    <div style="margin-top:14px;text-align:center;${label}">Private membership &middot; Nepal</div>
     <div style="border-top:1px solid ${line};margin-top:22px;font-size:0;line-height:0">&nbsp;</div>
   </td></tr>
   <tr><td style="padding:22px 44px 0">
