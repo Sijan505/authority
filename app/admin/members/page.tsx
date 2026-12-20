@@ -106,6 +106,10 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
           <h1>Members</h1>
           <p className="mt-1 text-mute">Everyone with an Authority account, newest first.</p>
         </div>
+        <div className="flex flex-wrap items-start gap-2">
+        <Link href="/admin/members/bulk-end" className="btn btn-sm btn-alt">
+          End memberships on a date
+        </Link>
         <details className="adm-disclosure">
           <summary className="btn btn-sm">
             <svg aria-hidden viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -121,6 +125,7 @@ export default async function AdminMembers({ searchParams }: PageProps<"/admin/m
             <CreateLoginForm />
           </div>
         </details>
+        </div>
       </div>
 
       {removed && (

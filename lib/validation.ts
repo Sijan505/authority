@@ -294,6 +294,20 @@ export const adminMembershipSchema = z
     return { ...v, until: date };
   });
 
+/** Bulk: every current membership ends on one date, except the members ticked to keep. */
+export const adminBulkMembershipSchema = z
+  .object({ until: z.string().trim(), keep: z.array(id).max(5000) })
+  .transform((v, ctx) => {
+    // End of that day in Nepal (UTC+5:45), as for one member above.
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.until);
+    const date = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1) - (5 * 60 + 45) * 60 * 1000) : null;
+    if (!date || isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+      ctx.addIssue({ code: "custom", path: ["until"], message: "Choose a date after today." });
+      return z.NEVER;
+    }
+    return { until: date, keep: v.keep };
+  });
+
 // ---- Shareholder revenue share (admin) ----
 
 export const shareholderSchema = z.object({

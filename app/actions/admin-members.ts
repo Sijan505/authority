@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { markJoined, postGroupJoin } from "@/lib/group";
 import { monthLabel, monthOf } from "@/lib/revenue";
-import { adminMembershipSchema, adminProfileSchema, fieldErrors, userIdSchema, type ActionState } from "@/lib/validation";
+import { adminBulkMembershipSchema, adminMembershipSchema, adminProfileSchema, fieldErrors, userIdSchema, type ActionState } from "@/lib/validation";
 
 // Admin → Members → one member: account settings. Every action checks the ADMIN role
 // on the server and records exactly what changed in the audit log.
@@ -236,4 +236,52 @@ export async function adminDeleteMember(_prev: ActionState, formData: FormData):
   });
   if (result.ok) redirect("/admin/members?removed=1");
   return result;
+}
+
+/**
+ * Bulk: every member whose membership runs past the date now ends on it, except the members
+ * ticked to keep. Memberships that already end sooner are left alone (never lengthened), and
+ * any later paid periods are cancelled, as when one member's end date is changed.
+ */
+export async function adminBulkMembershipEnd(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction("admin", LIMIT, async (): Promise<ActionState> => {
+    const admin = await assertAdmin();
+    const parsed = adminBulkMembershipSchema.safeParse({ until: formData.get("until") ?? "", keep: formData.getAll("keep").map(String) });
+    if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the date." };
+    const { until, keep } = parsed.data;
+    const now = new Date();
+
+    const live = await db.subscription.findMany({
+      where: { package: "PRO", status: "ACTIVE", expiresAt: { gt: now }, userId: { notIn: keep }, user: { role: "MEMBER" } },
+      select: { id: true, userId: true, startsAt: true, expiresAt: true },
+    });
+    const byUser = new Map<string, typeof live>();
+    for (const s of live) byUser.set(s.userId, [...(byUser.get(s.userId) ?? []), s]);
+
+    let changed = 0;
+    for (const [userId, subs] of byUser) {
+      const current = subs.find((s) => s.startsAt && s.startsAt <= now);
+      if (!current) continue;
+      const later = subs.filter((s) => s.id !== current.id);
+      const latestEnd = Math.max(...subs.map((s) => s.expiresAt!.getTime()));
+      if (latestEnd <= until.getTime()) continue; // already ends by then
+      await db.$transaction(async (tx) => {
+        if (current.expiresAt! > until) await tx.subscription.update({ where: { id: current.id }, data: { expiresAt: until } });
+        if (later.length) await tx.subscription.updateMany({ where: { id: { in: later.map((s) => s.id) } }, data: { status: "CANCELLED" } });
+        await audit(tx, {
+          actorId: admin.user.id,
+          action: "member.change_membership_end",
+          targetType: "user",
+          targetId: userId,
+          details: { from: new Date(latestEnd).toISOString(), to: until.toISOString(), cancelledLater: later.map((s) => s.id), bulk: true },
+        });
+      });
+      changed++;
+    }
+    revalidatePath("/admin", "layout");
+    revalidatePath("/app", "layout");
+    revalidatePath("/dashboard", "layout");
+    const kept = keep.length;
+    return { ok: true, message: `${changed} membership${changed === 1 ? "" : "s"} now end on the chosen date.${kept ? ` ${kept} kept as they were.` : ""}` };
+  });
 }
