@@ -54,6 +54,7 @@ export const collabText = {
     member: "One member",
     expiring: "Membership ending soon",
     expiringShort: (days: number) => `Ending within ${days} days`,
+    automatic: (days: number) => `Automatic · ${days} days before it ends`,
     within: (days: number, n: number) => `Within ${days} days (${n})`,
     pickWindow: "Ends within",
     placeholders: "Each member gets their own: {left} becomes “in 3 days”, “tomorrow” or “today”; {date} their end date.",

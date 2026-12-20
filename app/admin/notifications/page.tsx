@@ -60,9 +60,11 @@ async function loadBroadcasts() {
           ? (fieldName.get(s.fieldId ?? "") ?? b.field)
           : s.audience === "member"
             ? (s.target?.name ?? b.member)
-            : s.audience.startsWith("expiring")
-              ? b.expiringShort(Number(s.audience.split(":")[1]) || 7)
-              : b.allShort,
+            : s.audience.startsWith("auto")
+              ? b.automatic(Number(s.audience.split(":")[1]) || 3)
+              : s.audience.startsWith("expiring")
+                ? b.expiringShort(Number(s.audience.split(":")[1]) || 7)
+                : b.allShort,
       stuck: s.status === "sending" && now - s.createdAt.getTime() > STUCK_MS,
     })),
   };
