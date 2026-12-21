@@ -5,6 +5,7 @@ import { NoZoom } from "@/components/NoZoom";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { canOpenApp, getViewer } from "@/lib/access";
 import { themeScript } from "@/lib/app-theme";
+import { chatBgScript } from "@/lib/chat-background";
 import { cardFor } from "@/lib/member-card";
 
 export const metadata: Metadata = { title: { default: "App", template: "%s · Authority" } };
@@ -30,7 +31,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="app-shell min-h-svh bg-ivory">
       {/* Light or dark, before anything is drawn (components/AppTheme.tsx). */}
-      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      <script dangerouslySetInnerHTML={{ __html: themeScript + chatBgScript }} />
       <NoZoom />
       <OfflineBanner />
       {open ? (

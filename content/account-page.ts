@@ -31,4 +31,12 @@ export const accountText = {
     settings: "Settings and privacy",
     unread: (n: number) => `${n} unread`,
   },
+  chatBg: {
+    heading: "Chat background",
+    note: "For messages and the members' group, on this device",
+    plain: "Plain",
+    logo: "Logo",
+    wine: "Wine",
+    slate: "Slate",
+  },
 } as const;

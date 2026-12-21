@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SignOutButton } from "@/components/AuthButtons";
 import { Avatar } from "@/components/Avatar";
+import { ChatBackgroundPicker } from "@/components/ChatBackground";
 import { accountText } from "@/content/account-page";
 
 const m = accountText.menu;
@@ -104,6 +105,8 @@ export function AccountMenu({ name, image, sub, sections, unread, footer }: { na
                   </ul>
                 </div>
               ))}
+
+              <ChatBackgroundPicker />
 
               <div className="mt-auto flex flex-col gap-1.5 pt-6">
                 <SignOutButton className="min-h-11 px-1 text-left text-[0.875rem] font-semibold text-error" callbackUrl="/app" label={accountText.logOut} />
