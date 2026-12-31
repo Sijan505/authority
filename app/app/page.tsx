@@ -86,12 +86,13 @@ export default async function AppHome() {
   const a = copy.app;
   const member = viewer?.plan === "PRO";
   const ed = copy.editorial;
-  const [number, unread, card, stats, latest, comments, fields, collabs, events] = await Promise.all([
+  const [number, unread, card, stats, reading, comments, fields, collabs, events] = await Promise.all([
     memberNumber(viewer),
     viewer ? db.notification.count({ where: { userId: viewer.user.id, readAt: null, ...sinceWhere(visibleSince(viewer)) } }) : 0,
     cardFor(viewer),
     viewerStats(viewer),
-    latestArticles({ take: 12 }),
+    // The three most recently published articles, whatever their field.
+    latestArticles({ take: 3 }),
     facultyComments({ take: 3 }),
     listFields(),
     seesBrandCollabs(viewer),
@@ -100,9 +101,7 @@ export default async function AppHome() {
     viewer && (await canSeeEvents(viewer)) ? upcomingEvents(viewer.user.id, 3) : [],
   ]);
   const shortcuts = SHORTCUTS.map((sc) => (collabs && sc.key === "members" ? COLLABS_SHORTCUT : sc));
-  // The member's own field first, then the rest, newest first.
   const own = viewer.user.fieldId;
-  const reading = [...latest.filter((x) => x.fieldId === own), ...latest.filter((x) => x.fieldId !== own)].slice(0, 3);
   const avatar = viewer ? photoUrl(viewer.user) : null;
   const tier = !viewer ? a.tierGuest : viewer.staff ? copy.nav.admin : member ? a.tierMember : a.tierNotMember;
   const first = firstName(viewer?.user.name);
